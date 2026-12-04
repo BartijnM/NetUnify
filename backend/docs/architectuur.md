@@ -1,5 +1,7 @@
 # Backendarchitectuur en infoschema
 
+> Actuele pakketstand — 4 december 2026: de lokale B02-proef is aangevuld met connectorfouttests. In de geïsoleerde kopie slagen 42 tests. De aanvullende verificatie en grenzen staan in [B02-afronding](b02-afronding.md). Eerdere aantallen in de tekst beschrijven eerdere controles.
+
 ```mermaid
 flowchart LR
     A[Open databronnen] --> B[Connectors]
@@ -43,12 +45,12 @@ Verwerking gebruikt begrensde concurrency, annuleerbare workers en veilige aggre
 
 De gekozen Liander-LS-selectie, veldmapping, handmatige controles en quarantaine- en kwaliteitsregels staan in het [backenddatasheet](datasheet.md#d02--eerste-import-liander-laagspanning). Dit zijn huidige ontwerpkeuzes; de volledige ontwerpreview en implementatie zijn nog niet afgerond. Bij nieuwe inzichten kunnen de keuzes met onderbouwing worden herzien. Volledige kabelgeometrie wordt als MultiLineString gebruikt; onbekende spanning, materiaal en peildatum blijven expliciet onbekend.
 
-D03 omvat onder meer de beoordeling van opslag-CRS, transformatie, assetherkenning tussen publicaties, mappingversie, API-bbox-CRS, jobuitvoering en integratie met de frontend.
+RD New als intern CRS, MultiLineString, NetTopologySuite en mappingversie liander-lv-v1 zijn inmiddels gekozen voor de lokale Liander-proef. Voor de eerste visualisatieproef is een afzonderlijke ProjNET-transformer gebouwd. D03 omvat nog databaseopslag, verdere beoordeling van de transformatienauwkeurigheid en het publieke assets-endpoint, assetherkenning tussen publicaties, API-bbox-CRS, jobuitvoering en integratie met de frontend.
 
 
 ## Eerste bouwstap: lokale B01-proef
 
-De huidige keuze is één ASP.NET Core Web API-project op .NET 10 onder `backend/NetUnify.Api/`. Deze indeling houdt de eerste versie overzichtelijk en onafhankelijk van de frontend.
+De lokale proef is gebouwd als één ASP.NET Core Web API-project op .NET 10 onder `backend/NetUnify.Api/`. Deze indeling houdt de eerste versie overzichtelijk en onafhankelijk van de frontend.
 
 | Onderdeel | Rol in de proef |
 | --- | --- |
@@ -56,6 +58,35 @@ De huidige keuze is één ASP.NET Core Web API-project op .NET 10 onder `backend
 | `JobService` | Levert en sorteert vaste fictieve jobs |
 | DTO's onder `Contracts/` | Beschrijven de afgesproken JSON-velden; DTO betekent data transfer object |
 
+De klasse `JobsController` staat momenteel in `Controllers/JobController.cs`. `JobService` wordt in `Program.cs` via `AddScoped` geregistreerd. De DTO's staan in `Contracts/JobDto.cs` en `Contracts/JobsResponseDto.cs`.
+
 Bijvoorbeeld: een GET-verzoek komt bij de controller binnen. De controller vraagt de service om jobs en retourneert het DTO-antwoord met HTTP 200. De controller bevat geen Liander-query, mapping of databasecode. Later kan de bron van jobgegevens veranderen zonder dat de antwoordvorm noodzakelijk hoeft te veranderen.
 
 Deze proef bouwt nog geen connector, database, jobworker of rolbeveiliging. De rollen en verwerkingsarchitectuur in dit document blijven het beoogde vervolg. Ze zijn geen reeds aanwezige garanties. Details en gerichte controles staan in [B01: lokale jobsproef](b01-jobsproef.md).
+
+## Lokale B02-verwerking
+
+De ontwikkelroute `/dev/liander/sample` in Program.cs is beschikbaar in Development. De route haalt via LianderConnector de vaste D02-selectie op, verwerkt deze via LianderImportProcessor en toont mappingversie, tellingen, balans, afkeurmeldingen, een coördinatenvoorbeeld en de GeoJSON-collectie. De HTTP-client is met AddHttpClient geregistreerd.
+
+| Onderdeel | Huidige verantwoordelijkheid |
+| --- | --- |
+| Connectors/LianderConnector.cs | Vaste ArcGIS-query en controle op HTTP-/bronfout, afgekapt antwoord en CRS-metadata voor het uitlezen van features |
+| Mapping/LianderAssetMapper.cs | Bron-ID, vaste assetkenmerken en mappingversie liander-lv-v1 |
+| Mapping/LianderGeometryMapper.cs | Lijnstructuurcontroles en MultiLineString in RD met SRID 28992 |
+| Services/LianderImportProcessor.cs | Alle dubbele ID's afkeuren, assets mappen en quarantaine verzamelen |
+| Models/Asset.cs | Uniform assetmodel in geheugen |
+| Models/ImportResult.cs | Resultaat met jobId, mappingVersion, read, assets en quarantaine |
+| NetUnify.Api.Tests/LianderConnectorTests.cs | 14 vaste HTTP-scenario's voor CRS-acceptatie, afkeur en bruikbaarheid van teruggegeven features |
+| NetUnify.Api.Tests/UnitTest1.cs | 15 vaste xUnit-scenario's voor mapping, afkeur, tellingen en geometriebehoud |
+| Mapping/RdToWgs84Transformer.cs | RD-naar-WGS84-uitvoerkopie met ProjNET 2.1.0, gebruikt door de Development-routes |
+| NetUnify.Api.Tests/RdToWgs84TransformerTests.cs | 3 tests voor referentiepunt, geometriebehoud, meerdere paden en verkeerd invoer-SRID |
+| Mapping/AssetGeoJsonMapper.cs | Bouwt een FeatureCollection met WGS84-MultiLineStrings, asset-ID en drie bronverwijzingsvelden |
+| NetUnify.Api.Tests/AssetGeoJsonMapperTest.cs | Klasse AssetGeoJsonMapperTests met 2 tests voor lege collectie en geserialiseerde featurestructuur |
+
+De ontwikkelaar bevestigde de live verwerking van 23 records en 15 geslaagde automatische tests. Details, beperkingen en het NSGI-referentiepunt staan in het [datasheet](datasheet.md#b02--lokale-liander-verwerking-gecontroleerd-op-24-november-2026).
+
+De interne geometrie gebruikt NetTopologySuite 2.6.0, MultiLineString en RD New. Voor kaartuitvoer is een getransformeerde kopie afgesproken, met ETRS89 gelijkgesteld aan WGS84 voor visualisatie. De afzonderlijke transformer gebruikt ProjNET 2.1.0 met een WKT-definitie en een zevenparameter-datumtransformatie naar WGS84. Deze benadering is geen volledige RDNAPTRANS-implementatie. De ontwikkelaar bevestigde inmiddels 34 geslaagde tests, inclusief 14 connector-CRS-testgevallen en de test van het NSGI-referentiepunt binnen een voorlopige tolerantie van 0.00001 graad per as. Verdere nauwkeurigheidscontrole en het publieke assets-endpoint volgen. `/dev/liander/sample` bevat de GeoJSON-collectie in het samenvattingsantwoord. `/dev/liander/geojson` levert rechtstreeks dezelfde collectievorm met `application/geo+json`. Beide routes halen per aanroep opnieuw brondata op en gebruiken hetzelfde vaste voorbeeld-job-ID. De ontwikkelaar bevestigde HTTP 200 en 23 MultiLineString-features bij 23 geaccepteerde assets; de routes zelf hebben nog geen automatische HTTP-integratietests.
+
+LianderConnector vereist spatialReference.wkid 28992. Als latestWkid aanwezig is, moet ook die 28992 zijn. Ontbrekende, ongeldige of afwijkende CRS-metadata stopt de volledige aanroep voor het uitlezen van features; dit is geen quarantaine per record. Na deze wijziging bevestigde de ontwikkelaar via /dev/liander/sample mappingVersion liander-lv-v1, 23 gelezen, 23 geaccepteerd, 0 in quarantaine, countsBalance true en errors []. Ook /dev/liander/geojson is na de wijziging opnieuw door de ontwikkelaar gecontroleerd: HTTP 200, application/geo+json, FeatureCollection en 23 features.
+
+De lokale proef gebruikt een vast fictief job-ID en genereert nieuwe asset-ID's per aanroep. Het fictieve jobs-endpoint blijft een afzonderlijke B01-proef. Duurzame jobs, opslag, herhaalbaarheid tussen pogingen, snapshots, export en autorisatie vragen vervolgimplementatie. De volledige D03-review blijft open.
