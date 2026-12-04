@@ -1,5 +1,7 @@
 # Technische opzet NetUnify
 
+> Actuele pakketstand — 4 december 2026: de lokale B02-proef is aangevuld met connectorfouttests. In de geïsoleerde kopie slagen 42 tests. De aanvullende verificatie en grenzen staan in [B02-afronding](../backend/docs/b02-afronding.md). Eerdere aantallen in de tekst beschrijven eerdere controles.
+
 NetUnify verwerkt open liggingsgegevens van elektriciteitskabels tot één gegevensmodel. Een asset is hierin één kabelobject met geometrie, kenmerken en een verwijzing naar de bron. De webapplicatie moet gebruikers inzicht geven in importopdrachten, gegevenskwaliteit en kabels op een kaart.
 
 Deze opzet beschrijft welke technische onderdelen worden voorzien, waar de verwerking plaatsvindt en hoe de onderdelen samenwerken. **Aanwezig** betekent dat het onderdeel lokaal in de repo staat. **Voorstel** beschrijft het beoogde vervolg. **Nog af te stemmen** betekent dat de keuze nog openstaat. De volledige ontwerp- en frontendreview is niet afgerond.

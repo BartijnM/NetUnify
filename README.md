@@ -1,5 +1,7 @@
 # NetUnify
 
+> Actuele pakketstand — 4 december 2026: de lokale B02-proef is aangevuld met connectorfouttests. In de geïsoleerde kopie slagen 42 tests. De aanvullende verificatie en grenzen staan in [B02-afronding](backend/docs/b02-afronding.md). Eerdere aantallen in de tekst beschrijven eerdere controles.
+
 NetUnify zet open liggingsdata van Liander, Enexis en Stedin om naar één assetmodel. De backend levert importjobs, kwaliteitsinzichten en exports via een C# / ASP.NET Core API. De frontend toont jobs, inzichten en een ArcGIS-kaart.
 
 **Liggingsdata voor analyse en demonstratie. Geen KLIC en geen informatie voor graafveiligheid.** Deze grens geldt ook voor de UI.

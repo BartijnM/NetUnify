@@ -1,5 +1,7 @@
 # Overzicht gegevensstroom NetUnify
 
+> Actuele pakketstand — 4 december 2026: de lokale B02-proef is aangevuld met connectorfouttests. In de geïsoleerde kopie slagen 42 tests. De aanvullende verificatie en grenzen staan in [B02-afronding](b02-afronding.md). Eerdere aantallen in de tekst beschrijven eerdere controles.
+
 NetUnify haalt open liggingsgegevens van elektriciteitskabels op bij netbeheerders. De backend zet de verschillende bronformaten om naar één assetmodel, controleert de gegevens en maakt de uitkomsten beschikbaar voor de frontend.
 
 **De gegevens zijn bedoeld voor analyse en demonstratie. Geen KLIC en geen informatie voor graafveiligheid.**

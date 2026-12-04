@@ -61,6 +61,31 @@ public sealed class LianderConnectorTests
         Assert.StartsWith("Het Liander-antwoord", exception.Message);
     }
 
+    [Fact]
+    public async Task TruncatedResponseIsRejected()
+    {
+        const string json = """
+        {
+            "spatialReference": {
+                "wkid": 28992,
+                "latestWkid": 28992
+            },
+            "exceededTransferLimit": true,
+            "features": [
+                { "attributes": { "OBJECTID": 123 } }
+            ]
+        }
+        """;
+
+        using var client = new HttpClient(new FixedResponseHandler(json));
+        var connector = new LianderConnector(client);
+
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => connector.GetFeaturesAsync());
+
+        Assert.Contains("afgekapt", exception.Message);
+    }
+
     private sealed class FixedResponseHandler(string json)
         : HttpMessageHandler
     {

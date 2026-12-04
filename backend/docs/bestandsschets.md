@@ -1,5 +1,7 @@
 # Eenvoudige bestandsschets backend
 
+> Actuele pakketstand — 4 december 2026: de lokale B02-proef is aangevuld met connectorfouttests. In de geïsoleerde kopie slagen 42 tests. De aanvullende verificatie en grenzen staan in [B02-afronding](b02-afronding.md). Eerdere aantallen in de tekst beschrijven eerdere controles.
+
 Deze schets laat zien hoe de C#-bestanden voor de drie importbronnen kunnen samenwerken. Het is een herzienbaar startontwerp. De Liander-proef en fictieve jobs zijn aanwezig; Enexis, Stedin en echte jobuitvoering worden later aangesloten.
 
 **Open liggingsdata voor analyse en demonstratie. Geen KLIC en geen informatie voor graafveiligheid.**

@@ -1,5 +1,7 @@
 # B01 — Lokale jobsproef
 
+> Actuele pakketstand — 4 december 2026: de lokale B02-proef is aangevuld met connectorfouttests. In de geïsoleerde kopie slagen 42 tests. De aanvullende verificatie en grenzen staan in [B02-afronding](b02-afronding.md). Eerdere aantallen in de tekst beschrijven eerdere controles.
+
 ## Doel en status
 
 De lokale jobsproef is gebouwd in `backend/NetUnify.Api/` op .NET 10. GET `/api/v1/jobs` geeft vaste fictieve importjobs terug. Een job stelt een verwerkingsopdracht voor; de voorbeeldgegevens worden rechtstreeks in `JobService` samengesteld.

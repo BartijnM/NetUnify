@@ -1,5 +1,7 @@
 # Backend
 
+> Actuele pakketstand — 4 december 2026: de lokale B02-proef is aangevuld met connectorfouttests. In de geïsoleerde kopie slagen 42 tests. De aanvullende verificatie en grenzen staan in [B02-afronding](docs/b02-afronding.md). Eerdere aantallen in de tekst beschrijven eerdere controles.
+
 De backend is het serverdeel van NetUnify. Deze ontvangt API-verzoeken en gaat brondata verwerken tot uniforme assets. De beoogde functies zijn bronimport, mapping, importjobs, opslag, kwaliteitsinzichten, exports, beveiliging en tests. De frontend wordt afzonderlijk ontwikkeld en zal de API gebruiken.
 
 ## Documentatie

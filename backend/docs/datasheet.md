@@ -1,5 +1,7 @@
 # Datasheet en startscope
 
+> Actuele pakketstand — 4 december 2026: de lokale B02-proef is aangevuld met connectorfouttests. In de geïsoleerde kopie slagen 42 tests. De aanvullende verificatie en grenzen staan in [B02-afronding](b02-afronding.md). Eerdere aantallen in de tekst beschrijven eerdere controles.
+
 De eerste import betreft **elektriciteit: Liander-laagspanningskabels, laag 112**. Deze bron is gekozen vanwege de toegankelijke ArcGIS-query. De eerdere voorkeur voor middenspanning is hiermee voor de eerste import vervangen. Enexis en Stedin blijven verkennende MS-bronproeven; een passende Liander-MS-laag of LS-datasets voor de andere bronnen zijn nog niet onderzocht.
 
 Een bbox is een rechthoek met west-, zuid-, oost- en noordgrens. Voor andere bronnen kunnen aparte gebieden nodig zijn. Een bronvergelijking gebruikt dezelfde selectie voor brondata en uniforme data van die import.

@@ -1,5 +1,7 @@
 # Backendarchitectuur en infoschema
 
+> Actuele pakketstand — 4 december 2026: de lokale B02-proef is aangevuld met connectorfouttests. In de geïsoleerde kopie slagen 42 tests. De aanvullende verificatie en grenzen staan in [B02-afronding](b02-afronding.md). Eerdere aantallen in de tekst beschrijven eerdere controles.
+
 ```mermaid
 flowchart LR
     A[Open databronnen] --> B[Connectors]

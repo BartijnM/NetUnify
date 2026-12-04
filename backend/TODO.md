@@ -37,3 +37,11 @@ De [lokale B01-proef](docs/b01-jobsproef.md) mag starten vóór afronding van de
 - [ ] I04. Lever backendbewijs voor de gezamenlijke demo van 5–8 minuten: import, kwaliteit, drie bronnen, foutpad, export, mappingversie, rollen en groene pipeline. Stem de frontendkoppeling en demo af.
 
 Eventuele AI-uitbreidingen worden pas na de oplevering afzonderlijk beoordeeld.
+
+## 4 december 2026 — B02-foutpaden
+
+- [x] Controleer het afgekapt-antwoordpad met TruncatedResponseIsRejected; de ontwikkelaar bevestigde de test.
+- [x] Voeg zeven connectorfout-/grensgevallen toe; in de geïsoleerde pakketkopie zijn 42 tests geslaagd. Zie [B02-afronding](docs/b02-afronding.md).
+- [ ] Herhaal de volledige suite na toepassing van het B02-pakket in de eigen checkout, vóór de commit.
+
+De eerdere 34 tests betroffen de CRS-stand; daarna volgde de transferlimiettest (35) en deze aanvulling (42). B02 blijft afgevinkt voor de beperkte lokale selectie. Andere hoofdpunten worden hiermee niet afgerond.
