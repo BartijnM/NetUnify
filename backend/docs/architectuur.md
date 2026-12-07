@@ -1,6 +1,6 @@
 # Backendarchitectuur en infoschema
 
-> Actuele pakketstand — 4 december 2026: de lokale B02-proef is aangevuld met connectorfouttests. In de geïsoleerde kopie slagen 42 tests. De aanvullende verificatie en grenzen staan in [B02-afronding](b02-afronding.md). Eerdere aantallen in de tekst beschrijven eerdere controles.
+Het onderstaande schema beschrijft het beoogde totaal; duurzame jobs, opslag en frontendkoppeling zijn nog niet gebouwd.
 
 ```mermaid
 flowchart LR
@@ -72,11 +72,11 @@ De ontwikkelroute `/dev/liander/sample` in Program.cs is beschikbaar in Developm
 | --- | --- |
 | Connectors/LianderConnector.cs | Vaste ArcGIS-query en controle op HTTP-/bronfout, afgekapt antwoord en CRS-metadata voor het uitlezen van features |
 | Mapping/LianderAssetMapper.cs | Bron-ID, vaste assetkenmerken en mappingversie liander-lv-v1 |
-| Mapping/LianderGeometryMapper.cs | Lijnstructuurcontroles en MultiLineString in RD met SRID 28992 |
+| Mapping/LianderGeometryMapper.cs | Roept de gedeelde ArcGisGeometryMapper aan voor lijncontroles en RD-MultiLineString |
 | Services/LianderImportProcessor.cs | Alle dubbele ID's afkeuren, assets mappen en quarantaine verzamelen |
 | Models/Asset.cs | Uniform assetmodel in geheugen |
 | Models/ImportResult.cs | Resultaat met jobId, mappingVersion, read, assets en quarantaine |
-| NetUnify.Api.Tests/LianderConnectorTests.cs | 14 vaste HTTP-scenario's voor CRS-acceptatie, afkeur en bruikbaarheid van teruggegeven features |
+| NetUnify.Api.Tests/LianderConnectorTests.cs | 15 vaste HTTP-scenario's voor CRS-controle, afgekapt antwoord en bruikbaarheid van features; daarnaast 7 gevallen in LianderConnectorFailureTests |
 | NetUnify.Api.Tests/UnitTest1.cs | 15 vaste xUnit-scenario's voor mapping, afkeur, tellingen en geometriebehoud |
 | Mapping/RdToWgs84Transformer.cs | RD-naar-WGS84-uitvoerkopie met ProjNET 2.1.0, gebruikt door de Development-routes |
 | NetUnify.Api.Tests/RdToWgs84TransformerTests.cs | 3 tests voor referentiepunt, geometriebehoud, meerdere paden en verkeerd invoer-SRID |
@@ -85,8 +85,16 @@ De ontwikkelroute `/dev/liander/sample` in Program.cs is beschikbaar in Developm
 
 De ontwikkelaar bevestigde de live verwerking van 23 records en 15 geslaagde automatische tests. Details, beperkingen en het NSGI-referentiepunt staan in het [datasheet](datasheet.md#b02--lokale-liander-verwerking-gecontroleerd-op-24-november-2026).
 
-De interne geometrie gebruikt NetTopologySuite 2.6.0, MultiLineString en RD New. Voor kaartuitvoer is een getransformeerde kopie afgesproken, met ETRS89 gelijkgesteld aan WGS84 voor visualisatie. De afzonderlijke transformer gebruikt ProjNET 2.1.0 met een WKT-definitie en een zevenparameter-datumtransformatie naar WGS84. Deze benadering is geen volledige RDNAPTRANS-implementatie. De ontwikkelaar bevestigde inmiddels 34 geslaagde tests, inclusief 14 connector-CRS-testgevallen en de test van het NSGI-referentiepunt binnen een voorlopige tolerantie van 0.00001 graad per as. Verdere nauwkeurigheidscontrole en het publieke assets-endpoint volgen. `/dev/liander/sample` bevat de GeoJSON-collectie in het samenvattingsantwoord. `/dev/liander/geojson` levert rechtstreeks dezelfde collectievorm met `application/geo+json`. Beide routes halen per aanroep opnieuw brondata op en gebruiken hetzelfde vaste voorbeeld-job-ID. De ontwikkelaar bevestigde HTTP 200 en 23 MultiLineString-features bij 23 geaccepteerde assets; de routes zelf hebben nog geen automatische HTTP-integratietests.
+De interne geometrie gebruikt NetTopologySuite 2.6.0, MultiLineString en RD New. Voor kaartuitvoer is een getransformeerde kopie afgesproken, met ETRS89 gelijkgesteld aan WGS84 voor visualisatie. De afzonderlijke transformer gebruikt ProjNET 2.1.0 met een WKT-definitie en een zevenparameter-datumtransformatie naar WGS84. Deze benadering is geen volledige RDNAPTRANS-implementatie. De historische CRS-stap telde 34 tests; de actuele B03-suite telt 144 door de ontwikkelaar bevestigde geslaagde tests. Het NSGI-referentiepunt is gecontroleerd binnen een voorlopige tolerantie van 0.00001 graad per as. Verdere nauwkeurigheidscontrole en het publieke assets-endpoint volgen. `/dev/liander/sample` bevat de GeoJSON-collectie in het samenvattingsantwoord. `/dev/liander/geojson` levert rechtstreeks dezelfde collectievorm met `application/geo+json`. Beide routes halen per aanroep opnieuw brondata op en gebruiken hetzelfde vaste voorbeeld-job-ID. De ontwikkelaar bevestigde HTTP 200 en 23 MultiLineString-features bij 23 geaccepteerde assets; de routes zelf hebben nog geen automatische HTTP-integratietests.
 
 LianderConnector vereist spatialReference.wkid 28992. Als latestWkid aanwezig is, moet ook die 28992 zijn. Ontbrekende, ongeldige of afwijkende CRS-metadata stopt de volledige aanroep voor het uitlezen van features; dit is geen quarantaine per record. Na deze wijziging bevestigde de ontwikkelaar via /dev/liander/sample mappingVersion liander-lv-v1, 23 gelezen, 23 geaccepteerd, 0 in quarantaine, countsBalance true en errors []. Ook /dev/liander/geojson is na de wijziging opnieuw door de ontwikkelaar gecontroleerd: HTTP 200, application/geo+json, FeatureCollection en 23 features.
 
-De lokale proef gebruikt een vast fictief job-ID en genereert nieuwe asset-ID's per aanroep. Het fictieve jobs-endpoint blijft een afzonderlijke B01-proef. Duurzame jobs, opslag, herhaalbaarheid tussen pogingen, snapshots, export en autorisatie vragen vervolgimplementatie. De volledige D03-review blijft open.
+De lokale proef gebruikt een vast fictief job-ID en genereert nieuwe asset-ID's per aanroep. Het fictieve jobs-endpoint blijft een afzonderlijke B01-proef. Duurzame jobs, opslag, herhaalbaarheid tussen pogingen, gepubliceerde datasetsnapshots, export en autorisatie vragen vervolgimplementatie. B03 voegt wel een bestandshash voor de lokale Stedin-bron toe. De volledige D03-review blijft open.
+
+## B03 — Huidige drie bronpaden
+
+Liander, Enexis en Stedin zijn aangesloten via zes Development-routes in Program.cs. Iedere bron gebruikt een eigen connector, assetmapper en importprocessor. Liander en Enexis delen ArcGisGeometryMapper. Stedin leest lokale shapefiles via NetTopologySuite.IO.Esri.Shapefile 1.2.0, valideert PRJ/CPG en gebruikt een eigen geometriemapper. Alle paden leveren hetzelfde Asset- en ImportResult-model in geheugen.
+
+Enexis normaliseert spanningseenheden. Stedin combineert fysiek recordnummer en oorspronkelijke Id voor een technische sleutel binnen een met SHA-256 geïdentificeerde bestandsversie. Deze herleidbaarheid vervangt geen duurzame assetidentiteit of opgeslagen DatasetSnapshot. De source-specifieke processors keuren alle dubbele technische sleutels af vóór geometrievalidatie.
+
+De ontwikkelaar bevestigde 144 geslaagde tests en 23 Liander-, 18 Enexis- en 3 Stedin-assets met evenveel GeoJSON-features en sluitende tellingen. Selecties, mappings en grenzen staan in [B03](b03-drie-bronnen.md); actuele bestanden in de [bestandsschets](bestandsschets.md). De eerder beschreven worker, opslag, audit en rolcontrole blijven voorstellen voor vervolgwerk.

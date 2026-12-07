@@ -1,7 +1,5 @@
 # Technische opzet NetUnify
 
-> Actuele pakketstand — 4 december 2026: de lokale B02-proef is aangevuld met connectorfouttests. In de geïsoleerde kopie slagen 42 tests. De aanvullende verificatie en grenzen staan in [B02-afronding](../backend/docs/b02-afronding.md). Eerdere aantallen in de tekst beschrijven eerdere controles.
-
 NetUnify verwerkt open liggingsgegevens van elektriciteitskabels tot één gegevensmodel. Een asset is hierin één kabelobject met geometrie, kenmerken en een verwijzing naar de bron. De webapplicatie moet gebruikers inzicht geven in importopdrachten, gegevenskwaliteit en kabels op een kaart.
 
 Deze opzet beschrijft welke technische onderdelen worden voorzien, waar de verwerking plaatsvindt en hoe de onderdelen samenwerken. **Aanwezig** betekent dat het onderdeel lokaal in de repo staat. **Voorstel** beschrijft het beoogde vervolg. **Nog af te stemmen** betekent dat de keuze nog openstaat. De volledige ontwerp- en frontendreview is niet afgerond.
@@ -16,7 +14,7 @@ De oplossing bestaat uit een web-UI in de browser, een backend en beoogde databa
 | --- | --- | --- |
 | Web-UI | Toont jobs, kwaliteitsinzichten en een ArcGIS-kaart; gebruikt de API | Nog af te stemmen; frontendtechniek en hosting zijn niet vastgesteld |
 | API | C# / ASP.NET Core Web API op .NET 10 onder `backend/NetUnify.Api/` | Aanwezig; één applicatie met interne klassen voor de verschillende verantwoordelijkheden |
-| Importverwerking | Haalt brondata op, controleert deze en maakt uniforme assets | Aanwezig voor een vaste Liander-selectie; Enexis en Stedin volgen later |
+| Importverwerking | Haalt brondata op, controleert deze en maakt uniforme assets | Aanwezig voor vaste Liander- en Enexis-bboxen en de eerste drie actieve Stedin-records; lokaal gecontroleerd |
 | Database | Bewaart assets, importopdrachten, afkeur en gepubliceerde datasetversies | Voorstel: Azure SQL; opslagcode en tabellen zijn nog niet gebouwd |
 | Identity en secrets | Regelen gebruikersrechten en toegang tot afgeschermde voorzieningen | Voorstel: Entra ID, managed identity en Key Vault |
 | Hosting en pipeline | Draaien de applicatie en automatiseren controles en uitrol | Voorstel: App Service voor de API; gezamenlijke inrichting nog af te stemmen |
@@ -46,7 +44,7 @@ Een service is hier een C#-klasse met een afgebakende taak. `Program.cs` krijgt 
 
 De aanroepvolgorde wordt controller → service → verwerking of opslag. Zo hoeft een controller bijvoorbeeld niet te weten hoe een Stedin-shapefile wordt gelezen. Iedere bron krijgt eigen lees- en mappingregels, terwijl alle bronnen hetzelfde assetmodel opleveren. De precieze databasebibliotheek en verdeling van de opslagklassen blijven een ontwerpkeuze.
 
-Voor geometrieverwerking zijn NetTopologySuite en RD New voorzien, met lijnen als `MultiLineString`. Voor kaartuitvoer wordt een afzonderlijke WGS84-kopie met lengtegraad vóór breedtegraad gemaakt, met behoud van de RD-geometrie. ProjNET is hiervoor de voorgestelde transformatiebibliotheek; nauwkeurigheid en toepassingsgrenzen moeten worden gecontroleerd.
+Voor geometrieverwerking zijn NetTopologySuite en RD New voorzien, met lijnen als `MultiLineString`. Voor kaartuitvoer wordt een afzonderlijke WGS84-kopie met lengtegraad vóór breedtegraad gemaakt, met behoud van de RD-geometrie. ProjNET 2.1.0 is hiervoor gebouwd en aangesloten via AssetGeoJsonMapper. Eén referentiepunt is getest met voorlopige tolerantie; verdere nauwkeurigheidscontrole blijft open.
 
 Het afzonderlijke project `backend/NetUnify.Api.Tests/` wordt voorzien voor tests van mapping, validatie, bronfouten en jobgedrag, aangevuld met integratietests voor API, opslag en rolcontrole. Vaste bronvoorbeelden maken de verwerking testbaar zonder afhankelijkheid van een live databron.
 
@@ -73,7 +71,7 @@ flowchart LR
 
 Bijvoorbeeld: een Admin dient via de web-UI een Liander-import in. De API controleert het verzoek en de rechten en laat een job vastleggen. Een job is één verwerkingsopdracht met een eigen ID en status. Een voorgestelde `ImportWorker` voert die opdracht op de achtergrond uit, zodat het HTTP-verzoek niet op de volledige import hoeft te wachten. Een voorgestelde `ImportService` kiest de connector en processor. Deze leveren assets en afkeurmeldingen; de worker bewaart het resultaat en werkt de status bij. De web-UI vraagt daarna via de API de voortgang en kaartgegevens op. De hosting en opslagaanpak van de worker moeten nog worden uitgewerkt.
 
-**Huidige route:** de twee Development-routes `/dev/liander/sample` en `/dev/liander/geojson` roepen de connector en verwerking direct vanuit `Program.cs` aan. Resultaten bestaan in geheugen. Het fictieve `/api/v1/jobs`-antwoord staat daar los van. De huidige routes vormen dus nog geen duurzame jobuitvoering of publiek assets-endpoint.
+**Huidige route:** de zes Development-routes `/dev/{bron}/sample` en `/dev/{bron}/geojson` voor liander, enexis en stedin roepen de connector en verwerking direct vanuit `Program.cs` aan. Resultaten bestaan in geheugen. Het fictieve `/api/v1/jobs`-antwoord staat daar los van. De huidige routes vormen dus nog geen duurzame jobuitvoering of publiek assets-endpoint.
 
 ## Database, identity en secrets
 
@@ -92,3 +90,7 @@ De pipeline is nog niet ingericht. Frontendbuild, frontendhosting, toegang tot d
 ## Verdere uitwerking
 
 Voor vervolgimplementatie blijven vooral frontendkoppeling, API-bbox en paginering, databaseopslag, duurzame jobuitvoering en beveiliging te beoordelen. Deze opzet rondt de volledige D03-review niet af. Technische details staan in de [backendarchitectuur](../backend/docs/architectuur.md) en [bestandsschets](../backend/docs/bestandsschets.md), bronregels in het [datasheet](../backend/docs/datasheet.md) en uitwisselingsafspraken in het [API-contract](api-contract.md). De [gedeelde scope](scope.md) beschrijft samenwerking en integratievragen.
+
+## Gecontroleerde lokale stand op 7 december 2026
+
+De ontwikkelaar bevestigde 144 geslaagde tests en een gezamenlijke live controle met 23 Liander-, 18 Enexis- en 3 Stedin-assets, sluitende tellingen en evenveel GeoJSON-features. Stedin leest lokaal uitgepakte bestanden, zonder automatische download; een hash over vijf componenten maakt de technische recordverwijzing bestandsversiegebonden. De [B03-afronding](../backend/docs/b03-drie-bronnen.md) legt de verschillende selecties, categorieën, mappings en grenzen vast. Het ontwerp voor worker, database, beveiliging en pipeline hierboven blijft vervolgwerk.

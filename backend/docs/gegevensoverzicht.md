@@ -1,7 +1,5 @@
 # Overzicht gegevensstroom NetUnify
 
-> Actuele pakketstand — 4 december 2026: de lokale B02-proef is aangevuld met connectorfouttests. In de geïsoleerde kopie slagen 42 tests. De aanvullende verificatie en grenzen staan in [B02-afronding](b02-afronding.md). Eerdere aantallen in de tekst beschrijven eerdere controles.
-
 NetUnify haalt open liggingsgegevens van elektriciteitskabels op bij netbeheerders. De backend zet de verschillende bronformaten om naar één assetmodel, controleert de gegevens en maakt de uitkomsten beschikbaar voor de frontend.
 
 **De gegevens zijn bedoeld voor analyse en demonstratie. Geen KLIC en geen informatie voor graafveiligheid.**
@@ -11,8 +9,8 @@ NetUnify haalt open liggingsgegevens van elektriciteitskabels op bij netbeheerde
 | Bron | Hoe komen de gegevens binnen? | Welke gegevens worden verwacht? | Huidige stand |
 | --- | --- | --- | --- |
 | Liander | De connector doet een HTTP-verzoek aan een ArcGIS REST-service en ontvangt JSON | Bronkenmerken en lijnpaden met coördinaten van kabels | Ophalen en verwerken voor één klein gebied werkt lokaal |
-| Enexis | Een onderzochte ArcGIS-service van de provincie Groningen biedt JSON met Enexis-gegevens aan | Kabelgeometrie en kenmerken, waaronder spanning en eenheid | Bronproef uitgevoerd; connector volgt later |
-| Stedin | Download als ZIP met samenhangende shapefile-bestanden | Kabelgeometrie in .shp, kenmerken in .dbf en het coördinatenstelsel in .prj | Bronproef uitgevoerd; connector volgt later |
+| Enexis | Een onderzochte ArcGIS-service van de provincie Groningen biedt JSON met Enexis-gegevens aan | Kabelgeometrie en kenmerken, waaronder spanning en eenheid | Lokale connector, mapping en GeoJSON gecontroleerd |
+| Stedin | Download als ZIP met samenhangende shapefile-bestanden | Kabelgeometrie in .shp, kenmerken in .dbf en het coördinatenstelsel in .prj | Lokale connector, mapping en GeoJSON gecontroleerd |
 
 De bronnen gebruiken verschillende bestandsformaten en veldnamen. Een connector leest het formaat van een specifieke bron. Mapping zet de ontvangen gegevens vervolgens om naar dezelfde namen en structuur binnen NetUnify.
 
@@ -30,7 +28,7 @@ De bron levert in deze laag geen eigen velden voor exacte spanning en materiaal.
 
 ## Concrete gegevens per verwerkte asset
 
-De verwerking maakt voor ieder geaccepteerd bronrecord onderstaande gegevens aan. Deze assets bestaan tijdens de lokale aanroep in het geheugen.
+Onderstaande tabel toont de Liander-invulling van het gedeelde Asset-model. Deze assets bestaan tijdens de lokale aanroep in het geheugen.
 
 | Intern veld | Huidige inhoud | Betekenis |
 | --- | --- | --- |
@@ -118,4 +116,16 @@ Deze tabel beschrijft de beoogde rol van echte importjobs. Het huidige jobsoverz
 
 ## Wat kan nu worden getoond?
 
-De lokale Liander-proef toont de route van bronverzoek naar mapping, validatie en een resultaat met tellingen en afkeurmeldingen. Het afzonderlijke jobs-endpoint toont hoe de frontend straks een jobsoverzicht kan ontvangen. Automatische tests controleren de huidige mapping- en afkeurregels en de afzonderlijke RD-naar-WGS84-transformer. De ontwikkelaar bevestigde 34 geslaagde tests, waaronder twee voor de GeoJSON-mapper en 14 voor de CRS-controle in de connector. Na deze wijziging bevestigde de ontwikkelaar via /dev/liander/sample mappingVersion liander-lv-v1, 23 gelezen, 23 geaccepteerd, 0 in quarantaine, countsBalance true en errors []. Ook /dev/liander/geojson is na de wijziging opnieuw door de ontwikkelaar gecontroleerd: HTTP 200, application/geo+json, FeatureCollection en 23 features. De transformer maakt een nieuwe MultiLineString met SRID 4326, met behoud van de oorspronkelijke RD-geometrie. Het NSGI-punt valt binnen de voorlopige tolerantie van 0.00001 graad per as. AssetGeoJsonMapper maakt hiermee GeoJSON: iedere geaccepteerde asset wordt één Feature met asset-ID, sourceRecordId, operator, sourceDataset en MultiLineString-geometrie. `/dev/liander/sample` toont deze collectie onder `geoJson`; `/dev/liander/geojson` geeft haar rechtstreeks terug met application/geo+json. De ontwikkelaar bevestigde HTTP 200, 23 features bij 23 geaccepteerde assets en uitsluitend MultiLineStrings. Opslag, duurzame jobuitvoering, de andere connectors, het publieke assets-endpoint en aansluiting op een kaartclient zijn volgende uitbreidingen.
+De drie lokale bronpaden leveren hetzelfde Asset-model met eigen bronkenmerken. Enexis gebruikt `MV`, SourceDataset `ProvincieGroningen/EnergieEnexis/2` en OBJECTID als bron-ID; positieve eindige V/kV-waarden worden naar kV genormaliseerd. Stedin gebruikt `MV`, onbekende exacte spanning, een snapshotgebonden SourceDataset en fysiek recordnummer plus oorspronkelijke Id als SourceRecordId. Materiaal blijft bij alle drie onbekend. Details staan in [B03](b03-drie-bronnen.md).
+
+De ontwikkelaar bevestigde 144 geslaagde tests en op 7 december 2026 onderstaande gezamenlijke live controle:
+
+| Bron | Gelezen | Geaccepteerd | Quarantaine | GeoJSON-features | Balans | Aantallen gelijk | Operator |
+| --- | ---: | ---: | ---: | ---: | --- | --- | --- |
+| Liander | 23 | 23 | 0 | 23 | true | true | Liander |
+| Enexis | 18 | 18 | 0 | 18 | true | true | Enexis |
+| Stedin | 3 | 3 | 0 | 3 | true | true | Stedin |
+
+Iedere GeoJSON-route levert één Feature per geaccepteerde asset, met asset-ID, sourceRecordId, operator, sourceDataset en MultiLineString-geometrie in WGS84. De transformer maakt een kopie en behoudt de oorspronkelijke RD-geometrie. De eerste nauwkeurigheidscontrole betreft één NSGI-punt met een voorlopige tolerantie van 0.00001 graad per as.
+
+Het jobs-overzicht blijft fictief en onafhankelijk van de drie bronroutes. Database, duurzame jobuitvoering, publieke assets-API, kwaliteitsinzichten en frontendintegratie zijn vervolgwerk. De Stedin-bestandshash geeft herleidbaarheid binnen een exacte bestandsversie; hij is geen opgeslagen gepubliceerde dataset.

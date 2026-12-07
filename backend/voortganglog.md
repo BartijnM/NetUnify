@@ -119,3 +119,11 @@ De readmes, TODO, architectuur, bestands- en gegevensoverzichten en het datashee
 ## 4 december 2026 — B02-codepakket voor resterende foutpaden
 
 Werkstroom: backend, B02 en I03-documentatie. De actuele repo is gelezen zonder Git-commando's. De ontwikkelaar bevestigde 35 geslaagde tests na de afgekapt-antwoordtest. In een geïsoleerde kopie zijn zeven aanvullende connectorgevallen toegevoegd en is de volledige suite uitgevoerd: 42 geslaagd, 0 mislukt, 0 overgeslagen. De gewijzigde bestanden zijn als apart B02-pakket voorbereid. De daadwerkelijke repo is bij het voorbereiden van dit pakket niet gewijzigd. Controle in de eigen checkout volgt vóór de commit. De documentatie maakt de beperkte B02-scope en het ontbreken van paginering expliciet.
+
+## 7 december 2026 — B03 stapsgewijs afgerond
+
+Enexis en Stedin zijn met eigen connectors, mappers en processors aangesloten op hetzelfde Asset-model. Enexis gebruikt een vaste RD-bbox en normaliseert spanningseenheden. Stedin leest de eerste drie actieve lokale shapefile-records, valideert RD/UTF-8-metadata en gebruikt fysieke recordnummers plus oorspronkelijke Id, binnen een hash van de vijf broncomponenten. Beide bronnen hebben een sample- en GeoJSON-route binnen Development.
+
+De ontwikkelaar bevestigde achtereenvolgens 60, 92, 116 en uiteindelijk 144 geslaagde tests. De eindcontrole gaf Liander 23/23/0, Enexis 18/18/0 en Stedin 3/3/0 (gelezen/geaccepteerd/quarantaine), met sluitende tellingen, respectievelijk 23/18/3 GeoJSON-features en de juiste operator. De afzonderlijke Enexis- en Stedin-GeoJSON-controles gaven HTTP 200, application/geo+json en MultiLineString. De Stedin-snapshot-ID was bij herhaling gelijk.
+
+B03 is afgevinkt voor deze beperkte selecties. Documentatie is bijgewerkt; deze documentatiestap voerde de tests of live queries niet opnieuw uit. B04, volledige D03-review, frontendintegratie, publieke assets-API, opslag en beveiliging blijven open. De [B03-afronding](docs/b03-drie-bronnen.md) bevat bewijs en grenzen. Geen KLIC en geen informatie voor graafveiligheid.

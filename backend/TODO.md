@@ -8,9 +8,9 @@ Deze planning betreft uitsluitend de backendwerkstroom. Alleen afgeronde en geco
 - [x] D02. Kies discipline en bbox voor de eerste import, leg de mapping naar het infoschema vast en beschrijf toetsbare kwaliteitsmaten en bekende hiaten. Bewijs: Liander-LS-selectie met 23 records, handmatige controles en vastgelegde ontwerpkeuzes in het datasheet. Dit is geen voltooide import of automatische validatietest.
 - [ ] D03. Rond de review van backendarchitectuur, infoschema en API-voorstel af. Bevestig open vragen, docent-review en integratieafspraken met de frontend. De lokale B01- en B02-proeven zijn uitgevoerd; de volledige review staat nog open.
 
-## Toestemming en eerstvolgende stap
+## Huidige stand en eerstvolgende stap
 
-De [lokale B01-proef](docs/b01-jobsproef.md) mag starten vóór afronding van de volledige D03-review. Dit is een beperkte wijziging van de eerdere afspraak om alle featurecode te laten wachten. De frontendbouwer wordt later betrokken. Buiten deze proef blijven de relevante open ontwerp- en reviewvragen eerst te behandelen. De lokale jobsproef is gebouwd en handmatig gecontroleerd. Op 24 november zijn RD New als intern CRS, MultiLineString, NetTopologySuite en de transformatierichting besproken en is stapsgewijs doorgegaan met de lokale B02-proef. Die proef is nu gecontroleerd. Op 26 november is de afzonderlijke WGS84-transformer met ProjNET 2.1.0 gebouwd en tegen het NSGI-referentiepunt getest binnen een voorlopige tolerantie van 0.00001 graad per as. Inmiddels zijn de GeoJSON-mapper en twee Development-routes aangesloten; de ontwikkelaar bevestigde HTTP 200, application/geo+json, 23 features bij 23 geaccepteerde assets en destijds 20 geslaagde tests. Inmiddels is de CRS-metadata-controle in LianderConnector gebouwd; de ontwikkelaar bevestigde de build en 34 geslaagde tests, inclusief 14 connector-CRS-testgevallen. De live Development-sample-route is daarna opnieuw gecontroleerd met 23 gelezen, 23 geaccepteerd, 0 in quarantaine, countsBalance true en errors []. Ook de afzonderlijke GeoJSON-route is opnieuw gecontroleerd: HTTP 200, application/geo+json, FeatureCollection en 23 features. Het afgebakende CRS-vervolg is daarmee afgerond; de open review- en implementatiepunten hieronder blijven gelden. Verdere nauwkeurigheidscontrole en de volledige D03-review blijven open.
+Op 7 december 2026 bevestigde de ontwikkelaar 144 geslaagde tests en de gezamenlijke broncontrole: Liander 23/23/0, Enexis 18/18/0 en Stedin 3/3/0 (gelezen/geaccepteerd/quarantaine), met sluitende tellingen en evenveel GeoJSON-features. [B03](docs/b03-drie-bronnen.md) beschrijft de afgebakende lokale implementatie. D03, frontendintegratie en duurzame jobuitvoering blijven open. De volgende implementatiestap is B04, uit te werken in kleine stappen met code, uitleg en gerichte controles.
 
 ## Backendimplementatie
 
@@ -25,7 +25,7 @@ De [lokale B01-proef](docs/b01-jobsproef.md) mag starten vóór afronding van de
   - [x] CRS-vervolg: controleer voor het uitlezen van features dat spatialReference.wkid 28992 is en dat latestWkid, indien aanwezig, eveneens 28992 is. Build en 34 geslaagde tests door de ontwikkelaar bevestigd; 14 nieuwe connectorgevallen testen acceptatie en afkeur met vaste HTTP-antwoorden. De herhaalde live sample-controle staat hieronder afzonderlijk vastgelegd.
   - [x] Controleer de live Development-sample-route opnieuw na toevoeging van de CRS-metadata-controle. De ontwikkelaar bevestigde mappingVersion liander-lv-v1, 23 gelezen, 23 geaccepteerd, 0 in quarantaine, countsBalance true en errors [].
   - [x] Controleer de afzonderlijke Development-GeoJSON-route opnieuw na toevoeging van de CRS-metadata-controle. De ontwikkelaar bevestigde HTTP 200, application/geo+json, FeatureCollection en 23 features.
-- [ ] B03. Voeg de andere twee connectors toe en lever herleidbare assets uit drie bronnen in hetzelfde model. Bevestig eerst passende kabelcategorieën en dekking.
+- [x] B03. Voeg Enexis en Stedin toe en lever herleidbare assets uit drie bronnen in hetzelfde model. Gecontroleerd voor de lokale selecties: Liander-LS en Enexis-MS met eigen vaste RD-bbox, Stedin-MS met de eerste drie actieve records uit een exacte bestandsversie. De ontwikkelaar bevestigde 144 geslaagde tests en 23/18/3 geaccepteerde assets met evenveel GeoJSON-features. Categorieën en selectiegrenzen zijn vastgelegd; volledige dekking en onderlinge vergelijkbaarheid zijn niet aangetoond. Zie [B03](docs/b03-drie-bronnen.md).
 - [ ] B04. Voeg begrensde, annuleerbare jobs, quarantaine, retry, export en audit toe. Test dubbele verwerking, falen en herstel.
 - [ ] B05. Lever kwaliteit, materiaal-/spanningsmix en dichtheid of vergelijking via de API. Test lege selecties, nulnoemers en onbekende waarden.
 
@@ -42,6 +42,6 @@ Eventuele AI-uitbreidingen worden pas na de oplevering afzonderlijk beoordeeld.
 
 - [x] Controleer het afgekapt-antwoordpad met TruncatedResponseIsRejected; de ontwikkelaar bevestigde de test.
 - [x] Voeg zeven connectorfout-/grensgevallen toe; in de geïsoleerde pakketkopie zijn 42 tests geslaagd. Zie [B02-afronding](docs/b02-afronding.md).
-- [ ] Herhaal de volledige suite na toepassing van het B02-pakket in de eigen checkout, vóór de commit.
+- [x] Herhaal de volledige suite in de eigen checkout. De later door de ontwikkelaar bevestigde suite van 144 geslaagde tests bevat de 42 B02-tests; zie de B03-afronding van 7 december 2026.
 
 De eerdere 34 tests betroffen de CRS-stand; daarna volgde de transferlimiettest (35) en deze aanvulling (42). B02 blijft afgevinkt voor de beperkte lokale selectie. Andere hoofdpunten worden hiermee niet afgerond.

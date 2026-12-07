@@ -1,16 +1,14 @@
 # Datasheet en startscope
 
-> Actuele pakketstand — 4 december 2026: de lokale B02-proef is aangevuld met connectorfouttests. In de geïsoleerde kopie slagen 42 tests. De aanvullende verificatie en grenzen staan in [B02-afronding](b02-afronding.md). Eerdere aantallen in de tekst beschrijven eerdere controles.
-
-De eerste import betreft **elektriciteit: Liander-laagspanningskabels, laag 112**. Deze bron is gekozen vanwege de toegankelijke ArcGIS-query. De eerdere voorkeur voor middenspanning is hiermee voor de eerste import vervangen. Enexis en Stedin blijven verkennende MS-bronproeven; een passende Liander-MS-laag of LS-datasets voor de andere bronnen zijn nog niet onderzocht.
+De eerste import betreft **elektriciteit: Liander-laagspanningskabels, laag 112**. Deze bron is gekozen vanwege de toegankelijke ArcGIS-query. De eerdere voorkeur voor middenspanning is hiermee voor de eerste import vervangen. In B03 zijn Enexis en Stedin als beperkte lokale MS-verwerking aangesloten; een passende Liander-MS-laag of LS-datasets voor de andere bronnen zijn nog niet onderzocht.
 
 Een bbox is een rechthoek met west-, zuid-, oost- en noordgrens. Voor andere bronnen kunnen aparte gebieden nodig zijn. Een bronvergelijking gebruikt dezelfde selectie voor brondata en uniforme data van die import.
 
 | Bron | Onderzochte categorie | Status |
 | --- | --- | --- |
-| Liander | Laagspanningskabel, laag 112 | Eerste importbron; D01/D02 handmatig onderzocht. Lokale B02-verwerking met 23 records en 15 automatische tests gecontroleerd; daarnaast 3 transformatietests en 2 GeoJSON-mappertests. Lokale GeoJSON-uitvoer met 23 features gecontroleerd. Inmiddels ook 14 connector-CRS-testgevallen; 34 geslaagde tests in totaal bevestigd. |
-| Enexis | Middenspanningskabel, provinciale publicatie, laag 2 | Werkende bronquery en drie records gecontroleerd; dekking en peildatum nog open. |
-| Stedin | Middenspanningsverbindingen, shapefile | Bestandsstructuur, CRS, geometriesoort en drie DBF-rijen gecontroleerd; bron-ID en herpublicatievoorwaarden nog open. |
+| Liander | Laagspanningskabel, laag 112 | B02/B03: vaste bbox, 23 geaccepteerde assets en 23 GeoJSON-features gecontroleerd. |
+| Enexis | Middenspanningskabel, provinciale publicatie, laag 2 | B03: vaste bbox, 18 geaccepteerde assets en 18 GeoJSON-features gecontroleerd; exacte dekking en peildatum blijven open. |
+| Stedin | Middenspanningsverbindingen, shapefile | B03: eerste drie actieve records verwerkt met snapshotgebonden technische sleutels; 3 geaccepteerd en 3 GeoJSON-features. Peildatum, oorspronkelijke Id-betekenis en herpublicatievoorwaarden blijven open. |
 
 Officiële bronnen: [Liander open data](https://www.liander.nl/over-ons/open-data) · [Enexis open data](https://www.enexis.nl/over-ons/waar-staan-wij-voor/open-data) · [Stedin liggingsdata](https://www.stedin.net/zakelijk/open-data/liggingsdata-kabels-en-leidingen).
 
@@ -295,8 +293,24 @@ De code en tests zijn voor de documentatie-update gelezen. Daarna zijn beide liv
 
 ### Live sample na de CRS-wijziging
 
-De ontwikkelaar bevestigde daarna opnieuw het antwoord van /dev/liander/sample: mappingVersion liander-lv-v1, counts.read 23, counts.accepted 23, counts.quarantined 0, countsBalance true en errors []. Dit bevestigt dat de gewijzigde connector het live bronantwoord accepteert en dat de sample-verwerking sluitende tellingen oplevert. De geselecteerde uitvoer bevat geen GeoJSON, featuretelling of inhoudstype; die zijn bij deze controle niet afzonderlijk teruggekoppeld. De daaropvolgende afzonderlijke GeoJSON-controle staat hieronder. De 34 geslaagde tests blijven de laatst bevestigde testuitkomst.
+De ontwikkelaar bevestigde daarna opnieuw het antwoord van /dev/liander/sample: mappingVersion liander-lv-v1, counts.read 23, counts.accepted 23, counts.quarantined 0, countsBalance true en errors []. Dit bevestigt dat de gewijzigde connector het live bronantwoord accepteert en dat de sample-verwerking sluitende tellingen oplevert. De geselecteerde uitvoer bevat geen GeoJSON, featuretelling of inhoudstype; die zijn bij deze controle niet afzonderlijk teruggekoppeld. De daaropvolgende afzonderlijke GeoJSON-controle staat hieronder. Bij deze historische CRS-controle waren 34 tests bevestigd; de actuele B03-stand staat onderaan.
 
 ### Live GeoJSON na de CRS-wijziging
 
 De ontwikkelaar bevestigde daarna voor /dev/liander/geojson HTTP 200, inhoudstype application/geo+json, type FeatureCollection en 23 features. Samen met de herhaalde sample-controle en de 34 geslaagde tests rondt dit het afgebakende CRS-vervolg af. De tellingen zijn afzonderlijke live meetmomenten; beide routes halen opnieuw brondata op. Geometrietype en puntwaarden zijn bij deze laatste controle niet opnieuw afzonderlijk teruggekoppeld. D03, B01 en I03 blijven open. Geen KLIC en geen informatie voor graafveiligheid.
+
+## 7 december 2026 — B03-eindcontrole
+
+De drie bronpaden zijn lokaal gebouwd en door de ontwikkelaar gecontroleerd met 144 geslaagde tests en onderstaande live resultaten. De eerdere gedateerde secties beschrijven de toenmalige tussenstanden.
+
+| Bron | Gelezen | Geaccepteerd | Quarantaine | GeoJSON-features | Balans | Aantallen gelijk | Operator |
+| --- | ---: | ---: | ---: | ---: | --- | --- | --- |
+| Liander | 23 | 23 | 0 | 23 | true | true | Liander |
+| Enexis | 18 | 18 | 0 | 18 | true | true | Enexis |
+| Stedin | 3 | 3 | 0 | 3 | true | true | Stedin |
+
+Enexis gebruikt RD-bbox `[252500,608250,252700,608450]`, laag 2 van `BasisdataExtern/EnergieEnexis`, mappingversie `enexis-mv-v1` en datasetverwijzing `ProvincieGroningen/EnergieEnexis/2`. OBJECTID blijft de bron-ID; nominalvoltage en nominalvoltageuom worden bij bruikbare V/kV-waarden omgezet naar kV. De drie getoonde assetvoorbeelden bevatten 20 kV; dit is geen uitspraak over alle records. Onbekend materiaal blijft null.
+
+Stedin leest de eerste drie actieve records uit de vijf lokale bestanden onder `data/stedin/`, zonder bbox. De gecontroleerde PRJ beschrijft RD New en de CPG UTF-8. Mappingversie is `stedin-mv-v1`; de technische bron-ID's zijn `1:239753`, `2:239753` en `3:239753`. Een hash over alle vijf componenten wordt opgenomen in SourceDataset. De herhaald bevestigde snapshot-ID is `d09d36428a8777773f4b056ccc03723a256ca5c204a07baf7d24d6c875ae2320`. Exacte spanning en materiaal blijven null.
+
+De [B03-afronding](b03-drie-bronnen.md) bevat het hashalgoritme, testverdeling, routes en implementatiegrenzen. Deze selecties bewijzen geen landelijke dekking of onderlinge vergelijkbaarheid van LS- en MS-netten. Peildata, ID-stabiliteit tussen publicaties, Stedin-herpublicatievoorwaarden en verdere transformatienauwkeurigheid blijven open. D03 en de frontendafstemming blijven nodig.

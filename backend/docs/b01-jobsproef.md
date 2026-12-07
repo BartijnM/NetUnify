@@ -1,12 +1,10 @@
 # B01 — Lokale jobsproef
 
-> Actuele pakketstand — 4 december 2026: de lokale B02-proef is aangevuld met connectorfouttests. In de geïsoleerde kopie slagen 42 tests. De aanvullende verificatie en grenzen staan in [B02-afronding](b02-afronding.md). Eerdere aantallen in de tekst beschrijven eerdere controles.
-
 ## Doel en status
 
 De lokale jobsproef is gebouwd in `backend/NetUnify.Api/` op .NET 10. GET `/api/v1/jobs` geeft vaste fictieve importjobs terug. Een job stelt een verwerkingsopdracht voor; de voorbeeldgegevens worden rechtstreeks in `JobService` samengesteld.
 
-De beperkte proef is op 18 november 2026 goedgekeurd. De ontwikkelaar heeft build, lokale start, antwoordvelden, sortering, tellingen en HTTP 200 handmatig gecontroleerd. Op 24 november zijn ook de lege lijst met HTTP 200 en het herstel van de fictieve jobs bevestigd. Voor het jobs-endpoint zijn geen automatische tests aanwezig; de huidige 34 automatische tests betreffen de Liander-verwerking, de transformatie, de GeoJSON-mapper en de CRS-controle in de connector. B01 als volledige integratieslice en de D03-review staan open.
+De beperkte proef is op 18 november 2026 goedgekeurd. De ontwikkelaar heeft build, lokale start, antwoordvelden, sortering, tellingen en HTTP 200 handmatig gecontroleerd. Op 24 november zijn ook de lege lijst met HTTP 200 en het herstel van de fictieve jobs bevestigd. Voor het jobs-endpoint zijn geen automatische tests aanwezig; de op 7 december 2026 bevestigde 144 automatische tests betreffen de drie bronpaden, de transformatie en de GeoJSON-mapper; zie [B03](b03-drie-bronnen.md). B01 als volledige integratieslice en de D03-review staan open.
 
 ## Projectindeling
 
