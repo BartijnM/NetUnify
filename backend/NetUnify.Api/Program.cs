@@ -8,6 +8,7 @@ builder.Services.AddScoped<NetUnify.Api.Services.JobService>();
 
 builder.Services.AddHttpClient<NetUnify.Api.Connectors.LianderConnector>();
 builder.Services.AddHttpClient<NetUnify.Api.Connectors.EnexisConnector>();
+builder.Services.AddScoped<NetUnify.Api.Connectors.StedinConnector>();
 
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
@@ -145,7 +146,7 @@ if (app.Environment.IsDevelopment())
             }).ToArray()
         });
     });
-    
+
     app.MapGet("/dev/enexis/geojson", async (
         NetUnify.Api.Connectors.EnexisConnector connector,
         CancellationToken cancellationToken) =>
@@ -158,6 +159,93 @@ if (app.Environment.IsDevelopment())
         var result =
             NetUnify.Api.Services.EnexisImportProcessor.Process(
                 features, jobId);
+
+        var geoJson =
+            NetUnify.Api.Mapping.AssetGeoJsonMapper.CreateFeatureCollection(
+                result.Assets);
+
+        return Results.Json(
+            geoJson,
+            contentType: "application/geo+json");
+    });
+
+    app.MapGet("/dev/stedin/sample", async (
+        NetUnify.Api.Connectors.StedinConnector connector,
+        IWebHostEnvironment environment,
+        CancellationToken cancellationToken) =>
+    {
+        var shapefilePath = Path.GetFullPath(Path.Combine(
+            environment.ContentRootPath,
+            "..",
+            "..",
+            "data",
+            "stedin",
+            "Middenspanningsverbindingen.shp"));
+
+        var snapshotId = await connector.GetSnapshotIdAsync(
+            shapefilePath, cancellationToken);
+
+        var records = connector.ReadSample(
+            shapefilePath, cancellationToken);
+
+        var jobId = Guid.Parse("00000000-0000-0000-0000-000000000030");
+
+        var result =
+            NetUnify.Api.Services.StedinImportProcessor.Process(
+                records, snapshotId, jobId);
+
+        return Results.Ok(new
+        {
+            result.JobId,
+            result.MappingVersion,
+            snapshotId,
+            counts = new
+            {
+                read = result.Read,
+                accepted = result.Assets.Count,
+                quarantined = result.Quarantine.Count
+            },
+            countsBalance =
+                result.Read == result.Assets.Count + result.Quarantine.Count,
+            errors = result.Quarantine,
+            assetSamples = result.Assets.Take(3).Select(asset => new
+            {
+                asset.SourceRecordId,
+                asset.Operator,
+                asset.SourceDataset,
+                asset.VoltageClass,
+                asset.VoltageKv,
+                asset.Material,
+                geometryType = asset.Geometry.GeometryType,
+                srid = asset.Geometry.SRID
+            }).ToArray()
+        });
+    });
+    
+    app.MapGet("/dev/stedin/geojson", async (
+        NetUnify.Api.Connectors.StedinConnector connector,
+        IWebHostEnvironment environment,
+        CancellationToken cancellationToken) =>
+    {
+        var shapefilePath = Path.GetFullPath(Path.Combine(
+            environment.ContentRootPath,
+            "..",
+            "..",
+            "data",
+            "stedin",
+            "Middenspanningsverbindingen.shp"));
+
+        var snapshotId = await connector.GetSnapshotIdAsync(
+            shapefilePath, cancellationToken);
+
+        var records = connector.ReadSample(
+            shapefilePath, cancellationToken);
+
+        var jobId = Guid.Parse("00000000-0000-0000-0000-000000000030");
+
+        var result =
+            NetUnify.Api.Services.StedinImportProcessor.Process(
+                records, snapshotId, jobId);
 
         var geoJson =
             NetUnify.Api.Mapping.AssetGeoJsonMapper.CreateFeatureCollection(
