@@ -10,7 +10,7 @@ Deze planning betreft uitsluitend de backendwerkstroom. Alleen afgeronde en geco
 
 ## Huidige stand en eerstvolgende stap
 
-Op 7 december 2026 bevestigde de ontwikkelaar 144 geslaagde tests en de gezamenlijke broncontrole: Liander 23/23/0, Enexis 18/18/0 en Stedin 3/3/0 (gelezen/geaccepteerd/quarantaine), met sluitende tellingen en evenveel GeoJSON-features. [B03](docs/b03-drie-bronnen.md) beschrijft de afgebakende lokale implementatie. D03, frontendintegratie en duurzame jobuitvoering blijven open. De volgende implementatiestap is B04, uit te werken in kleine stappen met code, uitleg en gerichte controles.
+Op 7 december 2026 bevestigde de ontwikkelaar 144 geslaagde tests en de gezamenlijke broncontrole: Liander 23/23/0, Enexis 18/18/0 en Stedin 3/3/0 (gelezen/geaccepteerd/quarantaine), met sluitende tellingen en evenveel GeoJSON-features. [B03](docs/b03-drie-bronnen.md) beschrijft de afgebakende lokale implementatie. D03, frontendintegratie en duurzame jobuitvoering blijven open. Op 8 december 2026 bevestigde de ontwikkelaar build en 154 geslaagde tests na de eerste B04-substap: een intern jobmodel met bewaakte start. B04 is gestart en blijft als geheel open; jobuitvoering, duurzame opslag, annulering, retry, export en audit volgen in kleine stappen.
 
 ## Backendimplementatie
 
@@ -27,6 +27,7 @@ Op 7 december 2026 bevestigde de ontwikkelaar 144 geslaagde tests en de gezamenl
   - [x] Controleer de afzonderlijke Development-GeoJSON-route opnieuw na toevoeging van de CRS-metadata-controle. De ontwikkelaar bevestigde HTTP 200, application/geo+json, FeatureCollection en 23 features.
 - [x] B03. Voeg Enexis en Stedin toe en lever herleidbare assets uit drie bronnen in hetzelfde model. Gecontroleerd voor de lokale selecties: Liander-LS en Enexis-MS met eigen vaste RD-bbox, Stedin-MS met de eerste drie actieve records uit een exacte bestandsversie. De ontwikkelaar bevestigde 144 geslaagde tests en 23/18/3 geaccepteerde assets met evenveel GeoJSON-features. Categorieën en selectiegrenzen zijn vastgelegd; volledige dekking en onderlinge vergelijkbaarheid zijn niet aangetoond. Zie [B03](docs/b03-drie-bronnen.md).
 - [ ] B04. Voeg begrensde, annuleerbare jobs, quarantaine, retry, export en audit toe. Test dubbele verwerking, falen en herstel.
+  - [x] Eerste jobmodel: ImportJob met eigen job-ID, verplichte brongegevens, UTC-aanmaaktijd en bewaakte overgang van queued naar running. Herhaald starten en starten vóór aanmaak worden geweigerd. De ontwikkelaar bevestigde build en 154 geslaagde tests, waaronder 10 nieuwe jobmodelgevallen. Duurzame claims en jobuitvoering volgen later.
 - [ ] B05. Lever kwaliteit, materiaal-/spanningsmix en dichtheid of vergelijking via de API. Test lege selecties, nulnoemers en onbekende waarden.
 
 ## Backendcloud en oplevering

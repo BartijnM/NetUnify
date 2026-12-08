@@ -127,3 +127,11 @@ Enexis en Stedin zijn met eigen connectors, mappers en processors aangesloten op
 De ontwikkelaar bevestigde achtereenvolgens 60, 92, 116 en uiteindelijk 144 geslaagde tests. De eindcontrole gaf Liander 23/23/0, Enexis 18/18/0 en Stedin 3/3/0 (gelezen/geaccepteerd/quarantaine), met sluitende tellingen, respectievelijk 23/18/3 GeoJSON-features en de juiste operator. De afzonderlijke Enexis- en Stedin-GeoJSON-controles gaven HTTP 200, application/geo+json en MultiLineString. De Stedin-snapshot-ID was bij herhaling gelijk.
 
 B03 is afgevinkt voor deze beperkte selecties. Documentatie is bijgewerkt; deze documentatiestap voerde de tests of live queries niet opnieuw uit. B04, volledige D03-review, frontendintegratie, publieke assets-API, opslag en beveiliging blijven open. De [B03-afronding](docs/b03-drie-bronnen.md) bevat bewijs en grenzen. Geen KLIC en geen informatie voor graafveiligheid.
+
+## 8 december 2026 — Eerste B04-jobmodel gecontroleerd
+
+ImportJob en ImportJobStatus zijn toegevoegd. Nieuwe jobs krijgen een eigen ID en beginnen als Queued. Start registreert een UTC-starttijd en verandert de status naar Running. Een tweede start en een start vóór de aanmaaktijd worden geweigerd zonder de bestaande toestand te wijzigen. Deze bewaking betreft één jobobject; duurzame claims tussen workers zijn nog niet gebouwd.
+
+De ontwikkelaar bevestigde de build en 154 geslaagde tests, waaronder 10 nieuwe jobmodelgevallen. De assistent heeft het model en de testcode gelezen, maar de build en tests niet opnieuw uitgevoerd. Het fictieve jobs-endpoint en de bronroutes blijven onafhankelijk van dit model. Duurzame opslag, jobclaims, begrensde workers, annulering, retry, export en audit blijven vervolgwerk. B04 blijft als geheel open.
+
+Het eerste jobmodel is als afzonderlijke B04-subtaak afgevinkt. Bij deze documentatie-update zijn geen applicatiecode of tests gewijzigd en geen Git-commando's uitgevoerd. De ontwikkelaar meldde dat de B04-wijzigingen op develop zijn gemaakt en bestemd zijn voor features/b04; de branchwissel en commit zijn nog niet bevestigd.
