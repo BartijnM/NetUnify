@@ -185,3 +185,11 @@ Program.cs registreert InMemoryImportJobStore met AddSingleton vóór builder.Bu
 De ontwikkelaar bevestigde geslaagde build en testuitvoering na de registratie. Er zijn geen nieuwe testgevallen toegevoegd; het verwachte totaal blijft de eerder bevestigde 187 tests. De assistent heeft de registratieregel gelezen en build en tests niet opnieuw uitgevoerd. De singleton beschermt geen jobstatusovergangen, bewaart niets bij herstart en deelt geen gegevens tussen afzonderlijke processen of Azure-instanties.
 
 De registratie is als afzonderlijke B04-subtaak afgevinkt. B04 blijft als geheel open. De commit van deze subtaak is nog niet bevestigd. Bij deze documentatie-update zijn alleen TODO en voortganglog gewijzigd, zonder applicatiecode, tests of Git-commando's.
+
+## 8 december 2026 — B04: jobservice gecontroleerd
+
+ImportJobService is toegevoegd en met AddScoped geregistreerd in Program.cs. Create maakt een ImportJob aan, bewaart deze via InMemoryImportJobStore en retourneert de opgeslagen job. GetById retourneert de gevonden job of null. De singletonopslag kan door verschillende service-instanties worden gebruikt. Twee Create-aanroepen met dezelfde invoer leveren afzonderlijke jobs; bescherming tegen dubbele aanvragen is nog niet gebouwd.
+
+Zes servicetests controleren een ontbrekende opslagdependency, aanmaken en terugvinden, onbekende ID's, delen van een opslaginstantie tussen services, afzonderlijke aanvragen en behoud van een bestaande job na ongeldige invoer. De ontwikkelaar bevestigde geslaagde build en testuitvoering. Na de eerder bevestigde 187 tests is het verwachte totaal 193; de exacte telling is bij deze bevestiging niet afzonderlijk teruggekoppeld. De assistent heeft service, tests en registratie gelezen en deze controles niet opnieuw uitgevoerd. De tests construeren de services zelf en controleren de registratie in Program.cs niet afzonderlijk.
+
+Routes en workers gebruiken ImportJobService nog niet. De service plant geen verwerking in en biedt geen duurzame opslag, claims of uitvoeringsgaranties. B04 blijft als geheel open. De commit van deze afzonderlijke subtaak is nog niet bevestigd. Alleen TODO en voortganglog zijn bij deze documentatiestap gewijzigd; geen applicatiecode, tests of Git-commando's.

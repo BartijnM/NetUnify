@@ -5,6 +5,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 
 builder.Services.AddScoped<NetUnify.Api.Services.JobService>();
+builder.Services.AddScoped<NetUnify.Api.Services.ImportJobService>();
 
 builder.Services.AddHttpClient<NetUnify.Api.Connectors.LianderConnector>();
 builder.Services.AddHttpClient<NetUnify.Api.Connectors.EnexisConnector>();
