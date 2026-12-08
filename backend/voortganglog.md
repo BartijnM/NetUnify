@@ -177,3 +177,11 @@ InMemoryImportJobStore is toegevoegd onder Storage. TryAdd weigert null en voegt
 Vijf tests controleren toevoegen en ophalen, dubbele toevoegingen, onbekende ID's, null-invoer, afzonderlijke jobs en 32 gelijktijdige toevoegingen van dezelfde job, waarvan precies één mag slagen. De ontwikkelaar bevestigde de build en expliciet 187 geslaagde tests voor de volledige suite. De assistent heeft opslagklasse en tests gelezen en deze controles niet opnieuw uitgevoerd.
 
 De opslag is nog niet geregistreerd of gekoppeld aan routes en services. Gegevens bestaan alleen zolang de opslaginstantie bestaat; deze stap biedt geen herstartbestendigheid, database, capaciteitsgrens of bescherming tegen dubbele verwerking door workers. Aansluiting op de applicatie en de verdere B04-onderdelen volgen later. B04 blijft als geheel open. De commit van deze afzonderlijke subtaak is nog niet bevestigd. Deze documentatiestap wijzigt alleen TODO en voortganglog; geen applicatiecode, tests of Git-commando's.
+
+## 8 december 2026 — B04: gedeelde jobopslag geregistreerd
+
+Program.cs registreert InMemoryImportJobStore met AddSingleton vóór builder.Build. Hierdoor kunnen toekomstige afnemers binnen dezelfde applicatie dezelfde opslaginstantie via dependency injection opvragen. De registratie is nog niet gekoppeld aan een jobservice, route of worker; daadwerkelijk gebruik volgt in een volgende stap.
+
+De ontwikkelaar bevestigde geslaagde build en testuitvoering na de registratie. Er zijn geen nieuwe testgevallen toegevoegd; het verwachte totaal blijft de eerder bevestigde 187 tests. De assistent heeft de registratieregel gelezen en build en tests niet opnieuw uitgevoerd. De singleton beschermt geen jobstatusovergangen, bewaart niets bij herstart en deelt geen gegevens tussen afzonderlijke processen of Azure-instanties.
+
+De registratie is als afzonderlijke B04-subtaak afgevinkt. B04 blijft als geheel open. De commit van deze subtaak is nog niet bevestigd. Bij deze documentatie-update zijn alleen TODO en voortganglog gewijzigd, zonder applicatiecode, tests of Git-commando's.

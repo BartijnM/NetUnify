@@ -9,6 +9,7 @@ builder.Services.AddScoped<NetUnify.Api.Services.JobService>();
 builder.Services.AddHttpClient<NetUnify.Api.Connectors.LianderConnector>();
 builder.Services.AddHttpClient<NetUnify.Api.Connectors.EnexisConnector>();
 builder.Services.AddScoped<NetUnify.Api.Connectors.StedinConnector>();
+builder.Services.AddSingleton<NetUnify.Api.Storage.InMemoryImportJobStore>();
 
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
