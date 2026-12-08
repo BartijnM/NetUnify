@@ -223,7 +223,7 @@ if (app.Environment.IsDevelopment())
             }).ToArray()
         });
     });
-    
+
     app.MapGet("/dev/stedin/geojson", async (
         NetUnify.Api.Connectors.StedinConnector connector,
         IWebHostEnvironment environment,
@@ -256,6 +256,46 @@ if (app.Environment.IsDevelopment())
         return Results.Json(
             geoJson,
             contentType: "application/geo+json");
+    });
+    app.MapPost("/dev/jobs/sample", (
+        NetUnify.Api.Services.ImportJobService service) =>
+    {
+        var job = service.Create(
+            "Liander",
+            "Liander_Open_Data_Elektra/112",
+            DateTimeOffset.UtcNow);
+
+        return Results.Created(
+            $"/dev/jobs/{job.JobId}",
+            new
+            {
+                job.JobId,
+                status = job.Status.ToString().ToLowerInvariant()
+            });
+    });
+
+    app.MapGet("/dev/jobs/{jobId:guid}", (
+        Guid jobId,
+        NetUnify.Api.Services.ImportJobService service) =>
+    {
+        var job = service.GetById(jobId);
+
+        if (job is null)
+        {
+            return Results.NotFound();
+        }
+
+        return Results.Ok(new
+        {
+            job.JobId,
+            job.Operator,
+            job.Dataset,
+            status = job.Status.ToString().ToLowerInvariant(),
+            job.SubmittedAt,
+            job.StartedAt,
+            job.FinishedAt,
+            job.RetryOf
+        });
     });
 }
 
