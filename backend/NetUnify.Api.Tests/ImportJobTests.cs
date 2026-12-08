@@ -424,4 +424,160 @@ public sealed class ImportJobTests
             (DateTimeOffset?)finishedAt.ToUniversalTime(),
             job.FinishedAt);
     }
+
+    [Theory]
+    [InlineData(ImportJobStatus.Failed, true)]
+    [InlineData(ImportJobStatus.Cancelled, false)]
+    [InlineData(ImportJobStatus.Cancelled, true)]
+    public void RetryCreatesNewQueuedAttempt(
+        ImportJobStatus finalStatus,
+        bool startFirst)
+    {
+        var original = new ImportJob("Liander", "dataset", SubmittedAt);
+        var startedAt = SubmittedAt.AddMinutes(1);
+        var finishedAt = SubmittedAt.AddMinutes(2);
+        var retriedAt = SubmittedAt.AddMinutes(3)
+            .ToOffset(TimeSpan.FromHours(2));
+
+        if (startFirst)
+        {
+            original.Start(startedAt);
+        }
+
+        if (finalStatus == ImportJobStatus.Failed)
+        {
+            original.Fail(finishedAt);
+        }
+        else
+        {
+            original.Cancel(finishedAt);
+        }
+
+        var retry = original.CreateRetry(retriedAt);
+
+        Assert.NotEqual(Guid.Empty, retry.JobId);
+        Assert.NotEqual(original.JobId, retry.JobId);
+        Assert.Equal((Guid?)original.JobId, retry.RetryOf);
+        Assert.Equal(original.Operator, retry.Operator);
+        Assert.Equal(original.Dataset, retry.Dataset);
+        Assert.Equal(ImportJobStatus.Queued, retry.Status);
+        Assert.Equal(retriedAt.ToUniversalTime(), retry.SubmittedAt);
+        Assert.Equal(TimeSpan.Zero, retry.SubmittedAt.Offset);
+        Assert.Null(retry.StartedAt);
+        Assert.Null(retry.FinishedAt);
+
+        Assert.Equal(finalStatus, original.Status);
+        Assert.Equal(SubmittedAt.ToUniversalTime(), original.SubmittedAt);
+        Assert.Equal(
+            (DateTimeOffset?)finishedAt.ToUniversalTime(),
+            original.FinishedAt);
+        Assert.Null(original.RetryOf);
+
+        DateTimeOffset? expectedStart =
+            startFirst ? startedAt.ToUniversalTime() : null;
+
+        Assert.Equal(expectedStart, original.StartedAt);
+    }
+
+    [Theory]
+    [InlineData(ImportJobStatus.Queued)]
+    [InlineData(ImportJobStatus.Running)]
+    [InlineData(ImportJobStatus.Succeeded)]
+    public void RetryIsRejectedForOtherStatuses(ImportJobStatus status)
+    {
+        var job = new ImportJob("Liander", "dataset", SubmittedAt);
+
+        if (status != ImportJobStatus.Queued)
+        {
+            job.Start(SubmittedAt.AddMinutes(1));
+        }
+
+        if (status == ImportJobStatus.Succeeded)
+        {
+            job.Succeed(SubmittedAt.AddMinutes(2));
+        }
+
+        var originalStart = job.StartedAt;
+        var originalFinish = job.FinishedAt;
+
+        Assert.Throws<InvalidOperationException>(() =>
+            job.CreateRetry(SubmittedAt.AddMinutes(3)));
+
+        Assert.Equal(status, job.Status);
+        Assert.Equal(originalStart, job.StartedAt);
+        Assert.Equal(originalFinish, job.FinishedAt);
+        Assert.Null(job.RetryOf);
+    }
+
+    [Theory]
+    [InlineData(ImportJobStatus.Failed, true)]
+    [InlineData(ImportJobStatus.Cancelled, false)]
+    [InlineData(ImportJobStatus.Cancelled, true)]
+    public void RetryBeforePreviousFinishIsRejected(
+        ImportJobStatus finalStatus,
+        bool startFirst)
+    {
+        var job = new ImportJob("Liander", "dataset", SubmittedAt);
+        var startedAt = SubmittedAt.AddMinutes(1);
+        var finishedAt = SubmittedAt.AddMinutes(2);
+
+        if (startFirst)
+        {
+            job.Start(startedAt);
+        }
+
+        if (finalStatus == ImportJobStatus.Failed)
+        {
+            job.Fail(finishedAt);
+        }
+        else
+        {
+            job.Cancel(finishedAt);
+        }
+
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            job.CreateRetry(finishedAt.AddTicks(-1)));
+
+        Assert.Equal(finalStatus, job.Status);
+        Assert.Equal(
+            (DateTimeOffset?)finishedAt.ToUniversalTime(),
+            job.FinishedAt);
+        Assert.Null(job.RetryOf);
+
+        DateTimeOffset? expectedStart =
+            startFirst ? startedAt.ToUniversalTime() : null;
+
+        Assert.Equal(expectedStart, job.StartedAt);
+
+        var retry = job.CreateRetry(finishedAt);
+
+        Assert.Equal(ImportJobStatus.Queued, retry.Status);
+        Assert.Equal(finishedAt.ToUniversalTime(), retry.SubmittedAt);
+        Assert.Equal((Guid?)job.JobId, retry.RetryOf);
+    }
+
+    [Fact]
+    public void RetryChainReferencesImmediatelyPreviousAttempt()
+    {
+        var first = new ImportJob("Liander", "dataset", SubmittedAt);
+        first.Start(SubmittedAt.AddMinutes(1));
+        first.Fail(SubmittedAt.AddMinutes(2));
+
+        var second = first.CreateRetry(SubmittedAt.AddMinutes(3));
+        second.Cancel(SubmittedAt.AddMinutes(4));
+
+        var third = second.CreateRetry(SubmittedAt.AddMinutes(5));
+
+        Assert.Null(first.RetryOf);
+        Assert.Equal((Guid?)first.JobId, second.RetryOf);
+        Assert.Equal((Guid?)second.JobId, third.RetryOf);
+
+        Assert.NotEqual(first.JobId, third.JobId);
+        Assert.NotEqual(second.JobId, third.JobId);
+        Assert.Equal(ImportJobStatus.Failed, first.Status);
+        Assert.Equal(ImportJobStatus.Cancelled, second.Status);
+        Assert.Equal(ImportJobStatus.Queued, third.Status);
+        Assert.Null(third.StartedAt);
+        Assert.Null(third.FinishedAt);
+    }
 }

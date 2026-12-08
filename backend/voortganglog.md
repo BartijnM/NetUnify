@@ -161,3 +161,11 @@ Acht aanvullende testgevallen controleren beide toegestane beginstatussen, UTC, 
 Cancel onderbreekt zelf geen verwerking. Een toekomstige worker mag een lopende job pas Cancelled maken nadat de verwerking is gestopt. Een annuleringsverzoek, doorgifte van CancellationToken, begrensde uitvoering, duurzame claims en opslag, retry, export en audit blijven vervolgwerk. B04 blijft als geheel open. De commit van deze subtaak is nog niet bevestigd.
 
 Tussendoor bevestigde de ontwikkelaar dat het verwijderen van de reeds gemergede B01- en B03-branches op GitHub is gelukt. Deze opruiming is niet door de assistent uitgevoerd of live geverifieerd. Bij deze documentatie-update zijn geen applicatiecode of tests gewijzigd en geen Git-commando's uitgevoerd.
+
+## 8 december 2026 — B04: retry in het jobmodel gecontroleerd
+
+CreateRetry is toegevoegd met een alleen bij initialisatie instelbare RetryOf. Alleen Failed en Cancelled mogen een nieuwe poging opleveren. De nieuwe poging krijgt een eigen job-ID, begint als Queued en neemt operator en dataset over. SubmittedAt wordt UTC en mag niet vóór FinishedAt van de vorige poging liggen. Start- en eindtijd van de nieuwe poging zijn null. De vorige poging blijft ongewijzigd; RetryOf verwijst bij een keten naar de direct voorafgaande poging.
+
+Tien aanvullende testgevallen controleren toegestane en geweigerde statussen, annulering met en zonder start, UTC, tijdgrenzen, nieuwe ID's, brongegevens, behoud van de vorige poging en de retryketen. De ontwikkelaar bevestigde geslaagde build en testuitvoering. Het verwachte totaal na de eerdere 164 tests, acht annuleringsgevallen en tien retrygevallen is 182; de exacte telling is bij deze bevestiging niet afzonderlijk teruggekoppeld. De assistent heeft methode en testcode gelezen, maar de build en tests niet opnieuw uitgevoerd.
+
+Dit maakt een nieuw jobobject; inplanning, daadwerkelijke uitvoering, begrenzing, duurzame claims en opslag, bescherming tegen dubbele retry-aanvragen, export en audit blijven vervolgwerk. B04 blijft als geheel open. De commit van deze afzonderlijke subtaak is nog niet bevestigd. Alleen TODO en voortganglog zijn bij deze documentatiestap gewijzigd; geen applicatiecode, tests of Git-commando's.

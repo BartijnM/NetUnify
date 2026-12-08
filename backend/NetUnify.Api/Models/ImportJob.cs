@@ -17,6 +17,7 @@ public sealed class ImportJob
     public DateTimeOffset SubmittedAt { get; }
     public DateTimeOffset? StartedAt { get; private set; }
     public DateTimeOffset? FinishedAt { get; private set; }
+    public Guid? RetryOf { get; private init; }
 
     public ImportJobStatus Status { get; private set; }
         = ImportJobStatus.Queued;
@@ -117,5 +118,30 @@ public sealed class ImportJob
 
         FinishedAt = utcCancelledAt;
         Status = ImportJobStatus.Cancelled;
+    }
+
+    public ImportJob CreateRetry(DateTimeOffset submittedAt)
+    {
+        if ((Status != ImportJobStatus.Failed
+                && Status != ImportJobStatus.Cancelled)
+            || FinishedAt is null)
+        {
+            throw new InvalidOperationException(
+                "Alleen een mislukte of geannuleerde job kan opnieuw worden geprobeerd.");
+        }
+
+        var utcSubmittedAt = submittedAt.ToUniversalTime();
+
+        if (utcSubmittedAt < FinishedAt.Value)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(submittedAt),
+                "De nieuwe poging mag niet vóór het einde van de vorige poging beginnen.");
+        }
+
+        return new ImportJob(Operator, Dataset, utcSubmittedAt)
+        {
+            RetryOf = JobId
+        };
     }
 }
