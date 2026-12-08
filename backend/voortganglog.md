@@ -135,3 +135,11 @@ ImportJob en ImportJobStatus zijn toegevoegd. Nieuwe jobs krijgen een eigen ID e
 De ontwikkelaar bevestigde de build en 154 geslaagde tests, waaronder 10 nieuwe jobmodelgevallen. De assistent heeft het model en de testcode gelezen, maar de build en tests niet opnieuw uitgevoerd. Het fictieve jobs-endpoint en de bronroutes blijven onafhankelijk van dit model. Duurzame opslag, jobclaims, begrensde workers, annulering, retry, export en audit blijven vervolgwerk. B04 blijft als geheel open.
 
 Het eerste jobmodel is als afzonderlijke B04-subtaak afgevinkt. Bij deze documentatie-update zijn geen applicatiecode of tests gewijzigd en geen Git-commando's uitgevoerd. De ontwikkelaar meldde dat de B04-wijzigingen op develop zijn gemaakt en bestemd zijn voor features/b04; de branchwissel en commit zijn nog niet bevestigd.
+
+## 8 december 2026 — B04: succesvol afronden gecontroleerd
+
+ImportJob ondersteunt nu Succeeded en FinishedAt. Succeed staat alleen een overgang vanuit Running toe, rekent de eindtijd om naar UTC en weigert een eindtijd vóór de starttijd. Gelijke start- en eindtijd zijn toegestaan. Ongeldige acties behouden de bestaande toestand; een geslaagde job kan niet opnieuw worden gestart of afgerond.
+
+Vijf aanvullende tests controleren deze overgangen, UTC-opslag, tijdgrenzen en behoud van toestand na afkeur. De ontwikkelaar bevestigde geslaagde build en testuitvoering. De eerdere suite telde 154 bevestigde geslaagde tests; met deze vijf gevallen is het verwachte totaal 159, maar de exacte telling is bij deze bevestiging niet afzonderlijk teruggekoppeld. De assistent heeft code en tests gelezen en deze controles niet opnieuw uitgevoerd.
+
+De eerdere branchkwestie is opgelost: lokale metadata bevestigde features/b04 met de eerste jobmodelcommit 471eb30, terwijl develop op B03-commit c7f9e6c bleef. De commit van deze tweede subtaak is nog niet bevestigd. B04 blijft als geheel open. Deze update wijzigt uitsluitend documentatie; er zijn geen Git-commando's uitgevoerd.

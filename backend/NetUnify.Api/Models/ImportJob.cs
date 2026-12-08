@@ -3,7 +3,8 @@ namespace NetUnify.Api.Models;
 public enum ImportJobStatus
 {
     Queued,
-    Running
+    Running,
+    Succeeded
 }
 
 public sealed class ImportJob
@@ -13,6 +14,7 @@ public sealed class ImportJob
     public string Dataset { get; }
     public DateTimeOffset SubmittedAt { get; }
     public DateTimeOffset? StartedAt { get; private set; }
+    public DateTimeOffset? FinishedAt { get; private set; }
 
     public ImportJobStatus Status { get; private set; }
         = ImportJobStatus.Queued;
@@ -49,5 +51,26 @@ public sealed class ImportJob
 
         StartedAt = utcStartedAt;
         Status = ImportJobStatus.Running;
+    }
+
+    public void Succeed(DateTimeOffset finishedAt)
+    {
+        if (Status != ImportJobStatus.Running || StartedAt is null)
+        {
+            throw new InvalidOperationException(
+                "Alleen een lopende job kan succesvol worden afgerond.");
+        }
+
+        var utcFinishedAt = finishedAt.ToUniversalTime();
+
+        if (utcFinishedAt < StartedAt.Value)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(finishedAt),
+                "De eindtijd mag niet vóór de starttijd liggen.");
+        }
+
+        FinishedAt = utcFinishedAt;
+        Status = ImportJobStatus.Succeeded;
     }
 }

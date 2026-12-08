@@ -89,4 +89,104 @@ public sealed class ImportJobTests
             (DateTimeOffset?)SubmittedAt.ToUniversalTime(),
             job.StartedAt);
     }
+    [Fact]
+    public void RunningJobCanSucceedWithUtcFinishTime()
+    {
+        var job = new ImportJob("Liander", "dataset", SubmittedAt);
+        var startedAt = SubmittedAt.AddMinutes(1);
+        var finishedAt = startedAt.AddMinutes(1);
+
+        job.Start(startedAt);
+        Assert.Null(job.FinishedAt);
+
+        job.Succeed(finishedAt);
+
+        Assert.Equal(ImportJobStatus.Succeeded, job.Status);
+        Assert.True(job.FinishedAt.HasValue);
+        Assert.Equal(
+            finishedAt.ToUniversalTime(),
+            job.FinishedAt.Value);
+        Assert.Equal(TimeSpan.Zero, job.FinishedAt.Value.Offset);
+        Assert.Equal(
+            (DateTimeOffset?)startedAt.ToUniversalTime(),
+            job.StartedAt);
+    }
+
+    [Fact]
+    public void QueuedJobCannotSucceed()
+    {
+        var job = new ImportJob("Liander", "dataset", SubmittedAt);
+
+        Assert.Throws<InvalidOperationException>(() =>
+            job.Succeed(SubmittedAt.AddMinutes(1)));
+
+        Assert.Equal(ImportJobStatus.Queued, job.Status);
+        Assert.Null(job.StartedAt);
+        Assert.Null(job.FinishedAt);
+    }
+
+    [Fact]
+    public void FinishBeforeStartIsRejectedAndJobCanStillSucceed()
+    {
+        var job = new ImportJob("Liander", "dataset", SubmittedAt);
+        var startedAt = SubmittedAt.AddMinutes(1);
+
+        job.Start(startedAt);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            job.Succeed(startedAt.AddTicks(-1)));
+
+        Assert.Equal(ImportJobStatus.Running, job.Status);
+        Assert.Null(job.FinishedAt);
+        Assert.Equal(
+            (DateTimeOffset?)startedAt.ToUniversalTime(),
+            job.StartedAt);
+
+        job.Succeed(startedAt);
+
+        Assert.Equal(ImportJobStatus.Succeeded, job.Status);
+        Assert.Equal(
+            (DateTimeOffset?)startedAt.ToUniversalTime(),
+            job.FinishedAt);
+    }
+
+    [Fact]
+    public void SecondSuccessIsRejectedAndPreservesOriginalFinishTime()
+    {
+        var job = new ImportJob("Liander", "dataset", SubmittedAt);
+        var finishedAt = SubmittedAt.AddMinutes(2);
+
+        job.Start(SubmittedAt.AddMinutes(1));
+        job.Succeed(finishedAt);
+
+        Assert.Throws<InvalidOperationException>(() =>
+            job.Succeed(finishedAt.AddMinutes(1)));
+
+        Assert.Equal(ImportJobStatus.Succeeded, job.Status);
+        Assert.Equal(
+            (DateTimeOffset?)finishedAt.ToUniversalTime(),
+            job.FinishedAt);
+    }
+
+    [Fact]
+    public void SucceededJobCannotBeStartedAgain()
+    {
+        var job = new ImportJob("Liander", "dataset", SubmittedAt);
+        var startedAt = SubmittedAt.AddMinutes(1);
+        var finishedAt = startedAt.AddMinutes(1);
+
+        job.Start(startedAt);
+        job.Succeed(finishedAt);
+
+        Assert.Throws<InvalidOperationException>(() =>
+            job.Start(finishedAt.AddMinutes(1)));
+
+        Assert.Equal(ImportJobStatus.Succeeded, job.Status);
+        Assert.Equal(
+            (DateTimeOffset?)startedAt.ToUniversalTime(),
+            job.StartedAt);
+        Assert.Equal(
+            (DateTimeOffset?)finishedAt.ToUniversalTime(),
+            job.FinishedAt);
+    }
 }
