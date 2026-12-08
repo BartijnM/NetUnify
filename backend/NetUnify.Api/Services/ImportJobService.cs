@@ -33,9 +33,19 @@ public sealed class ImportJobService
     {
         return _store.GetById(jobId);
     }
-    
+
     public bool TryStart(Guid jobId, DateTimeOffset startedAt)
     {
         return _store.TryStart(jobId, startedAt);
+    }
+
+    public bool TryComplete(ImportResult result, DateTimeOffset finishedAt)
+    {
+        return _store.TryComplete(result, finishedAt);
+    }
+
+    public ImportResult? GetResult(Guid jobId)
+    {
+        return _store.GetResult(jobId);
     }
 }

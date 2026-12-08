@@ -2,6 +2,8 @@
 
 De backend van NetUnify verwerkt open elektriciteitskabeldata tot uniforme assets. B02 en B03 zijn lokaal gecontroleerd; de ontwikkelaar bevestigde op 7 december 2026 **144 geslaagde tests** en een gezamenlijke live controle van Liander, Enexis en Stedin. Zie [B03: drie bronnen](docs/b03-drie-bronnen.md) voor de afbakening en resultaten.
 
+B04 is op 8 december 2026 gestart met een intern jobmodel, lokale singletonopslag, jobservice, claimen, een Liander-uitvoerder en lokale resultaatopslag via TryComplete/GetResult. De ontwikkelaar bevestigde de build en **231 geslaagde tests**. De uitvoerder is nog niet gekoppeld aan een uitvoeringslaag of worker; de Development-jobroutes maken en lezen alleen wachtende jobs. De actuele stand en het hervatpunt staan in [TODO](TODO.md) en [voortganglog](voortganglog.md).
+
 ## Lokaal starten en testen
 
 Voer vanuit de reporoot uit met een .NET 10 SDK:
