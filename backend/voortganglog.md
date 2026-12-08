@@ -143,3 +143,11 @@ ImportJob ondersteunt nu Succeeded en FinishedAt. Succeed staat alleen een overg
 Vijf aanvullende tests controleren deze overgangen, UTC-opslag, tijdgrenzen en behoud van toestand na afkeur. De ontwikkelaar bevestigde geslaagde build en testuitvoering. De eerdere suite telde 154 bevestigde geslaagde tests; met deze vijf gevallen is het verwachte totaal 159, maar de exacte telling is bij deze bevestiging niet afzonderlijk teruggekoppeld. De assistent heeft code en tests gelezen en deze controles niet opnieuw uitgevoerd.
 
 De eerdere branchkwestie is opgelost: lokale metadata bevestigde features/b04 met de eerste jobmodelcommit 471eb30, terwijl develop op B03-commit c7f9e6c bleef. De commit van deze tweede subtaak is nog niet bevestigd. B04 blijft als geheel open. Deze update wijzigt uitsluitend documentatie; er zijn geen Git-commando's uitgevoerd.
+
+## 8 december 2026 — B04: mislukt afsluiten gecontroleerd
+
+ImportJob ondersteunt nu Failed. Fail sluit alleen een lopende job af, bewaart FinishedAt in UTC en weigert een eindtijd vóór de starttijd. Gelijke start- en eindtijd zijn toegestaan. Een wachtende of reeds afgesloten job kan niet als mislukt worden afgesloten; een mislukte job kan niet opnieuw starten of alsnog succesvol eindigen.
+
+Vijf aanvullende tests controleren de overgang, UTC-opslag, tijdgrenzen en behoud van toestand bij geweigerde acties. De ontwikkelaar bevestigde de build en 164 geslaagde tests voor de volledige suite. De assistent heeft model en testcode gelezen, maar de build en tests niet opnieuw uitgevoerd.
+
+Deze derde B04-subtaak is afzonderlijk afgevinkt. B04 blijft als geheel open: annulering, retry, begrensde uitvoering, duurzame opslag, export en audit volgen later. Het jobmodel voert nog geen bronverwerking uit. De commit van deze subtaak is nog niet bevestigd. Bij deze documentatie-update zijn geen applicatiecode of tests gewijzigd en geen Git-commando's uitgevoerd.

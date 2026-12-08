@@ -4,7 +4,8 @@ public enum ImportJobStatus
 {
     Queued,
     Running,
-    Succeeded
+    Succeeded,
+    Failed
 }
 
 public sealed class ImportJob
@@ -72,5 +73,26 @@ public sealed class ImportJob
 
         FinishedAt = utcFinishedAt;
         Status = ImportJobStatus.Succeeded;
+    }
+
+    public void Fail(DateTimeOffset finishedAt)
+    {
+        if (Status != ImportJobStatus.Running || StartedAt is null)
+        {
+            throw new InvalidOperationException(
+                "Alleen een lopende job kan als mislukt worden afgesloten.");
+        }
+
+        var utcFinishedAt = finishedAt.ToUniversalTime();
+
+        if (utcFinishedAt < StartedAt.Value)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(finishedAt),
+                "De eindtijd mag niet vóór de starttijd liggen.");
+        }
+
+        FinishedAt = utcFinishedAt;
+        Status = ImportJobStatus.Failed;
     }
 }

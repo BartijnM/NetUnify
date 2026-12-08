@@ -189,4 +189,108 @@ public sealed class ImportJobTests
             (DateTimeOffset?)finishedAt.ToUniversalTime(),
             job.FinishedAt);
     }
+    [Fact]
+    public void RunningJobCanFailWithUtcFinishTime()
+    {
+        var job = new ImportJob("Liander", "dataset", SubmittedAt);
+        var startedAt = SubmittedAt.AddMinutes(1);
+        var finishedAt = startedAt.AddMinutes(1);
+
+        job.Start(startedAt);
+        job.Fail(finishedAt);
+
+        Assert.Equal(ImportJobStatus.Failed, job.Status);
+        Assert.True(job.FinishedAt.HasValue);
+        Assert.Equal(
+            finishedAt.ToUniversalTime(),
+            job.FinishedAt.Value);
+        Assert.Equal(TimeSpan.Zero, job.FinishedAt.Value.Offset);
+        Assert.Equal(
+            (DateTimeOffset?)startedAt.ToUniversalTime(),
+            job.StartedAt);
+    }
+
+    [Fact]
+    public void QueuedJobCannotFail()
+    {
+        var job = new ImportJob("Liander", "dataset", SubmittedAt);
+
+        Assert.Throws<InvalidOperationException>(() =>
+            job.Fail(SubmittedAt.AddMinutes(1)));
+
+        Assert.Equal(ImportJobStatus.Queued, job.Status);
+        Assert.Null(job.StartedAt);
+        Assert.Null(job.FinishedAt);
+    }
+
+    [Fact]
+    public void FailureBeforeStartIsRejectedAndJobCanStillFail()
+    {
+        var job = new ImportJob("Liander", "dataset", SubmittedAt);
+        var startedAt = SubmittedAt.AddMinutes(1);
+
+        job.Start(startedAt);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            job.Fail(startedAt.AddTicks(-1)));
+
+        Assert.Equal(ImportJobStatus.Running, job.Status);
+        Assert.Null(job.FinishedAt);
+        Assert.Equal(
+            (DateTimeOffset?)startedAt.ToUniversalTime(),
+            job.StartedAt);
+
+        job.Fail(startedAt);
+
+        Assert.Equal(ImportJobStatus.Failed, job.Status);
+        Assert.Equal(
+            (DateTimeOffset?)startedAt.ToUniversalTime(),
+            job.FinishedAt);
+    }
+
+    [Fact]
+    public void FailedJobRejectsFurtherTransitionsAndPreservesTimes()
+    {
+        var job = new ImportJob("Liander", "dataset", SubmittedAt);
+        var startedAt = SubmittedAt.AddMinutes(1);
+        var finishedAt = startedAt.AddMinutes(1);
+        var later = finishedAt.AddMinutes(1);
+
+        job.Start(startedAt);
+        job.Fail(finishedAt);
+
+        Assert.Throws<InvalidOperationException>(() => job.Start(later));
+        Assert.Throws<InvalidOperationException>(() => job.Succeed(later));
+        Assert.Throws<InvalidOperationException>(() => job.Fail(later));
+
+        Assert.Equal(ImportJobStatus.Failed, job.Status);
+        Assert.Equal(
+            (DateTimeOffset?)startedAt.ToUniversalTime(),
+            job.StartedAt);
+        Assert.Equal(
+            (DateTimeOffset?)finishedAt.ToUniversalTime(),
+            job.FinishedAt);
+    }
+
+    [Fact]
+    public void SucceededJobCannotFailAndPreservesTimes()
+    {
+        var job = new ImportJob("Liander", "dataset", SubmittedAt);
+        var startedAt = SubmittedAt.AddMinutes(1);
+        var finishedAt = startedAt.AddMinutes(1);
+
+        job.Start(startedAt);
+        job.Succeed(finishedAt);
+
+        Assert.Throws<InvalidOperationException>(() =>
+            job.Fail(finishedAt.AddMinutes(1)));
+
+        Assert.Equal(ImportJobStatus.Succeeded, job.Status);
+        Assert.Equal(
+            (DateTimeOffset?)startedAt.ToUniversalTime(),
+            job.StartedAt);
+        Assert.Equal(
+            (DateTimeOffset?)finishedAt.ToUniversalTime(),
+            job.FinishedAt);
+    }
 }

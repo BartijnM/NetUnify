@@ -10,7 +10,7 @@ Deze planning betreft uitsluitend de backendwerkstroom. Alleen afgeronde en geco
 
 ## Huidige stand en eerstvolgende stap
 
-Op 7 december 2026 bevestigde de ontwikkelaar 144 geslaagde tests en de gezamenlijke broncontrole: Liander 23/23/0, Enexis 18/18/0 en Stedin 3/3/0 (gelezen/geaccepteerd/quarantaine), met sluitende tellingen en evenveel GeoJSON-features. [B03](docs/b03-drie-bronnen.md) beschrijft de afgebakende lokale implementatie. D03, frontendintegratie en duurzame jobuitvoering blijven open. Op 8 december 2026 bevestigde de ontwikkelaar build en 154 geslaagde tests na de eerste B04-substap: een intern jobmodel met bewaakte start. Daarna bevestigde de ontwikkelaar ook build en testuitvoering voor succesvol afronden van een lopende job, met vijf aanvullende tests. B04 is gestart en blijft als geheel open; jobuitvoering, duurzame opslag, annulering, retry, export en audit volgen in kleine stappen.
+Op 7 december 2026 bevestigde de ontwikkelaar 144 geslaagde tests en de gezamenlijke broncontrole: Liander 23/23/0, Enexis 18/18/0 en Stedin 3/3/0 (gelezen/geaccepteerd/quarantaine), met sluitende tellingen en evenveel GeoJSON-features. [B03](docs/b03-drie-bronnen.md) beschrijft de afgebakende lokale implementatie. D03, frontendintegratie en duurzame jobuitvoering blijven open. Op 8 december 2026 bevestigde de ontwikkelaar build en 154 geslaagde tests na de eerste B04-substap: een intern jobmodel met bewaakte start. Daarna bevestigde de ontwikkelaar ook build en testuitvoering voor succesvol afronden van een lopende job, met vijf aanvullende tests. Na toevoeging van mislukt afsluiten bevestigde de ontwikkelaar de build en 164 geslaagde tests. B04 is gestart en blijft als geheel open; jobuitvoering, duurzame opslag, annulering, retry, export en audit volgen in kleine stappen.
 
 ## Backendimplementatie
 
@@ -29,6 +29,7 @@ Op 7 december 2026 bevestigde de ontwikkelaar 144 geslaagde tests en de gezamenl
 - [ ] B04. Voeg begrensde, annuleerbare jobs, quarantaine, retry, export en audit toe. Test dubbele verwerking, falen en herstel.
   - [x] Eerste jobmodel: ImportJob met eigen job-ID, verplichte brongegevens, UTC-aanmaaktijd en bewaakte overgang van queued naar running. Herhaald starten en starten vóór aanmaak worden geweigerd. De ontwikkelaar bevestigde build en 154 geslaagde tests, waaronder 10 nieuwe jobmodelgevallen. Duurzame claims en jobuitvoering volgen later.
   - [x] Succesvol afronden: Succeed bewaakt de overgang van Running naar Succeeded en bewaart FinishedAt in UTC. Afronden vóór de starttijd, zonder start of voor de tweede keer wordt geweigerd; een afgeronde job kan niet opnieuw starten. Vijf aanvullende tests zijn toegevoegd; de ontwikkelaar bevestigde geslaagde build en testuitvoering.
+  - [x] Mislukt afsluiten: Fail bewaakt de overgang van Running naar Failed en bewaart FinishedAt in UTC. Afsluiten vóór de starttijd of vanuit Queued, Succeeded of Failed wordt geweigerd. Vijf aanvullende tests controleren tijdgrenzen, UTC en behoud van toestand; de ontwikkelaar bevestigde build en 164 geslaagde tests voor de volledige suite.
 - [ ] B05. Lever kwaliteit, materiaal-/spanningsmix en dichtheid of vergelijking via de API. Test lege selecties, nulnoemers en onbekende waarden.
 
 ## Backendcloud en oplevering
