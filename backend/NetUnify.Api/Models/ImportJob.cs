@@ -5,7 +5,8 @@ public enum ImportJobStatus
     Queued,
     Running,
     Succeeded,
-    Failed
+    Failed,
+    Cancelled
 }
 
 public sealed class ImportJob
@@ -94,5 +95,27 @@ public sealed class ImportJob
 
         FinishedAt = utcFinishedAt;
         Status = ImportJobStatus.Failed;
+    }
+    public void Cancel(DateTimeOffset cancelledAt)
+    {
+        if (Status != ImportJobStatus.Queued
+            && Status != ImportJobStatus.Running)
+        {
+            throw new InvalidOperationException(
+                "Alleen een wachtende of lopende job kan worden geannuleerd.");
+        }
+
+        var utcCancelledAt = cancelledAt.ToUniversalTime();
+        var earliestFinish = StartedAt ?? SubmittedAt;
+
+        if (utcCancelledAt < earliestFinish)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(cancelledAt),
+                "De annuleertijd mag niet vóór de aanmaak- of starttijd liggen.");
+        }
+
+        FinishedAt = utcCancelledAt;
+        Status = ImportJobStatus.Cancelled;
     }
 }

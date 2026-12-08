@@ -293,4 +293,135 @@ public sealed class ImportJobTests
             (DateTimeOffset?)finishedAt.ToUniversalTime(),
             job.FinishedAt);
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void CancelStoresUtcFinishTimeAndPreservesStart(bool startFirst)
+    {
+        var job = new ImportJob("Liander", "dataset", SubmittedAt);
+        var startedAt = SubmittedAt.AddMinutes(1);
+        var cancelledAt = SubmittedAt.AddMinutes(2);
+
+        if (startFirst)
+        {
+            job.Start(startedAt);
+        }
+
+        job.Cancel(cancelledAt);
+
+        Assert.Equal(ImportJobStatus.Cancelled, job.Status);
+        Assert.True(job.FinishedAt.HasValue);
+        Assert.Equal(
+            cancelledAt.ToUniversalTime(),
+            job.FinishedAt.Value);
+        Assert.Equal(TimeSpan.Zero, job.FinishedAt.Value.Offset);
+
+        DateTimeOffset? expectedStart =
+            startFirst ? startedAt.ToUniversalTime() : null;
+
+        Assert.Equal(expectedStart, job.StartedAt);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void CancellationBeforeAllowedTimeIsRejected(bool startFirst)
+    {
+        var job = new ImportJob("Liander", "dataset", SubmittedAt);
+        var startedAt = SubmittedAt.AddMinutes(1);
+
+        if (startFirst)
+        {
+            job.Start(startedAt);
+        }
+
+        var earliestFinish = startFirst ? startedAt : SubmittedAt;
+
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            job.Cancel(earliestFinish.AddTicks(-1)));
+
+        Assert.Equal(
+            startFirst ? ImportJobStatus.Running : ImportJobStatus.Queued,
+            job.Status);
+        Assert.Null(job.FinishedAt);
+
+        DateTimeOffset? expectedStart =
+            startFirst ? startedAt.ToUniversalTime() : null;
+
+        Assert.Equal(expectedStart, job.StartedAt);
+
+        job.Cancel(earliestFinish);
+
+        Assert.Equal(ImportJobStatus.Cancelled, job.Status);
+        Assert.Equal(
+            (DateTimeOffset?)earliestFinish.ToUniversalTime(),
+            job.FinishedAt);
+        Assert.Equal(expectedStart, job.StartedAt);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void CancelledJobRejectsFurtherTransitions(bool startFirst)
+    {
+        var job = new ImportJob("Liander", "dataset", SubmittedAt);
+        var startedAt = SubmittedAt.AddMinutes(1);
+        var cancelledAt = SubmittedAt.AddMinutes(2);
+        var later = cancelledAt.AddMinutes(1);
+
+        if (startFirst)
+        {
+            job.Start(startedAt);
+        }
+
+        job.Cancel(cancelledAt);
+
+        Assert.Throws<InvalidOperationException>(() => job.Start(later));
+        Assert.Throws<InvalidOperationException>(() => job.Succeed(later));
+        Assert.Throws<InvalidOperationException>(() => job.Fail(later));
+        Assert.Throws<InvalidOperationException>(() => job.Cancel(later));
+
+        Assert.Equal(ImportJobStatus.Cancelled, job.Status);
+        Assert.Equal(
+            (DateTimeOffset?)cancelledAt.ToUniversalTime(),
+            job.FinishedAt);
+
+        DateTimeOffset? expectedStart =
+            startFirst ? startedAt.ToUniversalTime() : null;
+
+        Assert.Equal(expectedStart, job.StartedAt);
+    }
+
+    [Theory]
+    [InlineData(ImportJobStatus.Succeeded)]
+    [InlineData(ImportJobStatus.Failed)]
+    public void CompletedJobCannotBeCancelled(ImportJobStatus finalStatus)
+    {
+        var job = new ImportJob("Liander", "dataset", SubmittedAt);
+        var startedAt = SubmittedAt.AddMinutes(1);
+        var finishedAt = startedAt.AddMinutes(1);
+
+        job.Start(startedAt);
+
+        if (finalStatus == ImportJobStatus.Succeeded)
+        {
+            job.Succeed(finishedAt);
+        }
+        else
+        {
+            job.Fail(finishedAt);
+        }
+
+        Assert.Throws<InvalidOperationException>(() =>
+            job.Cancel(finishedAt.AddMinutes(1)));
+
+        Assert.Equal(finalStatus, job.Status);
+        Assert.Equal(
+            (DateTimeOffset?)startedAt.ToUniversalTime(),
+            job.StartedAt);
+        Assert.Equal(
+            (DateTimeOffset?)finishedAt.ToUniversalTime(),
+            job.FinishedAt);
+    }
 }

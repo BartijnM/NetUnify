@@ -151,3 +151,13 @@ ImportJob ondersteunt nu Failed. Fail sluit alleen een lopende job af, bewaart F
 Vijf aanvullende tests controleren de overgang, UTC-opslag, tijdgrenzen en behoud van toestand bij geweigerde acties. De ontwikkelaar bevestigde de build en 164 geslaagde tests voor de volledige suite. De assistent heeft model en testcode gelezen, maar de build en tests niet opnieuw uitgevoerd.
 
 Deze derde B04-subtaak is afzonderlijk afgevinkt. B04 blijft als geheel open: annulering, retry, begrensde uitvoering, duurzame opslag, export en audit volgen later. Het jobmodel voert nog geen bronverwerking uit. De commit van deze subtaak is nog niet bevestigd. Bij deze documentatie-update zijn geen applicatiecode of tests gewijzigd en geen Git-commando's uitgevoerd.
+
+## 8 december 2026 — B04: annulering in het jobmodel gecontroleerd
+
+ImportJob ondersteunt nu Cancelled. Cancel registreert voltooide annulering vanuit Queued of Running. FinishedAt wordt in UTC opgeslagen en mag niet vóór SubmittedAt respectievelijk StartedAt liggen. StartedAt blijft behouden, ook wanneer deze null is bij een nooit gestarte job. Afgesloten jobs weigeren verdere overgangen.
+
+Acht aanvullende testgevallen controleren beide toegestane beginstatussen, UTC, tijdgrenzen en behoud van toestand na afkeur. De ontwikkelaar bevestigde geslaagde build en testuitvoering. Na de eerder expliciet bevestigde 164 geslaagde tests is het verwachte totaal 172; de exacte telling is voor deze stap niet afzonderlijk teruggekoppeld. De assistent heeft de toegevoegde methode en testdeclaraties gelezen en geen build of tests uitgevoerd.
+
+Cancel onderbreekt zelf geen verwerking. Een toekomstige worker mag een lopende job pas Cancelled maken nadat de verwerking is gestopt. Een annuleringsverzoek, doorgifte van CancellationToken, begrensde uitvoering, duurzame claims en opslag, retry, export en audit blijven vervolgwerk. B04 blijft als geheel open. De commit van deze subtaak is nog niet bevestigd.
+
+Tussendoor bevestigde de ontwikkelaar dat het verwijderen van de reeds gemergede B01- en B03-branches op GitHub is gelukt. Deze opruiming is niet door de assistent uitgevoerd of live geverifieerd. Bij deze documentatie-update zijn geen applicatiecode of tests gewijzigd en geen Git-commando's uitgevoerd.
