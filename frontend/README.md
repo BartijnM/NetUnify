@@ -10,7 +10,16 @@ Aanwezig:
 - Herbruikbare API-client (src/api): cookies alleen op dezelfde origin, geen cache, CSRF-token uit /api/v1/auth/csrf voor mutaties (één vernieuwing bij CSRF_INVALID), Idempotency-Key, Problem Details als ApiError met veilige code en traceId, Retry-After, en Link-header-paginering die alleen relatieve /api/v1/-paden accepteert. Getypeerde DTO's voor jobs, bronnen, assets en inzichten.
 - Sessiestatus via GET /api/v1/auth/me: aangemeld (naam/rol), niet aangemeld (401) of **aanmelding nog niet beschikbaar** (404, tot I01). De UI kan zelf geen identiteit of rol kiezen; de server blijft leidend.
 - Overzicht met echte broncatalogus en huidige publicatie/kwaliteit uit GET /insights, met laad-, fout- (met trace-ID en opnieuw proberen), leeg- en 401-toestand. Onbekende waarden worden als onbekend/n.v.t. getoond, nooit als 0.
-- Jobs en Kaart zijn eerlijk gelabelde plekken voor de volgende branches, zonder fictieve gegevens. Een pagina met bronnen en beperkingen en een nette 404-pagina.
+- Kaart is een eerlijk gelabelde plek voor de volgende branch, zonder fictieve gegevens. Een pagina met bronnen en beperkingen en een nette 404-pagina.
+
+## Jobs (features/frontend-jobs, F03 en F04)
+
+- **Jobslijst** (/jobs): echte jobs uit GET /api/v1/jobs met status, tijden en tellingen (gelezen / opgeslagen / quarantaine). Ontbrekende tellingen heten "nog geen tellingen", tellingen van actieve jobs zijn "(voorlopig)". Filters voor bron en status staan in de URL; alleen bekende waarden worden gebruikt en een filterwissel begint weer bij de eerste pagina. "Meer jobs laden" volgt de cursor; een verlopen cursor (INVALID_CURSOR) laadt de eerste pagina opnieuw. Zolang er actieve jobs zichtbaar zijn en alleen de eerste pagina geladen is, ververst de lijst elke 5 s stil.
+- **Import starten** (alleen Admin zichtbaar; de server blijft leidend): keuze uit de toegestane bronprofielen, onbeschikbare profielen uitgeschakeld, met vaste selectie en mappingversie zichtbaar vóór starten. Eén Idempotency-Key per bedoelde aanvraag: dezelfde sleutel bij opnieuw versturen na een netwerkfout of 429, een nieuwe bij een ander profiel, na succes of na IDEMPOTENCY_CONFLICT/MAPPING_VERSION_UNSUPPORTED. Dubbel klikken leidt tot één POST. Na 202 opent het jobdetail.
+- **Jobdetail** (/jobs/:id): pollt elke 2 s zolang de job wacht of loopt en stopt bij een eindstatus; bij een tijdelijke pollfout blijft de laatst bekende stand zichtbaar. Toont tijden, voorlopige of definitieve tellingen, een geregistreerd annuleringsverzoek, veilige uitleg bij jobfoutcodes, de koppeling naar de vorige poging en of er een resultaat is. Quarantaine (bronrecordnummer, bron-ID, reden) wordt pas na afronding geladen; bij een niet-geslaagde poging staat erbij dat dat niet betekent dat de bron foutloos was. De auditlog is gepagineerd en ververst bij statuswissels.
+- **Annuleren en retry** (alleen Admin): annuleren vraagt eerst om bevestiging en toont daarna de serverstatus (geannuleerd, of een verzoek terwijl de job nog loopt); CANCEL_TOO_LATE en INVALID_JOB_STATE leiden tot een melding en het opnieuw lezen van de job. Retry maakt een nieuwe job met een eigen Idempotency-Key per bronjob en opent die; de nieuwe job linkt naar de vorige poging.
+
+Pollintervallen staan in src/jobs/timing.ts; tests verkorten ze.
 
 De productiebouw wordt later door ASP.NET Core vanaf dezelfde origin geserveerd (b01-integratie/I02). Tijdens ontwikkeling gebruikt Vite een expliciete proxy voor alleen /api en /health naar http://localhost:5216 (aanpasbaar met NETUNIFY_API_ORIGIN); er is geen CORS-configuratie.
 
@@ -34,6 +43,12 @@ npm run build voert eerst de strikte typecheck uit en schrijft naar frontend/dis
 - Rooktest met een echte API (tijdelijke SQLite-database, worker uit, geen bronaanroepen) achter de Vite-proxy: pagina en SPA-route 200; /health/live en /ready 200; /api/v1/sources en /assets 401 als problem+json; /auth/me 404; CSRF-cookie gezet.
 - Headless Edge-screenshots op 1280 en 600 px: navigatie, Menu-knop, casusgrens en foutmelding passen zonder horizontale overflow. Headless Edge dwingt minimaal 496 px af; een echte telefoon is niet getest.
 
+Aanvullend op features/frontend-jobs (assistent, 10 december 2026):
+
+- 38 geslaagde Vitest-tests in totaal (18 nieuw in src/jobs/jobs.test.tsx), vijf keer achter elkaar zonder fouten. Ze gebruiken vaste nep-API-antwoorden; er is geen bron aangeroepen en dit is geen live broncontrole.
+- Typecheck en productiebuild zonder fouten; npm audit: 0 bekende kwetsbaarheden.
+- Niet uitgevoerd: een browserflow met echte jobs. Zonder aanmelding (I01) geeft de API terecht 401, en de UI kiest zelf geen rol. Dit volgt in b01-integratie (F08).
+
 De testidentiteit bestaat alleen als nep-fetch in src/test/fakeApi.ts; de app bevat geen authbypass.
 
 ## Schermen
@@ -43,7 +58,7 @@ De testidentiteit bestaat alleen als nep-fetch in src/test/fakeApi.ts; de app be
 | Overzicht | Laatste publicatie per bron, datakwaliteit, ontbrekende bronnen en bekende beperkingen |
 | Jobs | Paginering, statusfilters, tijden, tellingen en detail met audit/quarantaine |
 | Import starten | Admin kiest een toegestaan bronprofiel en ziet vaste selectie en mappingversie vóór starten |
-| Jobdetail | Progress, verzoek tot annuleren, retry en exports met duidelijke statusregels |
+| Jobdetail | Progress, verzoek tot annuleren, retry en (vanaf frontend-export) exports met duidelijke statusregels |
 | Kaart en inzichten | Bronlagen, bron-/spannings-/materiaalfilters, selectiegebied, popup met herleidbaarheid en kwaliteit |
 
 Bij Running staat de UI niet gelijk aan een afgeronde publicatie. Bij annuleren wordt eerst het verzoek getoond; de eindstatus verschijnt pas nadat de backend die vastlegt. Retry is een nieuwe job, zichtbaar gekoppeld aan de vorige.
@@ -52,7 +67,7 @@ Bij Running staat de UI niet gelijk aan een afgeronde publicatie. Bij annuleren 
 
 De lokale demo gebruikt accounts met gehashte wachtwoorden, een HttpOnly-authcookie en CSRF-token voor mutaties. De server bepaalt Analyst/Admin; de UI gebruikt de rol alleen voor zichtbaarheid. Inloggegevens worden via setup aangemaakt, zonder standaardwachtwoord in Git. De frontend bewaart geen authgeheimen in localStorage. De API dwingt rechten en CSRF opnieuw af en retourneert veilige Problem Details. Dit wordt in de beveiligingsbranch gebouwd; Entra staat alleen in het optionele Azure-plan.
 
-De huidige fictieve jobs zijn alleen bruikbaar als expliciet herkenbare ontwikkelfixture. Ze worden niet als echte imports of opleverbewijs weergegeven.
+De jobsschermen tonen uitsluitend jobs uit de API. Nepantwoorden bestaan alleen in de tests en worden niet als echte imports of opleverbewijs weergegeven.
 
 ## Kaart en presentatie
 
