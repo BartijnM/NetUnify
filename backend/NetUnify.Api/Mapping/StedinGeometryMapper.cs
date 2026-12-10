@@ -4,8 +4,10 @@ namespace NetUnify.Api.Mapping;
 
 public static class StedinGeometryMapper
 {
-    public static MultiLineString Map(Geometry? geometry)
+    public static MultiLineString Map(Geometry? geometry,
+        CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         if (geometry is null || geometry.IsEmpty)
         {
             throw new FormatException("GEOMETRY_PATHS_MISSING");
@@ -35,6 +37,7 @@ public static class StedinGeometryMapper
 
         foreach (var sourceLine in sourceLines)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             if (sourceLine.NumPoints < 2)
             {
                 throw new FormatException("GEOMETRY_PATH_TOO_SHORT");
@@ -42,25 +45,18 @@ public static class StedinGeometryMapper
 
             var coordinates = sourceLine.Coordinates;
 
-            if (coordinates.Any(point =>
-                    !double.IsFinite(point.X)
-                    || !double.IsFinite(point.Y)))
+            var copy = new Coordinate[coordinates.Length];
+            var distinct = false;
+            for (var index = 0; index < coordinates.Length; index++)
             {
-                throw new FormatException(
-                    "GEOMETRY_COORDINATE_INVALID");
+                cancellationToken.ThrowIfCancellationRequested();
+                var point = coordinates[index];
+                if (!double.IsFinite(point.X) || !double.IsFinite(point.Y))
+                    throw new FormatException("GEOMETRY_COORDINATE_INVALID");
+                distinct |= !point.Equals2D(coordinates[0]);
+                copy[index] = new Coordinate(point.X, point.Y);
             }
-
-            var first = coordinates[0];
-
-            if (!coordinates.Any(point => !point.Equals2D(first)))
-            {
-                throw new FormatException(
-                    "GEOMETRY_POINTS_IDENTICAL");
-            }
-
-            var copy = coordinates
-                .Select(point => new Coordinate(point.X, point.Y))
-                .ToArray();
+            if (!distinct) throw new FormatException("GEOMETRY_POINTS_IDENTICAL");
 
             lines.Add(factory.CreateLineString(copy));
         }

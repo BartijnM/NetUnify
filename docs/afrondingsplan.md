@@ -6,7 +6,7 @@ De assistent bouwt backend én frontend af. De ontwikkelaar voert alle Git-comma
 
 **Een werkende lokale demo is voldoende.** Azure-deployment, een abonnement en een Entra-tenant zijn geen vereisten. Een [optioneel Azure-migratieplan](azure-deployment.md) behoort wel tot de documentatie. Lokale gebruikersrollen blijven onderdeel van de demo.
 
-De oorspronkelijke baseline van 231 tests is door de assistent uitgevoerd. Na B04-opslag: **305 geslaagd, 0 mislukt, 1 optionele live SQL Server-test overgeslagen**. Fixtures/databasecontroles zijn geen herhaalde live broncontrole.
+De oorspronkelijke baseline van 231 tests is door de assistent uitgevoerd. Na B04-uitvoering: **367 geslaagd, 0 mislukt, 1 optionele live SQL Server-test overgeslagen**. Fixtures/databasecontroles zijn geen herhaalde live broncontrole.
 
 ## Volgorde en acceptatie
 

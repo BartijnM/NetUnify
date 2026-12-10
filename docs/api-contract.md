@@ -4,7 +4,7 @@
 
 Dit document legt het **te implementeren** contract vast voor backend en frontend in dezelfde afrondingsopdracht. Het is geen OpenAPI-uitvoer van de huidige applicatie. De technische keuzes vervangen de open voorstellen uit de eerdere conceptversie; een externe docent-review is hiermee niet automatisch afgerond.
 
-**Huidig:** GET /api/v1/jobs geeft fictieve JobDto's met items/nextCursor. POST /dev/jobs/sample en GET /dev/jobs/{jobId:guid} maken en lezen geheugenjobs. Daarnaast bestaan zes Development-bronroutes. Geen van deze proefroutes bewijst duurzame jobuitvoering of productie-autorisatie. De doelroutes hieronder worden in de vervolgtaken gebouwd.
+**Huidig:** GET /api/v1/jobs geeft fictieve JobDto's met items/nextCursor. POST /dev/jobs/sample bewaart een duurzame Liander-poging en wekt de worker; GET /dev/jobs/{jobId:guid} leest haar actuele status. Daarnaast bestaan zes Development-bronroutes. De duurzame uitvoeringsketen is met vaste bronantwoorden en SQLite-/procescontroles getest; de proefroutes bieden nog geen productie-autorisatie of volledige publieke job-API. De doelroutes hieronder worden in de vervolgtaken gebouwd.
 
 ## Algemene regels
 
@@ -79,7 +79,7 @@ POST /jobs en POST /jobs/{id}/retry vereisen Idempotency-Key: 1–128 zichtbare 
 
 Dezelfde actor/key en dezelfde aanvraag geven hetzelfde job-ID en 202 terug; er ontstaat geen tweede poging, ook niet bij gelijktijdige aanvragen of een inmiddels volle wachtrij. Dezelfde actor/key met andere inhoud geeft 409/IDEMPOTENCY_CONFLICT. Een andere key is een andere bedoelde aanvraag. Keys blijven aan de bewaarde jobs gekoppeld.
 
-Maximaal 10 Queued-jobs en 1 actieve import worden databasebreed afgedwongen. Een nieuwe, niet-idempotent herhaalde aanvraag bij volle queue geeft 429/QUEUE_FULL met Retry-After: 10. De uitvoeringstijd is maximaal 120 seconden, met 30 seconden per bron-HTTP-aanroep. Queuecapaciteit en één actieve claim zijn in de repository geïmplementeerd; HTTP 429, worker-time-out en bron-HTTP-time-out volgen nog in de uitvoerings-/API-branches.
+Maximaal 10 Queued-jobs en 1 actieve import worden databasebreed afgedwongen. Een nieuwe, niet-idempotent herhaalde aanvraag bij volle queue geeft 429/QUEUE_FULL met Retry-After: 10. De uitvoeringstijd is maximaal 120 seconden, met 30 seconden per bron-HTTP-aanroep. Queuecapaciteit, één actieve claim, worker-time-out en bron-HTTP-time-out zijn geïmplementeerd. De publieke HTTP 429 en andere doelroutes volgen in de API-branch. De time-outs werken via coöperatieve annulering; de sleuf komt vrij wanneer de bronuitvoering werkelijk gestopt is.
 
 ## Jobmodellen
 

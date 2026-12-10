@@ -2,7 +2,7 @@
 
 ## Status — 10 december 2026
 
-Dit is de technische bouwbasis voor afronding van NetUnify. Het model, de geheugenopslag, lokaal claimen/afronden en de LianderJobExecutor bestaan al. Duurzame EF Core/SQLite-opslag is nu gebouwd; een gekoppelde worker, publieke doel-API, lokale beveiliging en frontend zijn vervolgimplementatie. De assistent heeft 305 geslaagde tests uitgevoerd, 0 mislukt en 1 optionele live SQL Server-test overgeslagen. Zie [B04-opslag](b04-opslag.md) voor de gerealiseerde onderdelen; overige passages beschrijven het bouwdoel.
+Dit is de technische bouwbasis voor afronding van NetUnify. Het model, de geheugenopslag, lokaal claimen/afronden en de LianderJobExecutor bestaan al. Duurzame EF Core/SQLite-opslag, worker en drie bronuitvoerders zijn nu gekoppeld. Publieke doel-API, lokale beveiliging en frontend volgen nog. De assistent heeft 367 geslaagde tests uitgevoerd, 0 mislukt en 1 optionele live SQL Server-test overgeslagen. Zie [B04-opslag](b04-opslag.md) en [B04-uitvoering](b04-uitvoering.md) voor de gerealiseerde onderdelen; overige passages beschrijven het bouwdoel.
 
 [Scope](../../docs/scope.md) · [API-contract](../../docs/api-contract.md) · [Afrondingsplan](../../docs/afrondingsplan.md) · [Bronfeiten](datasheet.md)
 
@@ -57,7 +57,7 @@ Startwaarden voor de applicatieconfiguratie:
 
 Het gebouwde repositoryprotocol opent een serialiseerbare transactie en wijzigt eerst WorkerSlot.Revision om databasebreed schrijvers te serialiseren. Een uniek claimtoken en lease bewaken verdere wijzigingen. SQLite-concurrentietests controleren precies één winnaar via onafhankelijke verbindingen. UTC-ticks vermijden providerafhankelijke tijdsortering; de TimeProvider-klok wordt na wachten en vóór publicatie opnieuw gecontroleerd. Verlopen claims publiceren niets. Totale resultaat-WKB is standaard begrensd op 16 MiB.
 
-De worker wordt gewekt na duurzaam aanmaken. Het begrensde lokale kanaal is geen takenopslag: een vol kanaal betekent dat al een weksignaal klaarstaat. De worker zoekt na een weksignaal alle uitvoerbare wachtende jobs in vaste volgorde op. Bij startup volgt eveneens een herstelronde. Idle workers pollen de database niet voortdurend, zodat een gratis serverless database kan pauzeren.
+De worker wordt gewekt na duurzaam aanmaken. Het begrensde lokale kanaal is geen takenopslag: een vol kanaal betekent dat al een weksignaal klaarstaat. De worker zoekt na een weksignaal alle uitvoerbare wachtende jobs in vaste volgorde op. Bij startup volgt eveneens een herstelronde. Voor de lokale SQLite-demo controleert een idle worker daarnaast iedere 30 seconden op gemiste weksignalen en verlopen leases. Dit vervangt het eerdere doel van uitsluitend signaleren: een commit gevolgd door een verloren signaal mag een job niet laten liggen. Een eventueel serverless cloudprofiel moet deze sweep en kosten apart beoordelen.
 
 Een verlopen lease wordt als onderbroken poging Failed met foutcode WORKER_INTERRUPTED afgesloten. De vorige publicatie blijft staan. Alleen de actuele, niet-verlopen claim mag heartbeat, progress, afronding of publicatie schrijven. Een oud proces met een verlopen claim kan zijn resultaat niet alsnog publiceren. Herstel gebeurt bij opstart/wekken en, zolang actieve leases resteren, met een begrensde hersteltimer.
 
@@ -75,7 +75,7 @@ De levensduur van een browserrequest is niet de levensduur van een job. Browserd
 - Een herhaald annuleringsverzoek voor Cancelled is idempotent.
 - Failed/Cancelled mogen een nieuwe Queued-retry krijgen. Dubbele aanvragen met dezelfde idempotencykey verwijzen naar dezelfde nieuwe poging.
 
-Tijdens synchroon mappen moet de vervolgimplementatie tussentijdse cancellationchecks toevoegen. De huidige Liander-uitvoerder heeft alleen checks rond de processor. Dat is een bestaande beperking, geen reeds gerealiseerde snelle annulering.
+De processors controleren annulering per bronrecord en kandidaat; geometriemapping controleert per pad/coördinaat. De runner bewaakt annulering standaard iedere seconde in de database en geeft een gekoppeld token door. Time-outs en stoppen zijn coöperatief: de runner wacht op het daadwerkelijk stoppen voordat de sleuf vrijkomt; hij laat geen onbeheerde brontaak achter.
 
 ## Resultaat en publicatie
 
@@ -83,7 +83,7 @@ Alle assets, quarantaine, kwaliteitscounters en snapshotmetadata worden bij de p
 
 Een mislukte of geannuleerde poging vervangt nooit de vorige gepubliceerde snapshot. In afgebroken pogingen kunnen voorlopige counters bestaan; die worden als voorlopig getoond en niet op een definitieve balans geforceerd.
 
-De oude TryComplete van de geheugenadapter blijft bij de proefroutes en retourneert objectreferenties. De nieuwe duurzame repository bewaart resultaat en publicatie in één databasetransactie en retourneert onafhankelijke geometrieën en immutable metadata. De koppeling van die repository aan worker en publieke API volgt nog.
+De oude geheugenadapter en TryComplete blijven als eerdere model-/testcode bestaan. De Development-jobroutes gebruiken nu DurableJobService. De nieuwe duurzame repository bewaart resultaat en publicatie in één databasetransactie en retourneert onafhankelijke geometrieën en immutable metadata. De worker is gekoppeld; publieke API en exports volgen nog.
 
 ## Geometrie en kwaliteit
 

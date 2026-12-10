@@ -2,6 +2,8 @@
 
 ## Status — 10 december 2026
 
+Dit document bewaart het bewijs van de opslagbranch (305 geslaagde tests). De latere [uitvoeringsbranch](b04-uitvoering.md) koppelt inmiddels de worker en Development-jobroutes; de onderstaande vermeldingen van nog niet gekoppelde routes beschrijven het eerdere opslagmeetmoment.
+
 Deze branch implementeert de databasebasis voor de **lokale demo**. De ontwikkelaar heeft tijdens deze stap aangegeven dat een Azure-deployment niet nodig is; een document met de toekomstige Azure-opzet volstaat.
 
 De assistent heeft de volledige suite uitgevoerd: **305 geslaagd, 0 mislukt, 1 overgeslagen (306 totaal)**. De overgeslagen test is de optionele live SQL Server-providercontracttest: er is geen aparte testserver geconfigureerd. De twee migratiemodellen en het SQL Server-idempotente migratiescript zijn wel zonder verbinding gecontroleerd. Dit bewijst geen live SQL Server-gedrag.

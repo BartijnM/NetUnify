@@ -6,8 +6,10 @@ namespace NetUnify.Api.Services;
 
 public static class EnexisImportProcessor
 {
-    public static ImportResult Process(JsonElement features, Guid jobId)
+    public static ImportResult Process(JsonElement features, Guid jobId,
+        CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         var assets = new List<Asset>();
         var quarantine = new List<QuarantineRecord>();
         var candidates = new List<(
@@ -19,6 +21,7 @@ public static class EnexisImportProcessor
 
         foreach (var feature in features.EnumerateArray())
         {
+            cancellationToken.ThrowIfCancellationRequested();
             recordNumber++;
 
             try
@@ -41,6 +44,7 @@ public static class EnexisImportProcessor
 
         foreach (var candidate in candidates)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             if (duplicateIds.Contains(candidate.SourceRecordId))
             {
                 quarantine.Add(new QuarantineRecord(
@@ -54,7 +58,7 @@ public static class EnexisImportProcessor
 
             try
             {
-                assets.Add(EnexisAssetMapper.Map(candidate.Feature, jobId));
+                assets.Add(EnexisAssetMapper.Map(candidate.Feature, jobId, cancellationToken));
             }
             catch (FormatException exception)
             {
@@ -66,6 +70,7 @@ public static class EnexisImportProcessor
             }
         }
 
+        cancellationToken.ThrowIfCancellationRequested();
         return new ImportResult(
             jobId,
             MappingVersion: EnexisAssetMapper.MappingVersion,

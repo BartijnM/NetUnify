@@ -2,15 +2,17 @@
 
 De backend van NetUnify verwerkt open elektriciteitskabeldata tot uniforme assets. B02 en B03 zijn lokaal gecontroleerd; de ontwikkelaar bevestigde op 7 december 2026 **144 geslaagde tests** en een gezamenlijke live controle van Liander, Enexis en Stedin. Zie [B03: drie bronnen](docs/b03-drie-bronnen.md) voor de afbakening en resultaten.
 
-B04 is op 8 december 2026 gestart met een intern jobmodel, lokale singletonopslag, jobservice, claimen, een Liander-uitvoerder en lokale resultaatopslag via TryComplete/GetResult. De ontwikkelaar bevestigde de build en **231 geslaagde tests**. De uitvoerder is nog niet gekoppeld aan een uitvoeringslaag of worker; de Development-jobroutes maken en lezen alleen wachtende jobs. De actuele stand en het hervatpunt staan in [TODO](TODO.md) en [voortganglog](voortganglog.md).
+B04 is op 8 december 2026 gestart met een intern jobmodel, lokale singletonopslag, jobservice, claimen, een Liander-uitvoerder en lokale resultaatopslag via TryComplete/GetResult. De ontwikkelaar bevestigde de build en **231 geslaagde tests**. Op dat meetmoment was de uitvoerder nog niet gekoppeld aan een worker en maakten de Development-jobroutes alleen geheugenjobs. Dat is inmiddels vervangen door de duurzame keten hieronder. De actuele stand en het hervatpunt staan in [TODO](TODO.md) en [voortganglog](voortganglog.md).
 
-## Opslagbasis op 10 december 2026
+## Uitvoeringsketen op 10 december 2026
 
-De assistent heeft de opslagbasis gebouwd en gecontroleerd: **305 geslaagd, 0 mislukt, 1 overgeslagen**. Dit bevat de oorspronkelijke 231 tests en 74 nieuwe geslaagde controles. Eén optionele live SQL Server-providercontracttest is niet uitgevoerd zonder aparte server. Er zijn geen live bronaanroepen herhaald.
+De assistent heeft de volledige suite uitgevoerd: **367 geslaagd, 0 mislukt, 1 overgeslagen**. De optionele live SQL Server-providercontracttest blijft overgeslagen zonder aparte server. De 62 nieuwe uitvoeringscontroles gebruiken vaste HTTP-antwoorden en tijdelijke shapefiles; geen live broncontrole.
 
-De volledige backend en frontend worden afgebouwd voor een **lokale demo met SQLite en lokale gebruikersrollen**. Azure is alleen een [optioneel migratieplan](../docs/azure-deployment.md); een abonnement is niet vereist. De duurzame repository is geregistreerd, maar de bestaande HTTP-proefroutes gebruiken nog geheugenopslag. De volgende branch is features/b04-uitvoering.
+Worker, drie bronuitvoerders en DurableJobService zijn aangesloten op de EF Core/SQLite-repository. De worker verwerkt één poging tegelijk, begrenst uitvoering/bron-HTTP, bewaakt heartbeat en annulering, en herstelt verlopen claims. Annulering geeft de sleuf pas vrij nadat de bronuitvoering is gestopt. Een oud token kan geen resultaat publiceren.
 
-Zie [B04-opslag](docs/b04-opslag.md) voor schema, claims, transacties, limieten en testbewijs; [architectuur](docs/architectuur.md), [API-contract](../docs/api-contract.md) en [afrondingsplan](../docs/afrondingsplan.md) beschrijven het vervolg.
+De volledige backend en frontend worden afgebouwd voor een **lokale demo met SQLite en lokale gebruikersrollen**. Azure is alleen een [optioneel migratieplan](../docs/azure-deployment.md). Frontend en lokale aanmelding volgen nog. De volgende branch is features/b04-api-export-audit.
+
+Zie [B04-uitvoering](docs/b04-uitvoering.md) voor de actuele keten en [B04-opslag](docs/b04-opslag.md) voor het schema. [Architectuur](docs/architectuur.md), [API-contract](../docs/api-contract.md) en [afrondingsplan](../docs/afrondingsplan.md) beschrijven het vervolg.
 
 ## Databasebeheer
 
@@ -22,7 +24,7 @@ dotnet run --project backend/NetUnify.Api/NetUnify.Api.csproj --launch-profile h
 dotnet run --project backend/NetUnify.Api/NetUnify.Api.csproj --launch-profile http -- --storage-action=check
 ~~~
 
-Deze acties stoppen zonder HTTP-server. Development gebruikt standaard data/netunify.db, buiten Git. Gewone startup migreert niet automatisch. Buiten Development moet Storage:Provider=Sqlite met een expliciete Storage:ConnectionString worden ingesteld voor de lokale demo; de latere opleverhandleiding levert het definitieve startprofiel. SQL Server blijft optioneel.
+Deze acties stoppen zonder HTTP-server. Development gebruikt standaard data/netunify.db, buiten Git. Gewone startup migreert niet automatisch; de worker weigert te starten met openstaande migraties. Voer migrate dus vóór de eerste gewone start uit. Buiten Development moet Storage:Provider=Sqlite met een expliciete Storage:ConnectionString worden ingesteld voor de lokale demo; de latere opleverhandleiding levert het definitieve startprofiel. SQL Server blijft optioneel.
 
 ## Lokaal starten en testen
 
@@ -52,16 +54,23 @@ Liander en Enexis voeren per routeaanroep opnieuw een live query uit met een vas
 
 ## Development-jobproef
 
-B04 biedt daarnaast twee routes voor het lokale jobmodel en de singletonopslag:
+B04 biedt twee uitsluitend in Development beschikbare routes voor de duurzame lokale jobproef:
 
 | Methode en route | Gedrag |
 | --- | --- |
-| POST `/dev/jobs/sample` | Maakt een Queued-job aan voor Liander / Liander_Open_Data_Elektra/112; 201 met job-ID, status en Location |
-| GET `/dev/jobs/{jobId:guid}` | Geeft de gevonden jobgegevens terug, of 404 bij een onbekende ID |
+| POST /dev/jobs/sample | Bewaart een echte Liander-LS-poging, wekt de worker en retourneert 201 met Location en de geaccepteerde queued-status |
+| GET /dev/jobs/{jobId:guid} | Leest de actuele opgeslagen status, tijden, tellingen en veilige foutcode; onbekende ID geeft 404 |
 
-Beide routes staan uitsluitend binnen Development. De ontwikkelaar bevestigde op 8 december 2026 een geslaagde build en handmatig 201 met Location, terugvinden van dezelfde queued-job met de juiste brongegevens, UTC-aanmaaktijd en null voor starttijd, eindtijd en RetryOf. Een onbekend nul-GUID gaf 404. Automatische HTTP-integratietests zijn voor deze proef niet toegevoegd.
+**POST doet nu echt een live Liander-bronaanroep via de worker.** Het antwoord wacht niet op de import. Een direct volgend GET kan al running, succeeded of failed tonen. Bij succes bewaart de repository resultaat en publicatie; een bronfout wordt geen lege succesvolle import. De zes bestaande bronproefroutes blijven zelfstandige aanroepen en publiceren geen jobs.
 
-Deze proef bewaart jobs alleen in het geheugen van één draaiend API-proces. Er wordt geen bronquery of verwerking gestart; de job blijft Queued. GET `/api/v1/jobs` blijft het afzonderlijke fictieve overzicht. De duurzame repository bestaat inmiddels afzonderlijk; koppeling aan deze HTTP-keten, worker, uitvoering, herstel, export en audit volgen later. Zie [TODO](TODO.md) en [voortganglog](voortganglog.md) voor de afzonderlijke B04-model- en servicestappen.
+~~~powershell
+$created = Invoke-RestMethod -Method Post -Uri 'http://localhost:5216/dev/jobs/sample'
+Invoke-RestMethod -Uri ('http://localhost:5216/dev/jobs/' + $created.jobId)
+~~~
+
+Herhaal GET om de eindstatus te zien. Gestopte API en herstart met dezelfde database behouden de job. Worker:Enabled=false is alleen een expliciete diagnose-/testconfiguratie: nieuwe jobs blijven dan wachten. GET /api/v1/jobs geeft voorlopig nog het afzonderlijke fictieve overzicht.
+
+De assistent controleerde automatisch in aparte API-processen: POST 201 met Location, duurzame GET na herstart, onbekend 404, beide routes in Production 404, en herstel van een verlopen claim met WORKER_INTERRUPTED. Daarbij stond de worker uit bij de HTTP-aanmaaktest en waren er geen uitvoerbare bronjobs bij de hersteltest; er zijn geen live bronaanroepen gedaan.
 
 ## GeoJSON controleren
 
@@ -84,13 +93,13 @@ $geoJson = ConvertFrom-Json -InputObject $jsonText
 }
 ```
 
-De ontwikkelaar bevestigde voor alle drie de bronnen HTTP 200 en GeoJSON-uitvoer, en vervolgens gezamenlijk 23/18/3 features bij evenveel geaccepteerde assets. Dit zijn meetmomenten; live brondata kan veranderen. De automatische tests gebruiken vaste HTTP-antwoorden en tijdelijke shapefile-fixtures, zonder live bronaanroepen. Er zijn nog geen automatische HTTP-integratietests voor de ontwikkelroutes.
+De ontwikkelaar bevestigde voor alle drie de bronnen HTTP 200 en GeoJSON-uitvoer, en vervolgens gezamenlijk 23/18/3 features bij evenveel geaccepteerde assets. Dit zijn meetmomenten; live brondata kan veranderen. De automatische tests gebruiken vaste HTTP-antwoorden en tijdelijke shapefile-fixtures, zonder live bronaanroepen. Er zijn automatische proces-/HTTP-controles voor de Development-jobroutes; de bronroutes blijven afzonderlijke historische live controles en vaste connector-/processortests.
 
 ## Grenzen en vervolg
 
 Intern: RD New (`EPSG:28992`), NetTopologySuite 2.6.0 en MultiLineString. Voor GeoJSON maakt ProjNET 2.1.0 een afzonderlijke geometriekopie met SRID 4326, lengtegraad vóór breedtegraad. De zevenparameterbenadering is geen volledige RDNAPTRANS. Eén NSGI-referentiepunt is gecontroleerd binnen een voorlopige tolerantie van 0.00001 graad per as; nauwkeurigheid over het hele gebied is niet aangetoond.
 
-B04 omvat verdere jobuitvoering, retry, export en audit. Databaseopslag is gebouwd; workerintegratie, paginering, publieke assets-API, rollen, pipeline, frontendkoppeling en volledige D03-review blijven open. Azure App Service en Azure SQL zijn alleen optionele migratievoorstellen. De Stedin-bestandshash geeft herleidbaarheid binnen een exacte bestandsversie, geen duurzame gepubliceerde dataset.
+B04 omvat verdere jobuitvoering, retry, export en audit. Databaseopslag en workerintegratie zijn gebouwd; publieke jobs-/assets-API, paginering, HTTP-cancel/retry, exports/auditweergave, rollen, pipeline, frontendkoppeling en volledige D03-review blijven open. Azure App Service en Azure SQL zijn alleen optionele migratievoorstellen. De Stedin-bestandshash geeft herleidbaarheid binnen een exacte bestandsversie, geen duurzame gepubliceerde dataset.
 
 ## Documentatie
 

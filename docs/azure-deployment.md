@@ -4,7 +4,7 @@
 
 **De oplevering is een lokale demo. Azure-deployment is niet vereist.** Dit bestand beschrijft hoe NetUnify later naar Azure zou kunnen worden verplaatst. De ontwikkelaar heeft geen bevestigd abonnementstype. Er zijn geen cloudresources aangemaakt, geen accounts geregistreerd en geen betaalde voorzieningen aangezet.
 
-De beoogde lokale applicatie gebruikt SQLite, lokale gebruikersrollen en één ASP.NET Core-host voor frontend/API/worker. De SQLite-opslag is gebouwd; worker, frontend en lokale aanmelding volgen nog. De optionele SQL Server-provider en migraties zijn voorbereid. Die voorbereiding en gegenereerde scripts bewijzen geen werkende SQL Server- of Azure-installatie; de live providercontracttest blijft optioneel en expliciet overgeslagen zolang geen testserver is ingesteld.
+De beoogde lokale applicatie gebruikt SQLite, lokale gebruikersrollen en één ASP.NET Core-host voor frontend/API/worker. SQLite-opslag en worker zijn gebouwd en gekoppeld; frontend en lokale aanmelding volgen nog. Zie [B04-uitvoering](../backend/docs/b04-uitvoering.md). De optionele SQL Server-provider en migraties zijn voorbereid. Die voorbereiding en gegenereerde scripts bewijzen geen werkende SQL Server- of Azure-installatie; de live providercontracttest blijft optioneel en expliciet overgeslagen zolang geen testserver is ingesteld.
 
 ## Mogelijke doelarchitectuur
 

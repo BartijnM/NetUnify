@@ -6,11 +6,11 @@ NetUnify zet open liggingsdata van Liander, Enexis en Stedin om naar één asset
 
 ## Actuele stand — 10 december 2026
 
-De backend bevat drie beperkte bronpaden, een jobmodel, een Liander-uitvoerder en nu ook een duurzame EF Core/SQLite-repository met migraties, claims, snapshots, idempotentie, quarantaine, audit en atomische publicatie. De onderdelen vormen nog geen volledige duurzame uitvoeringsketen. Twee Development-jobroutes maken en lezen wachtende voorbeeldjobs; het publieke jobsoverzicht is nog fictief.
+De backend bevat drie beperkte bronpaden en een gekoppelde duurzame uitvoeringsketen: SQLite, claims, worker, bronuitvoerders, time-outs, annulering, herstel en atomische publicatie. POST /dev/jobs/sample start nu een echte lokale Liander-poging; GET /dev/jobs/{id} leest de opgeslagen status. Het publieke GET /api/v1/jobs blijft nog fictief en onafhankelijk van die proef.
 
-De assistent heeft op 10 december 2026 na B04-opslag de suite uitgevoerd: **305 geslaagd, 0 mislukt, 1 overgeslagen**. De optionele live SQL Server-test is overgeslagen zonder geconfigureerde testserver; SQLite en beide migratiemodellen zijn gecontroleerd. De oorspronkelijke 231 tests blijven slagen. Dit is een automatische controle met vaste bronantwoorden en fixtures, geen herhaalde live controle. De ontwikkelaar bevestigde eerder 23/18/3 geaccepteerde Liander-/Enexis-/Stedin-records met evenveel GeoJSON-features. Zie [B03](backend/docs/b03-drie-bronnen.md).
+De assistent heeft op 10 december 2026 de volledige suite uitgevoerd: **367 geslaagd, 0 mislukt, 1 overgeslagen**. Dit bevat 62 nieuwe geslaagde uitvoeringscontroles boven op de opslagstand van 305. De overgeslagen live SQL Server-test blijft optioneel. Vaste HTTP-antwoorden en tijdelijke shapefiles zijn gebruikt; dit is geen herhaalde live broncontrole. De ontwikkelaar bevestigde historisch 23/18/3 geaccepteerde Liander-/Enexis-/Stedin-records met evenveel GeoJSON-features; zie [B03](backend/docs/b03-drie-bronnen.md).
 
-De ontwikkelaar heeft opdracht gegeven backend én frontend te laten afbouwen, per featurebranch. Het opleverdoel is een werkende lokale demo met SQLite en lokale Analyst/Admin-accounts. Een optioneel Azure-migratieplan volstaat; geen abonnement of clouddeployment vereist. Worker, publieke doel-API, lokale beveiliging en docent-review volgen nog. Frontendcode is nog niet gebouwd. Er zijn geen Azure-resources aangemaakt.
+Het opleverdoel is een lokale demo met backend én frontend, SQLite en lokale Analyst/Admin-accounts. Een optioneel Azure-migratieplan volstaat. Publieke doelroutes, frontend, lokale aanmelding en docent-review volgen nog. Er zijn geen cloudresources aangemaakt.
 
 ## Wegwijzer
 
@@ -25,6 +25,7 @@ De ontwikkelaar heeft opdracht gegeven backend én frontend te laten afbouwen, p
 | [Backend-TODO](backend/TODO.md) | Gecontroleerde en open backendtaken |
 | [Architectuur](backend/docs/architectuur.md) | Gegevensmodel, claims, herstel en publicatie |
 | [B04-opslag](backend/docs/b04-opslag.md) | Gebouwde databasebasis, beheercommando’s en testbewijs |
+| [B04-uitvoering](backend/docs/b04-uitvoering.md) | Worker, bronuitvoerders, herstel en lokale jobproef |
 | [Datasheet](backend/docs/datasheet.md) | Bronfeiten, mappings en open bronvragen |
 | [Frontend](frontend/README.md) | Gekozen frontendopzet en schermen |
 | [Frontend-TODO](frontend/TODO.md) | Frontendtaken en controles |
