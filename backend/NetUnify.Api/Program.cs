@@ -1,3 +1,5 @@
+using NetUnify.Api.Persistence;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
@@ -12,11 +14,19 @@ builder.Services.AddHttpClient<NetUnify.Api.Connectors.LianderConnector>();
 builder.Services.AddHttpClient<NetUnify.Api.Connectors.EnexisConnector>();
 builder.Services.AddScoped<NetUnify.Api.Connectors.StedinConnector>();
 builder.Services.AddSingleton<NetUnify.Api.Storage.InMemoryImportJobStore>();
+builder.Services.AddJobPersistence(builder.Configuration,
+    builder.Environment.ContentRootPath, builder.Environment.IsDevelopment());
 
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
+
+if (await StorageMaintenance.HandleAsync(app, builder.Configuration["storage-action"]))
+{
+    await app.DisposeAsync();
+    return;
+}
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())

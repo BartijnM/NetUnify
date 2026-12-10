@@ -245,3 +245,18 @@ De ontwikkelaar antwoordde dat het Azure-abonnement nog ontbreekt of het type on
 De vijf Stedin-componenten staan nog in Downloads; data/stedin in de repo ontbreekt. Private plaatsing en herpublicatievoorwaarden blijven open. Dat blokkeert geen vaste-fixturetests, maar wel het afvinken van een ongecontroleerde Stedin-cloudvrijgave. De bronselecties en B03-bewijzen blijven behouden.
 
 D03 is technisch voorbereid, maar de volledige taak blijft open voor externe docent-review en relevante account-/publicatiecontroles. De volgende branch is features/b04-opslag; de bestaande in-memory-adapter wordt niet als duurzame opslag aangemerkt. De commit/merge van deze ontwerpbranch voert de ontwikkelaar later uit en is nog niet bevestigd. De uitgevoerde documentcontrole gaf 12 documenten (4 nieuw), 60 geldige lokale links, 2 geldige JSON-voorbeelden en 8 correct gesloten codeblokken, zonder fouten. SHA-256-controle bevestigde dat alle 48 geïnventariseerde applicatie-, test- en configuratiebestanden ongewijzigd zijn. De baseline is na deze documentwijzigingen niet onnodig herhaald.
+
+
+## 10 december 2026 — B04-opslag en lokale opleverscope
+
+De ontwikkelaar heeft verduidelijkt dat een werkende lokale demo volstaat. Azure is geen deploymentvereiste meer; een optioneel migratiedocument maakt wel deel uit van de oplevering. De actuele scope, architectuur, API-/frontendauth en branchplanning zijn hierop aangepast: SQLite en lokale Analyst/Admin-accounts met wachtwoordhashing, cookies en CSRF zijn het doel. Lokale beveiliging is nog niet gebouwd. Historische Azure-plannen hierboven blijven historische vermeldingen.
+
+De assistent bouwde EF Core-opslag met SQLite, optionele SQL Server-provider, afzonderlijke initiële migraties en gepinde dotnet-ef-tool. De repository omvat jobs, wachtrijlimiet, actor-/aanvraaggebonden idempotentie, één globale workersleuf, claims/heartbeat/progress, annulering, retry, leaseherstel, snapshots, RD-WKB, quarantaine, veilige audit en atomische datasetpublicatie. Oude Development-routes blijven voorlopig bij de geheugenadapter.
+
+De volledige suite is door de assistent uitgevoerd: **305 geslaagd, 0 mislukt, 1 overgeslagen (306 totaal)**. De oorspronkelijke 231 blijven slagen; 74 nieuwe controles slagen. Eén optionele live SQL Server-providercontracttest is expliciet overgeslagen zonder eigen testserver. Beide migratiemodellen en het SQL Server-idempotente script zijn offline gecontroleerd, geen live SQL Server-bewijs.
+
+Aanvullend door de assistent gecontroleerd: herhaalde SQLite-migratie, teruglezen vanuit een nieuw applicatieproces, echte constraint-rollback, concurrente claims/publicatie en verlopen tokens, klokcontrole na wachten en vóór publicatie. Afzonderlijke migrate/check-processen rapporteren nul open migraties. HTTP-smoke op tijdelijke eigen hosts: bestaande fictieve jobs leesbaar, Development-POST 201, ophalen 200, onbekend 404; beide jobproefroutes in Production 404. Geen live bronaanroepen of Azure-acties uitgevoerd.
+
+Build/test zonder compiler-/analyzerwaarschuwingen. Een kwetsbare transitieve Pkcs-versie is expliciet opgehoogd naar 10.0.13; de daaropvolgende NuGet-audit rapporteerde geen bekende kwetsbare projectafhankelijkheden. Dit is geen algemene veiligheidsgarantie.
+
+[B04-opslag](docs/b04-opslag.md) bevat details en concrete beheercommando's. B04 als geheel blijft open: volgende branch features/b04-uitvoering verbindt de duurzame opslag met de uitvoerders/worker; daarna volgen publieke API, exports, inzichten en frontend. De assistent heeft geen Git-commando's, commits, pushes of merges uitgevoerd.
