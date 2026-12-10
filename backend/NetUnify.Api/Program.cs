@@ -37,7 +37,8 @@ builder.Services.AddOpenApi();
 var app = builder.Build();
 _ = app.Services.GetRequiredService<ImportExecutionRegistration.WorkerConfigurationChecked>();
 
-if (await StorageMaintenance.HandleAsync(app, builder.Configuration["storage-action"]))
+if (await StorageMaintenance.HandleAsync(app, builder.Configuration["storage-action"])
+    || await NetUnify.Api.Security.AccountMaintenance.HandleAsync(app, builder.Configuration))
 {
     await app.DisposeAsync();
     return;
@@ -49,11 +50,17 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
+// Gebouwde frontend op dezelfde origin (Frontend:DistPath; in Development frontend/dist als die bestaat).
+var frontendDist = FrontendHosting.ResolveDistPath(builder.Configuration, app.Environment);
+
+app.UseSecurityHeaders();
 app.UseApiErrors();
 app.UseHttpsRedirection();
+app.UseFrontendFiles(frontendDist);
 app.UseAuthentication();
 
 app.UseAuthorization();
+app.UseRateLimiter();
 
 app.MapControllers();
 
@@ -333,6 +340,8 @@ if (app.Environment.IsDevelopment())
         });
     });
 }
+
+app.MapFrontendFallback(frontendDist);
 
 app.Run();
 

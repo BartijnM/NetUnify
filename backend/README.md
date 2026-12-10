@@ -14,7 +14,7 @@ De assistent heeft de volledige suite uitgevoerd: **419 geslaagd, 0 mislukt, 1 o
 
 Worker, drie bronuitvoerders en DurableJobService zijn gekoppeld aan EF Core/SQLite. De jobs-API geeft nu echte opgeslagen jobs terug en biedt catalogus, detail, cancel/retry, errors/audit en exports. [B04-API](docs/b04-api-export-audit.md) beschrijft de actuele routes, limieten en controles.
 
-De API vereist Analyst/Admin voor lezen en Admin plus CSRF voor mutaties. Cookie-authenticatie en serverpolicies zijn aangesloten; lokale accounts en login volgen in I01. Zonder geldige sessie geeft de gewone app dus 401. Alleen de testhost voegt testidentiteiten toe; de app accepteert geen roleheaders als aanmelding.
+De API vereist Analyst/Admin voor lezen en Admin plus CSRF voor mutaties. Sinds features/i01-beveiliging zijn er lokale accounts met login/me/logout (zie [Lokale accounts](#lokale-accounts)). Zonder geldige sessie geeft de app 401. De app accepteert geen roleheaders als aanmelding; alleen de integratietests registreren binnen de testhost een testidentiteit.
 
 De lokale Development-jobproef blijft beschikbaar; het vroegere fictieve overzicht is vervangen. GET /health/live en /health/ready zijn anoniem bereikbaar. B05 is daarna gebouwd; de volgende branch is features/frontend-basis.
 
@@ -30,7 +30,35 @@ dotnet run --project backend/NetUnify.Api/NetUnify.Api.csproj --launch-profile h
 dotnet run --project backend/NetUnify.Api/NetUnify.Api.csproj --launch-profile http -- --storage-action=check
 ~~~
 
-Deze acties stoppen zonder HTTP-server. Development gebruikt standaard data/netunify.db, buiten Git. Gewone startup migreert niet automatisch; de worker weigert te starten met openstaande migraties. Voer migrate dus vóór de eerste gewone start uit. Buiten Development moet Storage:Provider=Sqlite met een expliciete Storage:ConnectionString worden ingesteld voor de lokale demo; de latere opleverhandleiding levert het definitieve startprofiel. SQL Server blijft optioneel.
+Deze acties stoppen zonder HTTP-server. Na het binnenhalen van een nieuwe migratie (zoals AddLocalUsers in I01) moet migrate opnieuw. Development gebruikt standaard data/netunify.db, buiten Git. Gewone startup migreert niet automatisch; de worker weigert te starten met openstaande migraties. Voer migrate dus vóór de eerste gewone start uit. Buiten Development moet Storage:Provider=Sqlite met een expliciete Storage:ConnectionString worden ingesteld voor de lokale demo; het startprofiel van het releaseartifact doet dat (zie [Releaseartifact en startprofiel](#releaseartifact-en-startprofiel)). SQL Server blijft optioneel.
+
+## Lokale accounts
+
+Er bestaat **geen standaardaccount en geen standaardwachtwoord**. Maak na migrate zelf demoaccounts aan, vanuit de reporoot en zonder draaiende HTTP-server:
+
+~~~powershell
+dotnet run --project backend/NetUnify.Api/NetUnify.Api.csproj --launch-profile http -- --account-action=create --account-user=beheerder --account-role=Admin
+dotnet run --project backend/NetUnify.Api/NetUnify.Api.csproj --launch-profile http -- --account-action=create --account-user=analist --account-role=Analyst
+dotnet run --project backend/NetUnify.Api/NetUnify.Api.csproj --launch-profile http -- --account-action=list
+~~~
+
+Het wachtwoord wordt twee keer verborgen gevraagd en nooit als argument meegegeven (shellgeschiedenis). Bij omgeleide invoer geldt de eerste regel van stdin, gelezen als UTF-8; een BOM (zoals Windows PowerShell 5.1 bij een pipe toevoegt) wordt genegeerd. Eisen: 12–128 tekens, minstens vijf verschillende tekens, zonder de gebruikersnaam. Gebruikersnamen: 3–64 tekens, kleine letters, cijfers, punt, streepje of underscore (invoer wordt naar kleine letters omgezet). Bewaar de wachtwoorden zelf, bijvoorbeeld in een wachtwoordmanager; ze staan alleen als hash (ASP.NET Core Identity PasswordHasher, PBKDF2) in de database.
+
+| Actie | Effect |
+| --- | --- |
+| create | Nieuw account met --account-user en --account-role (Analyst of Admin) |
+| set-password | Nieuw wachtwoord; heft een blokkade op en beëindigt bestaande sessies |
+| set-role | Andere rol; beëindigt bestaande sessies |
+| disable / enable | Account uit- of inschakelen; uitschakelen beëindigt sessies |
+| unlock | Heft de tijdelijke blokkade na mislukte pogingen op |
+| list | Naam, rol, status en eventuele blokkade; nooit hashes |
+
+Sessies en grenzen:
+
+- POST /api/v1/auth/login (anoniem, met CSRF-token) zet de cookie NetUnify.Session: HttpOnly, SameSite=Strict, Secure buiten Development, 30 minuten absoluut zonder verlenging. GET /auth/me geeft naam en rol; POST /auth/logout (met CSRF) beëindigt alle sessies van het account, ook gekopieerde cookies.
+- Iedere aanvraag controleert of het account nog actief is en of beveiligingsstempel en rol nog kloppen. Wachtwoord-, rol- en statuswijzigingen werken dus direct.
+- Onbekend account, onjuist wachtwoord, uitgeschakeld en geblokkeerd geven allemaal 401 INVALID_CREDENTIALS, met vergelijkbare rekentijd. Na 5 mislukte pogingen is het account 15 minuten geblokkeerd; per IP-adres zijn 10 loginverzoeken per minuut toegestaan (daarboven 429 TOO_MANY_ATTEMPTS met Retry-After). Instelbaar onder Auth: MaxFailedAttempts, LockoutMinutes, LoginAttemptsPerMinute.
+- Het CSRF-token is aan de identiteit gebonden: haal na aanmelden of afmelden een nieuw token op (de frontend doet dat zelf).
 
 ## Lokaal starten en testen
 
@@ -42,9 +70,56 @@ dotnet test backend/NetUnify.Api.Tests/NetUnify.Api.Tests.csproj
 dotnet run --project backend/NetUnify.Api/NetUnify.Api.csproj --launch-profile http
 ```
 
-Het HTTP-profiel gebruikt `http://localhost:5216` en Development. Vanuit de repo is SDK 10.0.400 geselecteerd. GET `/api/v1/jobs` leest echte opgeslagen jobs en vereist een geldige sessie; zonder aanmelding is 401 nu correct. De fictieve jobs worden niet meer door deze route geleverd. Stop de API met `Ctrl+C`.
+Het HTTP-profiel gebruikt `http://localhost:5216` en Development. Vanuit de repo is SDK 10.0.400 geselecteerd. GET `/api/v1/jobs` leest echte opgeslagen jobs en vereist een geldige sessie; zonder aanmelding is 401 correct. De fictieve jobs worden niet meer door deze route geleverd. Stop de API met `Ctrl+C`.
 
 Voor Stedin moeten de vijf samenhangende bestanden `Middenspanningsverbindingen.shp`, `.shx`, `.dbf`, `.prj` en `.cpg` lokaal in `data/stedin/` onder de reporoot staan. Gebruik de [officiële Stedin-download](https://www.stedin.net/zakelijk/open-data/liggingsdata-kabels-en-leidingen). De connector leest de uitgepakte bestanden; hij downloadt of pakt niets uit. `/data/` is uitgesloten via `.gitignore`. De gecontroleerde PRJ beschrijft RD New en de CPG vermeldt UTF-8. De benodigde bestanden en snapshotcontrole staan in [B03](docs/b03-drie-bronnen.md).
+
+## Frontend op dezelfde origin
+
+De API serveert de gebouwde frontend zelf (Http/FrontendHosting.cs), zodat cookie, CSRF en API zonder CORS samenwerken:
+
+- **Map:** Frontend:DistPath wijst naar de gebouwde frontend en moet index.html bevatten, anders weigert de API te starten. Zonder instelling gebruikt alleen Development ../../frontend/dist (dus frontend/dist) als die bestaat; buiten Development wordt dan geen frontend geserveerd. De map is een buildresultaat buiten Git; bronbestanden, database en sleutels staan er nooit in.
+- **Routes:** bestanden uit de map; onder /assets met lange immutable caching (namen met hash), al het andere met no-cache. Onbekende GET/HEAD-paden krijgen index.html (SPA-routes zoals /kaart of /jobs/{id}). /api, /health, /dev en /openapi krijgen nooit index.html maar hun eigen 404 (bij /api en /health als Problem Details); andere methoden geven 404. De pagina zelf is openbaar; gegevens blijven achter aanmelding.
+- **Beveiligingskoppen** op iedere response: Content-Security-Policy, X-Content-Type-Options nosniff, X-Frame-Options DENY, Referrer-Policy strict-origin-when-cross-origin, Permissions-Policy en Cross-Origin-Opener-Policy. De CSP staat alleen eigen scripts toe, plus 'wasm-unsafe-eval' omdat de ArcGIS-kaart WebAssembly nodig heeft (geen JavaScript-eval, geen inline-scripts). Inline-stijlen zijn nodig voor de ArcGIS-componenten. De enige externe bron is tile.openstreetmap.org (achtergrondtegels); frame-ancestors 'none'.
+
+Lokaal: npm run build in frontend/ en daarna de API met het http-profiel; de app staat dan op http://localhost:5216.
+
+**Browsertesthost (backend/NetUnify.E2EHost).** Alleen voor npm run e2e (zie [frontend/README](../frontend/README.md#integratie-en-browsertests-featuresb01-integratie-f08)). Start de echte API in **Production** via WebApplicationFactory op https://localhost:5288 met een eigen tijdelijk certificaat, een tijdelijke SQLite-database en sleutelmap onder %TEMP%\NetUnify.E2E (na afloop verwijderd, oude runs na twee uur opgeruimd), en twee accounts met wachtwoorden uit de omgeving (NETUNIFY_E2E_ADMIN_PASSWORD, NETUNIFY_E2E_ANALYST_PASSWORD; Playwright maakt ze per run willekeurig). De Liander- en Enexis-HTTP-clients krijgen vaste antwoorden (FixtureSources.cs; Liander slaagt en blijft bij de tweede aanroep hangen voor de annuleertest, Enexis faalt eerst met 503 voor de retrytest) en Stedin leest een tijdelijk gegenereerde shapefile. Dit is **geen live broncontrole**. De host raakt data/ en de demodatabase niet aan en is geen onderdeel van de app.
+
+## Releaseartifact en startprofiel
+
+Sinds features/i02-ci-demo bouwt één script een lokaal releaseartifact. Vanuit de reporoot, met de SDK uit global.json (10.0.400) en Node 24:
+
+~~~powershell
+powershell -ExecutionPolicy Bypass -File scripts\release.ps1
+~~~
+
+Het script voert npm ci (zonder installatiescripts) en npm run build uit, publiceert backend/NetUnify.Api in Release (framework-dependent, zonder apphost, waarschuwingen als fout) en stelt artifacts\netunify-&lt;versie&gt;\ samen. artifacts/ staat in .gitignore. Het roept geen Git en geen bronnen aan en draait geen tests (dat doet CI).
+
+| Onderdeel | Inhoud |
+| --- | --- |
+| app\ | Gepubliceerde API met appsettings.json; appsettings.Development.json wordt bewust niet gepubliceerd |
+| frontend\ | Gebouwde frontend (dist), inclusief zelf gehoste ArcGIS-assets |
+| netunify.ps1 | Startprofiel en beheer: migrate, check, account, start |
+| LEESMIJ.md | Korte gebruiksaanwijzing voor wie alleen het artifact heeft |
+| release-manifest.json | Versie, bronrevisie (via SourceLink uit de checkout), SDK-, Node- en npm-versie en SHA-256 per bestand |
+
+Naast de map staan netunify-&lt;versie&gt;.zip en een .sha256-bestand. Het script weigert te publiceren als er een database, sleutel (key-*.xml), bronbestand (.shp/.shx/.dbf/.prj/.cpg), certificaat, .env, Development-/Local-instellingen, node_modules of een test-/E2E-assembly in het artifact staat.
+
+**Startprofiel.** netunify.ps1 zet alleen voor het eigen proces: ASPNETCORE_ENVIRONMENT=Production, Storage:Provider=Sqlite, Storage:ConnectionString naar &lt;DataDir&gt;\netunify.db, Api:KeyRingPath naar &lt;DataDir&gt;\keys, Frontend:DistPath naar frontend\ en Worker:StedinShapefilePath naar &lt;DataDir&gt;\stedin\Middenspanningsverbindingen.shp (of -StedinShapefile). Daarna worden de oude waarden teruggezet. -DataDir is verplicht en moet buiten de releasemap liggen. De app luistert op https://localhost:7443 (-Port); zonder eigen certificaat gebruikt Kestrel het ASP.NET Core-ontwikkelcertificaat (dotnet dev-certs https --trust). HTTPS is nodig: buiten Development zijn sessie- en CSRF-cookie altijd Secure.
+
+~~~powershell
+cd artifacts\netunify-0.1.0
+.\netunify.ps1 migrate -DataDir D:\NetUnifyData
+.\netunify.ps1 account -DataDir D:\NetUnifyData -AccountAction create -User beheerder -Role Admin
+.\netunify.ps1 start -DataDir D:\NetUnifyData
+~~~
+
+Het wachtwoord wordt verborgen gevraagd of komt via een pipe in dezelfde PowerShell-sessie; als argument weigert het script het. Start vóór migrate weigert (de worker controleert openstaande migraties). Een herstart met dezelfde -DataDir behoudt jobs, publicaties, accounts en sleutelring, dus ook lopende sessies.
+
+**Rooktest van het artifact.** scripts\smoke-release.ps1 -ReleaseDir artifacts\netunify-0.1.0 doorloopt met een tijdelijke datamap onder %TEMP%: check en start vóór migrate falen, migrate (twee keer), accounts met willekeurige wachtwoorden via de beheeropdracht, start in Production over HTTPS, frontend met CSP, SPA-route, /dev en /openapi 404, 401 zonder sessie en met roleheaders, onjuist wachtwoord, cookievlaggen, Analyst 403 op een import, Admin zonder CSRF 400, harde stop en herstart (dezelfde sessie blijft geldig), afmelden en check van de opgeslagen toestand. Met -StedinShapefile start het daarnaast een echte Stedin-import uit lokale bestanden (geen netwerk) en controleert die na de herstart. Liander- en Enexis-imports start de rooktest nooit, omdat die live bronnen bevragen. Het HTTPS-certificaat moet vertrouwd zijn.
+
+**CI.** .github/workflows/ci.yml draait op GitHub Actions (windows-latest) bij pushes naar develop, main en features/**, bij pull requests naar develop en main en handmatig. Jobs: backend (restore met NuGet-audit, Release-build met waarschuwingen als fout, tests), frontend (npm ci, typecheck, Vitest, build, npm audit), e2e (npm run e2e op een eigen runner, dus niet tegelijk met de backendsuite) en release (scripts\release.ps1, rooktest zonder import en upload van zip, .sha256 en manifest). Geen geheimen, alleen leesrechten op de repo, geen live bronnen.
 
 ## Development-routes
 
@@ -74,7 +149,7 @@ $created = Invoke-RestMethod -Method Post -Uri 'http://localhost:5216/dev/jobs/s
 Invoke-RestMethod -Uri ('http://localhost:5216/dev/jobs/' + $created.jobId)
 ~~~
 
-Herhaal GET om de eindstatus te zien. Gestopte API en herstart met dezelfde database behouden de job. Worker:Enabled=false is alleen een expliciete diagnose-/testconfiguratie: nieuwe jobs blijven dan wachten. GET /api/v1/jobs is inmiddels de beveiligde, echte jobs-API. Gebruik de Development-GET voor deze lokale proef zolang login nog niet gebouwd is.
+Herhaal GET om de eindstatus te zien. Gestopte API en herstart met dezelfde database behouden de job. Worker:Enabled=false is alleen een expliciete diagnose-/testconfiguratie: nieuwe jobs blijven dan wachten. GET /api/v1/jobs is inmiddels de beveiligde, echte jobs-API; na aanmelden toont de frontend dezelfde jobs.
 
 De assistent controleerde automatisch in aparte API-processen: POST 201 met Location, duurzame GET na herstart, onbekend 404, beide routes in Production 404, en herstel van een verlopen claim met WORKER_INTERRUPTED. Daarbij stond de worker uit bij de HTTP-aanmaaktest en waren er geen uitvoerbare bronjobs bij de hersteltest; er zijn geen live bronaanroepen gedaan.
 
@@ -105,7 +180,7 @@ De ontwikkelaar bevestigde voor alle drie de bronnen HTTP 200 en GeoJSON-uitvoer
 
 Intern: RD New (`EPSG:28992`), NetTopologySuite 2.6.0 en MultiLineString. Voor GeoJSON maakt ProjNET 2.1.0 een afzonderlijke geometriekopie met SRID 4326, lengtegraad vóór breedtegraad. De zevenparameterbenadering is geen volledige RDNAPTRANS. Eén NSGI-referentiepunt is gecontroleerd binnen een voorlopige tolerantie van 0.00001 graad per as; nauwkeurigheid over het hele gebied is niet aangetoond.
 
-B04 levert duurzame jobuitvoering, retry, export en audit. Databaseopslag, worker en de echte jobs-API met paginering, HTTP-cancel/retry, exports en auditweergave zijn gebouwd. B05 voegt de assets-/inzichten-API toe. Lokale accounts/login, pipeline, frontend en externe D03-review blijven open. De serverpolicies en CSRF-grens bestaan al; de gebruikersvoorziening volgt later. Azure App Service en Azure SQL zijn alleen optionele migratievoorstellen. De Stedin-bestandshash identificeert de exacte bestandsversie; alleen een geslaagde jobpublicatie levert een opgeslagen dataset-snapshot op.
+B04 levert duurzame jobuitvoering, retry, export en audit. Databaseopslag, worker en de echte jobs-API met paginering, HTTP-cancel/retry, exports en auditweergave zijn gebouwd. B05 voegt de assets-/inzichten-API toe, I01 de lokale accounts met login, B01 de frontend op dezelfde origin en I02 de CI-workflow en het releaseartifact. De bevestiging van een groene GitHub-run, de handleiding, de demo en de externe D03-review blijven open. Azure App Service en Azure SQL zijn alleen optionele migratievoorstellen. De Stedin-bestandshash identificeert de exacte bestandsversie; alleen een geslaagde jobpublicatie levert een opgeslagen dataset-snapshot op.
 
 ## Documentatie
 

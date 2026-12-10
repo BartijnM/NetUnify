@@ -29,13 +29,13 @@ Dezelfde applicatie serveert de gebouwde frontend en de API. Een SPA-fallback ma
 | --- | --- | --- |
 | Bronnen | Connectors, annuleerbare processors, RD-mapping, WGS84-GeoJSON, drie uitvoerders en publieke catalogus | Echte Stedin-bestanden lokaal plaatsen en demo controleren |
 | Opslag | EF Core, SQLite-migraties, duurzame jobs, claims, idempotentie, snapshots, quarantaine, audit en publicatie; worker gekoppeld | — |
-| Jobs | Worker, drie bronuitvoerders, time-outs, heartbeat, herstel en echte HTTP-flows | Frontendkoppeling |
-| HTTP | Echte jobs-/bronnen-API, cancel/retry, errors/audit, exports, assets/inzichten met versievaste paginering, health en acht Development-routes | Frontendkoppeling |
-| Frontend | React/TypeScript/Vite-basis, layout, navigatie, API-client, sessiestatus en overzicht | Jobs, kaart, export, aanmelden en same-origin-hosting door ASP.NET Core |
-| Beveiliging | Cookie-scheme, serverpolicies en CSRF voor de jobs-API | Lokale accounts, wachtwoordhashing en login/logout |
+| Jobs | Worker, drie bronuitvoerders, time-outs, heartbeat, herstel, echte HTTP-flows en frontendkoppeling (browsertests) | — |
+| HTTP | Echte jobs-/bronnen-API, cancel/retry, errors/audit, exports, assets/inzichten met versievaste paginering, health, acht Development-routes en de gebouwde frontend op dezelfde origin met CSP | — |
+| Frontend | React/TypeScript/Vite, layout, navigatie, API-client, aanmelden/afmelden, overzicht, jobs, kaart/inzichten en export; same-origin-hosting en Playwright-browsertests tegen de echte API | Startprofiel en releaseartifact (i02) |
+| Beveiliging | Lokale accounts met PBKDF2-hashes, sessiecookie, CSRF per identiteit, Analyst/Admin-policies, blokkade, rate limiting en beheeropdracht | — |
 | Azure | Optioneel plan en voorbereide SQL Server-provider | Geen cloudimplementatie vereist voor lokale oplevering |
 
-De assistent heeft na B05 **458 geslaagde tests, 0 mislukt en 1 overgeslagen** uitgevoerd (na de jobs-API waren dat er 419). De optionele live SQL Server-test is niet uitgevoerd; beide migratiemodellen en het SQL-script zijn wel offline gecontroleerd. De eerdere 231 tests vormen de historische baseline.
+De assistent heeft na I01 **489 geslaagde tests, 0 mislukt en 1 overgeslagen** uitgevoerd (na B05 458, na de jobs-API 419). De optionele live SQL Server-test is niet uitgevoerd; beide migratiemodellen en het SQL-script zijn wel offline gecontroleerd. De eerdere 231 tests vormen de historische baseline.
 
 ## Verantwoordelijkheden
 
@@ -52,11 +52,17 @@ De Development-jobproef gebruikt nu de duurzame service en worker; de oude geheu
 
 SQLite staat privé onder data/ en buiten Git/wwwroot. Migratie is een expliciete beheeractie. De lokale host moet draaien om jobs uit te voeren. Een job wordt vóór acceptatie opgeslagen; het weksignaal vervangt de database niet. Workerstartup verwerkt wachtende jobs en herstelt verlopen claims. Een herstelronde iedere 30 seconden vangt verloren weksignalen op.
 
-Lokale accounts krijgen gehashte wachtwoorden en server-side Analyst/Admin-rollen. Het doel is een HttpOnly-cookie met passende SameSite-/Secure-configuratie, beperkte sessieduur en CSRF-controle op mutaties. Geen hardcoded demowachtwoorden of willekeurige roleheaders. Een volledige lokale release moet ook buiten Development werken; proefroutes blijven daar afwezig.
+Lokale accounts (tabel LocalUsers) hebben gehashte wachtwoorden en server-side Analyst/Admin-rollen. De sessie is een HttpOnly-cookie met SameSite=Strict, Secure buiten Development en 30 minuten absolute duur; een beveiligingsstempel maakt afmelden, wachtwoord-, rol- en statuswijzigingen direct effectief. Mutaties vereisen een aan de identiteit gebonden CSRF-token. Accounts ontstaan alleen via de beheeropdracht --account-action; geen hardcoded demowachtwoorden of willekeurige roleheaders. Zie [backend/README](../backend/README.md#lokale-accounts). Een volledige lokale release moet ook buiten Development werken; proefroutes blijven daar afwezig.
+
+De API serveert de gebouwde frontend zelf (Frontend:DistPath; in Development standaard frontend/dist). Onbekende paginaroutes krijgen index.html; /api, /health, /dev en /openapi nooit. Iedere response draagt een Content-Security-Policy (eigen scripts plus 'wasm-unsafe-eval' voor ArcGIS-WebAssembly, geen inline-scripts of eval; alleen tile.openstreetmap.org als externe bron) en verdere beveiligingskoppen. Zie [backend/README](../backend/README.md#frontend-op-dezelfde-origin). De browsertests (npm run e2e) starten de echte API in Production via backend/NetUnify.E2EHost met vaste bronantwoorden.
 
 ## Build en oplevering
 
-Backend: .NET 10. Frontend: React/TypeScript/Vite; concrete pakketten en lockfile volgen bij implementatie. CI bouwt beide en test backend, repositories, HTTP, autorisatie en browserflows. Een lokaal releaseartifact en start-/demohandleiding zijn het opleverdoel. Deployment naar Azure en Entra-integratie zijn geen acceptatie-eis.
+Backend: .NET 10 met de SDK vastgelegd in global.json (10.0.400, alleen nieuwere patches). Frontend: React/TypeScript/Vite met package-lock.json; npm ci zonder installatiescripts. Deployment naar Azure en Entra-integratie zijn geen acceptatie-eis.
+
+**CI** (.github/workflows/ci.yml, GitHub Actions op windows-latest, alleen leesrechten, geen geheimen, geen live bronnen): backend (restore met NuGet-audit, Release-build met waarschuwingen als fout, tests), frontend (typecheck, Vitest, build, npm audit), browsertests (npm run e2e op een eigen runner, nooit tegelijk met de backendsuite) en release (artifact bouwen, rooktest zonder imports, zip met .sha256 en manifest uploaden).
+
+**Releaseartifact** (scripts/release.ps1): gepubliceerde API (Release, framework-dependent; vereist de ASP.NET Core Runtime 10), de gebouwde frontend, startscript netunify.ps1, LEESMIJ.md en release-manifest.json met bronrevisie en SHA-256 per bestand. Database, sleutels, bronbestanden, certificaten en Development-instellingen worden geweigerd. Het startprofiel draait in Production over HTTPS met een expliciete datamap buiten het artifact; migratie en accounts blijven expliciete beheeracties. Zie [backend/README](../backend/README.md#releaseartifact-en-startprofiel). De start-/demohandleiding volgt in i03.
 
 [Scope](scope.md) · [API-contract](api-contract.md) · [Backendarchitectuur](../backend/docs/architectuur.md) · [Afrondingsplan](afrondingsplan.md)
 

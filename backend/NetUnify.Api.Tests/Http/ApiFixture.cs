@@ -21,7 +21,8 @@ using NetUnify.Api.Tests.Persistence;
 namespace NetUnify.Api.Tests.Http;
 
 public sealed class ApiFixture(PersistenceFixture database, bool worker = false, bool testAuth = true,
-    string environment = "Development", string? keyDirectory = null) : WebApplicationFactory<Program>
+    string environment = "Development", string? keyDirectory = null,
+    IReadOnlyDictionary<string, string?>? settings = null) : WebApplicationFactory<Program>
 {
     private readonly string _keys = keyDirectory ?? Path.Combine(Path.GetTempPath(),
         "NetUnify.Api.Keys", Guid.NewGuid().ToString("N"));
@@ -29,13 +30,14 @@ public sealed class ApiFixture(PersistenceFixture database, bool worker = false,
 
     protected override IHost CreateHost(IHostBuilder builder)
     {
-        builder.ConfigureHostConfiguration(config => config.AddInMemoryCollection(
-            new Dictionary<string, string?>
-            {
-                ["Storage:Provider"] = database.Options.Provider,
-                ["Storage:ConnectionString"] = database.Options.ConnectionString,
-                ["Api:KeyRingPath"] = _keys
-            }));
+        var values = new Dictionary<string, string?>
+        {
+            ["Storage:Provider"] = database.Options.Provider,
+            ["Storage:ConnectionString"] = database.Options.ConnectionString,
+            ["Api:KeyRingPath"] = _keys
+        };
+        foreach (var (key, value) in settings ?? new Dictionary<string, string?>()) values[key] = value;
+        builder.ConfigureHostConfiguration(config => config.AddInMemoryCollection(values));
         return base.CreateHost(builder);
     }
 

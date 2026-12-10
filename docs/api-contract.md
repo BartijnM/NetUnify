@@ -6,7 +6,9 @@ Dit document legt het **te implementeren** contract vast voor backend en fronten
 
 **Gebouwd:** duurzame jobs-/bronnencatalogus-API, detail, cancel/retry, errors/audit, GeoJSON-/CSV-exports, health, CSRF-bootstrap en (B05) GET /assets en GET /insights. GET /api/v1/jobs geeft echte gegevens. De acht Development-proefroutes blijven afzonderlijk lokaal beschikbaar. Na B05 voerde de assistent de volledige suite uit: 458 geslaagd, 0 mislukt en 1 optionele live SQL Server-test overgeslagen. Zie [B05](../backend/docs/b05-inzichten.md).
 
-Cookie-authenticatie, Analyst/Admin-policies en CSRF zijn aangesloten. **Lokale accounts, login/me/logout volgen nog in I01**; zonder geldige sessie geeft de gewone app nu 401. Tests registreren uitsluitend binnen de testhost een identiteit.
+Cookie-authenticatie, Analyst/Admin-policies en CSRF zijn aangesloten. **Sinds I01 zijn lokale accounts en login/me/logout gebouwd**; zonder geldige sessie geeft de app 401. Na I01 voerde de assistent de volledige suite uit: 489 geslaagd, 0 mislukt, 1 overgeslagen. Tests registreren uitsluitend binnen de testhost een identiteit; de app zelf accepteert die niet.
+
+**Sinds b01-integratie** serveert de API ook de gebouwde frontend vanaf dezelfde origin. Dat verandert het contract niet: onder /api en /health blijven onbekende routes 404 als Problem Details en krijgen nooit index.html. Iedere response draagt beveiligingskoppen en een CSP (zie [backend/README](../backend/README.md#frontend-op-dezelfde-origin)). De frontend is met browsertests tegen deze echte API gecontroleerd; na b01 voerde de assistent de volledige suite uit: 508 geslaagd, 0 mislukt, 1 overgeslagen.
 
 ## Algemene regels
 
@@ -18,14 +20,14 @@ Cookie-authenticatie, Analyst/Admin-policies en CSRF zijn aangesloten. **Lokale 
 - Fouten gebruiken application/problem+json met type, title, status, detail, instance, code en traceId. Geen stacktrace, lokaal pad, token of ongefilterd bronantwoord.
 - Development-routes ontbreken buiten Development. Productie zonder identityconfiguratie start niet met anonieme mutaties.
 
-## Aanmelding voor de lokale demo — gedeeltelijk gebouwd
+## Aanmelding voor de lokale demo — gebouwd (I01)
 
-Lokale accounts gebruiken gehashte wachtwoorden en een HttpOnly-authcookie op dezelfde origin. De backend bepaalt Analyst/Admin. Sessieduur, SameSite en Secure worden passend bij het lokale HTTPS-/ontwikkelprofiel ingesteld. Mutaties gebruiken een antiforgerytoken in X-CSRF-TOKEN; uitsluitend een cookie of Idempotency-Key is daarvoor onvoldoende. De browser ontvangt geen herbruikbaar authgeheim in localStorage.
+Lokale accounts gebruiken gehashte wachtwoorden (ASP.NET Core Identity PasswordHasher) en een HttpOnly-authcookie NetUnify.Session op dezelfde origin: SameSite=Strict, Secure buiten Development, 30 minuten absolute duur zonder verlenging. De backend bepaalt Analyst/Admin en controleert per aanvraag of het account actief is en beveiligingsstempel en rol nog kloppen. Mutaties gebruiken een antiforgerytoken in X-CSRF-TOKEN; uitsluitend een cookie of Idempotency-Key is daarvoor onvoldoende. De browser ontvangt geen herbruikbaar authgeheim in localStorage. Accounts worden alleen via de beheeropdracht --account-action aangemaakt (zie [backend/README](../backend/README.md#lokale-accounts)).
 
-- GET /auth/csrf: anoniem beschikbaar voor bootstrap; geeft een antiforgerytoken uit.
-- POST /auth/login: anoniem bereikbaar maar CSRF-beveiligd; valideert eigen lokale gebruikersnaam/wachtwoord met begrensde pogingen; geen hardcoded account.
-- GET /auth/me: aangemelde gebruiker/rol of 401.
-- POST /auth/logout: aangemeld en CSRF-beveiligd; beëindigt de sessie, ook voor Analyst.
+- GET /auth/csrf: anoniem beschikbaar voor bootstrap; geeft {"token": "…"} en een antiforgerycookie uit.
+- POST /auth/login: anoniem bereikbaar maar CSRF-beveiligd; body {"userName", "password"} (max. 64/128 tekens). 200 met {"userName", "role"} en de sessiecookie. Onbekend, onjuist, uitgeschakeld of geblokkeerd: steeds 401 INVALID_CREDENTIALS. Na 5 mislukte pogingen 15 minuten blokkade per account; meer dan 10 verzoeken per minuut per IP: 429 TOO_MANY_ATTEMPTS met Retry-After. Ongeldige body: 400 INVALID_REQUEST. Geen hardcoded account.
+- GET /auth/me: {"userName", "role"} of 401.
+- POST /auth/logout: aangemeld (ook Analyst) en CSRF-beveiligd; 204. Beëindigt alle sessies van het account, ook gekopieerde cookies.
 
 Na een identitywissel wordt een passend nieuw CSRF-token opgehaald. Onjuist of ontbrekend token geeft 400 met veilige foutcode. Geen willekeurige roleheader als aanmelding. Entra is uitsluitend een optioneel toekomstig migratieontwerp.
 

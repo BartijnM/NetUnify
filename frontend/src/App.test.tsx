@@ -55,11 +55,11 @@ describe('layout en navigatie', () => {
     const user = userEvent.setup();
     renderApp({ ...authenticated, 'GET /api/v1/sources': () => json({ items: [] }), 'GET /api/v1/insights': () => json(emptyInsights) });
     const nav = screen.getByRole('navigation', { name: 'Hoofdnavigatie' });
-    within(nav).getByRole('link', { name: 'Jobs' }).focus();
+    within(nav).getByRole('link', { name: 'Bronnen en beperkingen' }).focus();
     await user.keyboard('{Enter}');
-    expect(await screen.findByRole('heading', { level: 1, name: 'Jobs' })).toBeInTheDocument();
-    expect(screen.getByText(/geen voorbeeld- of fictieve gegevens/)).toBeInTheDocument();
-    expect(within(nav).getByRole('link', { name: 'Jobs' })).toHaveAttribute('aria-current', 'page');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Bronnen en beperkingen' })).toBeInTheDocument();
+    expect(screen.getByText(/Geen landelijke dekking/)).toBeInTheDocument();
+    expect(within(nav).getByRole('link', { name: 'Bronnen en beperkingen' })).toHaveAttribute('aria-current', 'page');
     await waitFor(() => expect(screen.getByRole('main')).toHaveFocus());
   });
 
@@ -90,7 +90,8 @@ describe('overzicht', () => {
       'GET /api/v1/sources': () => json({ items: [liander, stedin] }),
       'GET /api/v1/insights': () => json(publishedInsights),
     });
-    expect(screen.getByRole('status')).toHaveTextContent('laden');
+    expect(screen.getByRole('status')).toHaveTextContent('Sessie controleren');
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('laden'));
     const lianderCard = await screen.findByRole('article', { name: 'Liander' });
     expect(within(lianderCard).getByText('Beschikbaar')).toBeInTheDocument();
     expect(within(lianderCard).getByText(/23 \/ 23 \/ 0/)).toBeInTheDocument();
@@ -114,27 +115,21 @@ describe('overzicht', () => {
     expect(await screen.findByText('Er zijn geen bronprofielen geconfigureerd.')).toBeInTheDocument();
   });
 
-  it('legt uit dat aanmelding nog ontbreekt wanneer de API 401 geeft', async () => {
-    renderApp({
-      'GET /api/v1/sources': () => problem(401, 'UNAUTHORIZED', 'trace-401'),
-      'GET /api/v1/insights': () => problem(401, 'UNAUTHORIZED', 'trace-401'),
+  it('vraagt zonder sessie om aanmelden en haalt dan geen brongegevens op', async () => {
+    const fetch = renderApp({
+      'GET /api/v1/auth/me': () => problem(401, 'UNAUTHORIZED'),
+      'GET /api/v1/sources': () => json({ items: [liander] }),
     });
-    const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent('U bent niet aangemeld');
-    expect(alert).toHaveTextContent('Lokale aanmelding wordt nog gebouwd (I01)');
-    expect(alert).toHaveTextContent('trace-401');
-    expect(await screen.findByText('Aanmelding nog niet beschikbaar')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Aanmelden' })).toBeInTheDocument();
+    expect(screen.getByText('Niet aangemeld')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Afmelden' })).not.toBeInTheDocument();
+    expect(fetch.mock.calls.map(([path]) => path)).toEqual(['/api/v1/auth/me']);
   });
 
-  it('toont bij een anonieme sessie geen I01-melding en geen rol', async () => {
-    renderApp({
-      'GET /api/v1/auth/me': () => problem(401, 'UNAUTHORIZED'),
-      'GET /api/v1/sources': () => problem(401, 'UNAUTHORIZED'),
-      'GET /api/v1/insights': () => problem(401, 'UNAUTHORIZED'),
-    });
-    expect(await screen.findByText('Niet aangemeld')).toBeInTheDocument();
-    const alert = await screen.findByRole('alert');
-    expect(alert).not.toHaveTextContent('I01');
+  it('houdt de pagina over bronnen en beperkingen openbaar', async () => {
+    renderApp({ 'GET /api/v1/auth/me': () => problem(401, 'UNAUTHORIZED') }, '/over');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Bronnen en beperkingen' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Aanmelden' })).not.toBeInTheDocument();
   });
 
   it('toont een veilige fout met trace-ID en kan opnieuw laden', async () => {

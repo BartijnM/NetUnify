@@ -1,6 +1,9 @@
 using System.Security.Claims;
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using NetUnify.Api.Security;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
@@ -28,8 +31,45 @@ public static class ApiSecurity
                 ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
             options.ExpireTimeSpan = TimeSpan.FromMinutes(30);
             options.SlidingExpiration = false;
+            options.Cookie.Path = "/";
             options.Events.OnRedirectToLogin = ctx => ApiErrors.WriteAsync(ctx.HttpContext, 401, "UNAUTHORIZED");
             options.Events.OnRedirectToAccessDenied = ctx => ApiErrors.WriteAsync(ctx.HttpContext, 403, "FORBIDDEN");
+            // Iedere aanvraag: bestaat het account nog, is het actief en horen stempel en rol nog bij de
+            // cookie? Na uitloggen, wachtwoord-/rolwijziging of uitschakelen wordt een oude cookie geweigerd.
+            options.Events.OnValidatePrincipal = async ctx =>
+            {
+                var principal = ctx.Principal;
+                var name = principal?.FindFirstValue(ClaimTypes.NameIdentifier);
+                var user = principal is null || name is null ? null : await ctx.HttpContext.RequestServices
+                    .GetRequiredService<LocalAccountService>().FindActiveAsync(name, ctx.HttpContext.RequestAborted);
+                if (principal is null || user is null
+                    || user.SecurityStamp != principal.FindFirstValue(LocalAccountService.StampClaim)
+                    || user.Role != principal.FindFirstValue(ClaimTypes.Role))
+                {
+                    ctx.RejectPrincipal();
+                    await ctx.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+                }
+            };
+        });
+        var auth = configuration.GetSection("Auth").Get<LocalAuthOptions>() ?? new LocalAuthOptions();
+        auth.Validate();
+        services.AddSingleton(auth);
+        services.AddSingleton<LocalAccountService>();
+        services.AddRateLimiter(options =>
+        {
+            options.AddPolicy(AuthController.LoginRateLimit, context => RateLimitPartition.GetFixedWindowLimiter(
+                context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = auth.LoginAttemptsPerMinute, Window = TimeSpan.FromMinutes(1), QueueLimit = 0
+                }));
+            options.OnRejected = (context, _) =>
+            {
+                context.HttpContext.Response.Headers.CacheControl = "no-store";
+                context.HttpContext.Response.Headers.RetryAfter = "60";
+                return new ValueTask(Results.Json(ApiErrors.Problem(context.HttpContext, 429, "TOO_MANY_ATTEMPTS"),
+                    statusCode: 429, contentType: "application/problem+json").ExecuteAsync(context.HttpContext));
+            };
         });
         services.AddAuthorization(options =>
         {
@@ -61,18 +101,5 @@ public sealed class ApiAntiforgeryFilter(IAntiforgery antiforgery) : IAsyncAutho
             context.Result = new ObjectResult(ApiErrors.Problem(context.HttpContext, 400, "CSRF_INVALID"))
             { StatusCode = 400, ContentTypes = { "application/problem+json" } };
         }
-    }
-}
-
-[ApiController]
-[Route("api/v1/auth")]
-[Microsoft.AspNetCore.Authorization.AllowAnonymous]
-public sealed class AuthBootstrapController(IAntiforgery antiforgery) : ControllerBase
-{
-    [HttpGet("csrf")]
-    public object Csrf()
-    {
-        Response.Headers.CacheControl = "no-store";
-        return new { token = antiforgery.GetAndStoreTokens(HttpContext).RequestToken };
     }
 }
