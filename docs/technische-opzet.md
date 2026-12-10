@@ -31,7 +31,7 @@ Dezelfde applicatie serveert de gebouwde frontend en de API. Een SPA-fallback ma
 | Opslag | EF Core, SQLite-migraties, duurzame jobs, claims, idempotentie, snapshots, quarantaine, audit en publicatie; worker gekoppeld | — |
 | Jobs | Worker, drie bronuitvoerders, time-outs, heartbeat, herstel en echte HTTP-flows | Frontendkoppeling |
 | HTTP | Echte jobs-/bronnen-API, cancel/retry, errors/audit, exports, assets/inzichten met versievaste paginering, health en acht Development-routes | Frontendkoppeling |
-| Frontend | Bouwontwerp | Applicatie, kaart, schermen, aanmelden en integratie |
+| Frontend | React/TypeScript/Vite-basis, layout, navigatie, API-client, sessiestatus en overzicht | Jobs, kaart, export, aanmelden en same-origin-hosting door ASP.NET Core |
 | Beveiliging | Cookie-scheme, serverpolicies en CSRF voor de jobs-API | Lokale accounts, wachtwoordhashing en login/logout |
 | Azure | Optioneel plan en voorbereide SQL Server-provider | Geen cloudimplementatie vereist voor lokale oplevering |
 

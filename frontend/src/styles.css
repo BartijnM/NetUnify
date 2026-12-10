@@ -1,0 +1,107 @@
+:root {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --text: #1b1f24;
+  --muted: #555e69;
+  --border: #d3d8de;
+  --accent: #0b5cad;
+  --accent-text: #ffffff;
+  --warn-bg: #fff4d6;
+  --warn-text: #5c4300;
+  --ok-bg: #e2f3e6;
+  --ok-text: #1d5b2b;
+  --error-bg: #fde8e8;
+  --error-text: #8a1c1c;
+  --focus: #ffbf47;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--bg);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+h1 { font-size: 1.6rem; margin: 0 0 .5rem; }
+h2 { font-size: 1.2rem; margin: 0; }
+code { font-size: .9em; }
+a { color: var(--accent); }
+
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+main:focus { outline: none; }
+
+.skip-link {
+  position: absolute; left: .5rem; top: -3rem; z-index: 10;
+  background: var(--accent); color: var(--accent-text); padding: .5rem 1rem;
+}
+.skip-link:focus { top: .5rem; }
+
+.app { min-height: 100vh; display: flex; flex-direction: column; }
+
+.app-header {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.5rem;
+  padding: .75rem 1.25rem; background: var(--surface); border-bottom: 1px solid var(--border);
+}
+.brand { display: flex; flex-direction: column; margin-right: auto; }
+.brand-name { font-weight: 700; font-size: 1.25rem; }
+.brand-tagline { color: var(--muted); font-size: .85rem; }
+
+.nav ul { display: flex; gap: .25rem; list-style: none; margin: 0; padding: 0; }
+.nav a {
+  display: block; padding: .5rem .75rem; border-radius: 4px; color: var(--text); text-decoration: none;
+}
+.nav a:hover { background: var(--bg); }
+.nav a[aria-current='page'] { background: var(--accent); color: var(--accent-text); }
+
+.menu-toggle {
+  display: none; padding: .5rem .75rem; border: 1px solid var(--border);
+  background: var(--surface); border-radius: 4px; font: inherit;
+}
+.session-badge { margin: 0; color: var(--muted); font-size: .9rem; }
+
+.case-boundary {
+  margin: 0; padding: .5rem 1.25rem; background: var(--warn-bg); color: var(--warn-text);
+  border-bottom: 1px solid var(--border); font-size: .95rem;
+}
+
+main { flex: 1; width: 100%; max-width: 72rem; margin: 0 auto; padding: 1.5rem 1.25rem; }
+.app-footer { padding: 1rem 1.25rem; color: var(--muted); font-size: .85rem; border-top: 1px solid var(--border); }
+
+.lead { color: var(--muted); max-width: 48rem; }
+.muted { color: var(--muted); }
+.small { font-size: .85rem; }
+.notice { background: var(--surface); border-left: 4px solid var(--accent); padding: .75rem 1rem; }
+.plain-list li { margin-bottom: .4rem; }
+
+.status { padding: .75rem 1rem; border-radius: 4px; background: var(--surface); }
+.status-error { background: var(--error-bg); color: var(--error-text); }
+.status-error p { margin: .25rem 0; }
+.status button, .card button {
+  font: inherit; padding: .4rem .9rem; border-radius: 4px; border: 1px solid currentColor;
+  background: var(--surface); color: inherit; cursor: pointer;
+}
+
+.card-grid {
+  list-style: none; padding: 0; margin: 1rem 0 0;
+  display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+}
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 1rem; height: 100%; }
+.badge { display: inline-block; padding: .1rem .5rem; border-radius: 999px; font-size: .85rem; margin: .5rem 0; }
+.badge-ok { background: var(--ok-bg); color: var(--ok-text); }
+.badge-warn { background: var(--warn-bg); color: var(--warn-text); }
+.facts { display: grid; grid-template-columns: auto 1fr; gap: .25rem .75rem; margin: .5rem 0; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; overflow-wrap: anywhere; }
+
+@media (max-width: 48rem) {
+  .menu-toggle { display: inline-block; }
+  .nav { display: none; width: 100%; order: 3; }
+  .nav.nav-open { display: block; }
+  .nav ul { flex-direction: column; }
+  .session-badge { width: 100%; order: 4; }
+  .facts { grid-template-columns: 1fr; }
+  .facts dd { margin-bottom: .4rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
