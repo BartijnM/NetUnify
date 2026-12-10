@@ -8,6 +8,7 @@ import { SessionProvider } from '../session/SessionContext';
 import { emptyInsights, fakeApi, json, liander, problem, stedin, type Handler } from '../test/fakeApi';
 import { OPERATORS, toApiBbox, type Bbox, type MapViewProps } from './model';
 import { mapLimits } from './useMapData';
+import { fileSaver } from '../jobs/Exports';
 
 // jsdom heeft geen WebGL: de echte ArcGIS-kaart wordt vervangen door een nepweergave van hetzelfde contract.
 const fake = vi.hoisted(() => ({ extent: [4.9, 52.3, 4.95, 52.33] as [number, number, number, number], fail: false }));
@@ -276,6 +277,25 @@ describe('kaart: filters en gebied', () => {
   it('meldt een publicatiewissel tussen kaart en inzichten', async () => {
     renderMap('/kaart', { 'GET /api/v1/insights': () => json({ ...insights, snapshots: [snapshot('Liander', { snapshotId: 'nieuw' }), twoSources[1]] }) });
     expect(await screen.findByText(/Tijdens het laden is een nieuwe import gepubliceerd/)).toBeInTheDocument();
+  });
+});
+
+describe('kaart: export per bronversie', () => {
+  it('downloadt de volledige import van de getoonde publicatie', async () => {
+    const user = userEvent.setup();
+    const save = vi.spyOn(fileSaver, 'save').mockImplementation(() => {});
+    const jobId = twoSources[0]!.jobId;
+    const { fetch } = renderMap('/kaart', {
+      [`GET /api/v1/jobs/${jobId}/exports/assets`]: () => new Response('{"type":"FeatureCollection","features":[]}', {
+        status: 200, headers: { 'Content-Type': 'application/geo+json', 'Content-Disposition': `attachment; filename="netunify-${jobId}.geojson"` },
+      }),
+    });
+    const card = await screen.findByRole('article', { name: 'Bron Liander' });
+    expect(card).toHaveTextContent('Bevat de volledige import, niet alleen de lijnen binnen de huidige filters.');
+    await user.click(within(card).getByRole('button', { name: 'GeoJSON van deze import' }));
+    expect(await within(card).findByText(`netunify-${jobId}.geojson`)).toBeInTheDocument();
+    expect(urls(fetch, `/api/v1/jobs/${jobId}/exports/assets`)).toHaveLength(1);
+    expect(save).toHaveBeenCalledTimes(1);
   });
 });
 

@@ -53,6 +53,29 @@ export interface ResponseWithLink<T> {
   next: string | null;
 }
 
+export interface DownloadedFile {
+  blob: Blob;
+  fileName: string;
+}
+
+/**
+ * Bestandsnaam uit Content-Disposition (filename* of filename). Alleen letters, cijfers, punt,
+ * streepje en underscore; geen paden of verborgen bestanden. Anders null (dan geldt de fallback).
+ */
+export function fileNameFrom(header: string | null): string | null {
+  if (!header) return null;
+  const extended = /filename\*\s*=\s*UTF-8''([^;]+)/i.exec(header)?.[1];
+  const plain = /filename\s*=\s*"?([^";]+)"?/i.exec(header)?.[1];
+  let name: string | undefined;
+  try {
+    name = extended ? decodeURIComponent(extended.trim()) : plain?.trim();
+  } catch {
+    name = plain?.trim();
+  }
+  if (!name || name.length > 128 || !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(name)) return null;
+  return name;
+}
+
 export interface RequestOptions {
   signal?: AbortSignal;
   idempotencyKey?: string;
@@ -97,6 +120,28 @@ export class ApiClient {
     }
   }
 
+  /**
+   * Haalt een exportbestand op met dezelfde sessie en foutafhandeling als de API, zodat een
+   * 401/409 als nette melding verschijnt in plaats van een JSON-foutpagina. Het type wordt
+   * gecontroleerd; de bestandsnaam komt van de server en wordt tot veilige tekens beperkt.
+   */
+  async download(path: string, expected: 'json' | 'csv', fallbackName: string,
+    options: RequestOptions = {}): Promise<DownloadedFile> {
+    const accept = expected === 'json' ? 'application/geo+json, application/json' : 'text/csv';
+    const response = await this.send(path, { method: 'GET', headers: { Accept: `${accept}, application/problem+json` } }, options);
+    const type = response.headers.get('Content-Type') ?? '';
+    const typeOk = expected === 'json' ? isJson(response) : /^text\/csv\b/i.test(type);
+    if (!typeOk) throw new ApiError(response.status, 'INVALID_RESPONSE');
+    let blob: Blob;
+    try {
+      blob = await response.blob();
+    } catch (error) {
+      if (isAbort(error)) throw error;
+      throw new ApiError(0, 'NETWORK_ERROR');
+    }
+    return { blob, fileName: fileNameFrom(response.headers.get('Content-Disposition')) ?? fallbackName };
+  }
+
   /** Na aanmelden of afmelden hoort een nieuw token bij de nieuwe identiteit. */
   resetCsrf(): void {
     this.csrfToken = null;
@@ -120,7 +165,7 @@ export class ApiClient {
   private async send(path: string, init: RequestInit, options: RequestOptions): Promise<Response> {
     if (!path.startsWith('/')) throw new ApiError(0, 'INVALID_REQUEST');
     const headers = new Headers(init.headers);
-    headers.set('Accept', 'application/json, application/geo+json, application/problem+json');
+    if (!headers.has('Accept')) headers.set('Accept', 'application/json, application/geo+json, application/problem+json');
     const request: RequestInit = { ...init, headers, credentials: 'same-origin', cache: 'no-store' };
     if (options.signal) request.signal = options.signal;
     let response: Response;

@@ -33,6 +33,7 @@ Pollintervallen staan in src/jobs/timing.ts; tests verkorten ze.
 - **Popup** per lijn met bronrecord, netbeheerder, dataset, type, spanningsklasse, kV, materiaal, mappingversie en importjob; onbekend blijft "onbekend". Inhoud wordt als DOM-tekst gebouwd, niet als HTML uit brondata.
 - **Toegankelijk alternatief:** een uitklapbare tabel met de zichtbare assets en per regel "Toon op kaart" (zoomt en opent de popup). Kan de kaart niet laden (bijvoorbeeld geen WebGL2), dan blijven tabel, bronnen en inzichten werken.
 - **Bronnen en versies:** per gekozen snapshot de dataset, spanningsklasse, selectie, mappingversie, ophaal-, bron- en publicatiedatum (ontbrekende brondatum = onbekend), huidig of historisch, importjob en bronattributie. Vanuit een geslaagde job opent "Bekijk deze poging op de kaart" /kaart?jobId=….
+- **Export op de kaart:** iedere bronversie heeft "GeoJSON van deze import"; de kaart zegt erbij dat dit de volledige import is, niet de gefilterde selectie.
 - **Inzichten:** selectie (aantal, volledige lijnlengte, mix per netbeheerder, spanningsklasse, exacte kV en materiaal, onbekend apart), dichtheid per bron en gezamenlijk met analysegebied, en importkwaliteit per import. Ieder null-getal toont de reden (niet gemeten, noemer nul, geen analysegebied, gebied buiten bronselectie, meerdere bronnen). Het scherm zegt expliciet dat importkwaliteit de volledige import betreft en dat selecties niet als volledige netten vergelijkbaar zijn.
 
 De productiebouw wordt later door ASP.NET Core vanaf dezelfde origin geserveerd (b01-integratie/I02). Tijdens ontwikkeling gebruikt Vite een expliciete proxy voor alleen /api en /health naar http://localhost:5216 (aanpasbaar met NETUNIFY_API_ORIGIN); er is geen CORS-configuratie.
@@ -46,6 +47,14 @@ npm ci
 npm test
 npm run build
 npm run dev
+~~~
+
+Voor npm run dev moet de API draaien. Bij een nieuwe lokale database eerst eenmalig migreren (vanuit de reporoot, zie [backend/README](../backend/README.md#databasebeheer)); anders weigert de worker te starten:
+
+~~~powershell
+dotnet tool restore
+dotnet run --project backend/NetUnify.Api/NetUnify.Api.csproj --launch-profile http -- --storage-action=migrate
+dotnet run --project backend/NetUnify.Api/NetUnify.Api.csproj --launch-profile http
 ~~~
 
 npm run build voert eerst de strikte typecheck uit en schrijft naar frontend/dist (buiten Git). npm run dev start http://localhost:5173; start de API daarnaast met het http-profiel. Tot I01 toont de UI terecht "niet aangemeld" omdat de beveiligde API 401 geeft.
@@ -71,6 +80,23 @@ Aanvullend op features/frontend-kaart-inzichten (assistent, 10 december 2026):
 - Daarbij gevonden en opgelost: de Menu-knop op smalle schermen was sinds frontend-jobs onleesbaar (witte tekst op wit door de algemene knopstijl).
 - Niet uitgevoerd: de kaart met echte gepubliceerde imports via de API; dat vraagt aanmelding (I01) en volgt in F08.
 
+## Exports (features/frontend-export, F07)
+
+Het jobdetail heeft een blok Exports, ook voor Analyst (de server staat lezen toe):
+
+- **Assets (GeoJSON)** via GET /jobs/{id}/exports/assets: alleen bij een geslaagde poging met resultaat. Lopend: uitgeschakeld met "beschikbaar zodra deze poging is geslaagd"; mislukt/geannuleerd: uitgeschakeld met de uitleg dat een eerdere geslaagde publicatie geldig blijft.
+- **Quarantaine (CSV)** via GET /jobs/{id}/exports/errors: bij iedere afgesloten poging; zonder records alleen de kopregel. Bij een mislukte of geannuleerde poging staat erbij dat dit geen definitieve controle van de bron is.
+
+De knop haalt het bestand eerst via de API-client op (zelfde cookie, Problem Details, type-controle) en bewaart het daarna via een tijdelijke object-URL. Zo verschijnen 401, 403, 409 (bijvoorbeeld als de status intussen veranderde), netwerkfouten en een onverwacht inhoudstype als melding met trace-ID, in plaats van een JSON-foutpagina. De bestandsnaam komt uit Content-Disposition en wordt beperkt tot letters, cijfers, punt, streepje en underscore; anders geldt een vaste naam. Dubbel klikken haalt één keer op.
+
+Visuele afwerking in deze branch: ruimte rond legenda's van formulierblokken, exportblokken als kaarten en een duidelijke scheiding boven Exports en Inzichten.
+
+Aanvullend op features/frontend-export (assistent, 10 december 2026):
+
+- 63 geslaagde Vitest-tests in totaal (8 nieuw in src/jobs/exports.test.tsx, 1 in src/map/map.test.tsx), drie keer achter elkaar; typecheck, build en npm audit (0) zonder fouten.
+- Tijdelijke harness (nep-API met vaste antwoorden, daarna verwijderd) in headless Edge: beide downloads kwamen echt in de downloadmap met de servernaam en de juiste inhoud; schermafbeeldingen van geslaagd, lopend en mislukt op 1280 en 600 px.
+- Niet uitgevoerd: downloaden van een echte import via de API; dat vraagt aanmelding (I01) en volgt in F08.
+
 De testidentiteit bestaat alleen als nep-fetch in src/test/fakeApi.ts; de app bevat geen authbypass.
 
 ## Schermen
@@ -80,7 +106,7 @@ De testidentiteit bestaat alleen als nep-fetch in src/test/fakeApi.ts; de app be
 | Overzicht | Laatste publicatie per bron, datakwaliteit, ontbrekende bronnen en bekende beperkingen |
 | Jobs | Paginering, statusfilters, tijden, tellingen en detail met audit/quarantaine |
 | Import starten | Admin kiest een toegestaan bronprofiel en ziet vaste selectie en mappingversie vóór starten |
-| Jobdetail | Progress, verzoek tot annuleren, retry en (vanaf frontend-export) exports met duidelijke statusregels |
+| Jobdetail | Progress, verzoek tot annuleren, retry en exports met duidelijke statusregels |
 | Kaart en inzichten | Bronlagen, bron-/spannings-/materiaalfilters, selectiegebied, popup met herleidbaarheid en kwaliteit |
 
 Bij Running staat de UI niet gelijk aan een afgeronde publicatie. Bij annuleren wordt eerst het verzoek getoond; de eindstatus verschijnt pas nadat de backend die vastlegt. Retry is een nieuwe job, zichtbaar gekoppeld aan de vorige.

@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router';
 import type { AssetFeature, AssetFilters, SnapshotInfo, SourceItem } from '../api/types';
 import { Empty, ErrorMessage, Loading } from '../components/Status';
 import { formatCount, formatDateTime, formatSelection } from '../format';
+import { ExportButton } from '../jobs/Exports';
 import { useSession } from '../session/SessionContext';
 import { InsightsPanel } from './InsightsPanel';
 import { MapPanel } from './MapPanel';
@@ -267,6 +268,7 @@ function AssetTable({ features, total, onShow }: { features: AssetFeature[]; tot
 }
 
 function Sources({ snapshots, catalog }: { snapshots: SnapshotInfo[]; catalog: SourceItem[] }) {
+  const { api } = useSession();
   return (
     <section aria-labelledby="sources-title">
       <h2 id="sources-title">Bronnen en versies</h2>
@@ -298,6 +300,9 @@ function Sources({ snapshots, catalog }: { snapshots: SnapshotInfo[]; catalog: S
                         Bron: <a href={source.attribution.url} target="_blank" rel="noopener noreferrer">{source.attribution.name}</a>
                       </p>
                     )}
+                    <ExportButton label="GeoJSON van deze import" unavailableReason={null}
+                      load={(signal) => api.exportAssets(s.jobId, { signal })} />
+                    <p className="muted small">Bevat de volledige import, niet alleen de lijnen binnen de huidige filters.</p>
                   </article>
                 </li>
               );
