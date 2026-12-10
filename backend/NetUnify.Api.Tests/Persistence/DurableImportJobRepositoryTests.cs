@@ -39,7 +39,9 @@ public sealed class DurableImportJobRepositoryTests
                 : "Server=localhost;Database=NetUnifyDesign;Integrated Security=true;TrustServerCertificate=true"
         };
         using var context = new JobDbContextFactory(options).CreateDbContext();
-        Assert.Contains(provider, Assert.Single(context.Database.GetMigrations()));
+        var migrations = context.Database.GetMigrations().ToList();
+        Assert.NotEmpty(migrations);
+        Assert.All(migrations, migration => Assert.Contains(provider, migration));
         Assert.False(context.Database.HasPendingModelChanges());
         var script = context.GetService<IMigrator>().GenerateScript(
             options: provider == "SqlServer" ? MigrationsSqlGenerationOptions.Idempotent
@@ -47,6 +49,7 @@ public sealed class DurableImportJobRepositoryTests
         Assert.Contains("ImportJobs", script);
         Assert.Contains("DatasetSnapshots", script);
         Assert.Contains("WorkerSlots", script);
+        Assert.Contains("LocalUsers", script);
         if (provider == "SqlServer")
         {
             Assert.Contains("Latin1_General_100_BIN2", script);

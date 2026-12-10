@@ -14,7 +14,7 @@ De assistent heeft de volledige suite uitgevoerd: **419 geslaagd, 0 mislukt, 1 o
 
 Worker, drie bronuitvoerders en DurableJobService zijn gekoppeld aan EF Core/SQLite. De jobs-API geeft nu echte opgeslagen jobs terug en biedt catalogus, detail, cancel/retry, errors/audit en exports. [B04-API](docs/b04-api-export-audit.md) beschrijft de actuele routes, limieten en controles.
 
-De API vereist Analyst/Admin voor lezen en Admin plus CSRF voor mutaties. Cookie-authenticatie en serverpolicies zijn aangesloten; lokale accounts en login volgen in I01. Zonder geldige sessie geeft de gewone app dus 401. Alleen de testhost voegt testidentiteiten toe; de app accepteert geen roleheaders als aanmelding.
+De API vereist Analyst/Admin voor lezen en Admin plus CSRF voor mutaties. Sinds features/i01-beveiliging zijn er lokale accounts met login/me/logout (zie [Lokale accounts](#lokale-accounts)). Zonder geldige sessie geeft de app 401. De app accepteert geen roleheaders als aanmelding; alleen de integratietests registreren binnen de testhost een testidentiteit.
 
 De lokale Development-jobproef blijft beschikbaar; het vroegere fictieve overzicht is vervangen. GET /health/live en /health/ready zijn anoniem bereikbaar. B05 is daarna gebouwd; de volgende branch is features/frontend-basis.
 
@@ -30,7 +30,35 @@ dotnet run --project backend/NetUnify.Api/NetUnify.Api.csproj --launch-profile h
 dotnet run --project backend/NetUnify.Api/NetUnify.Api.csproj --launch-profile http -- --storage-action=check
 ~~~
 
-Deze acties stoppen zonder HTTP-server. Development gebruikt standaard data/netunify.db, buiten Git. Gewone startup migreert niet automatisch; de worker weigert te starten met openstaande migraties. Voer migrate dus vóór de eerste gewone start uit. Buiten Development moet Storage:Provider=Sqlite met een expliciete Storage:ConnectionString worden ingesteld voor de lokale demo; de latere opleverhandleiding levert het definitieve startprofiel. SQL Server blijft optioneel.
+Deze acties stoppen zonder HTTP-server. Na het binnenhalen van een nieuwe migratie (zoals AddLocalUsers in I01) moet migrate opnieuw. Development gebruikt standaard data/netunify.db, buiten Git. Gewone startup migreert niet automatisch; de worker weigert te starten met openstaande migraties. Voer migrate dus vóór de eerste gewone start uit. Buiten Development moet Storage:Provider=Sqlite met een expliciete Storage:ConnectionString worden ingesteld voor de lokale demo; de latere opleverhandleiding levert het definitieve startprofiel. SQL Server blijft optioneel.
+
+## Lokale accounts
+
+Er bestaat **geen standaardaccount en geen standaardwachtwoord**. Maak na migrate zelf demoaccounts aan, vanuit de reporoot en zonder draaiende HTTP-server:
+
+~~~powershell
+dotnet run --project backend/NetUnify.Api/NetUnify.Api.csproj --launch-profile http -- --account-action=create --account-user=beheerder --account-role=Admin
+dotnet run --project backend/NetUnify.Api/NetUnify.Api.csproj --launch-profile http -- --account-action=create --account-user=analist --account-role=Analyst
+dotnet run --project backend/NetUnify.Api/NetUnify.Api.csproj --launch-profile http -- --account-action=list
+~~~
+
+Het wachtwoord wordt twee keer verborgen gevraagd en nooit als argument meegegeven (shellgeschiedenis). Bij omgeleide invoer geldt de eerste regel van stdin, gelezen als UTF-8; een BOM (zoals Windows PowerShell 5.1 bij een pipe toevoegt) wordt genegeerd. Eisen: 12–128 tekens, minstens vijf verschillende tekens, zonder de gebruikersnaam. Gebruikersnamen: 3–64 tekens, kleine letters, cijfers, punt, streepje of underscore (invoer wordt naar kleine letters omgezet). Bewaar de wachtwoorden zelf, bijvoorbeeld in een wachtwoordmanager; ze staan alleen als hash (ASP.NET Core Identity PasswordHasher, PBKDF2) in de database.
+
+| Actie | Effect |
+| --- | --- |
+| create | Nieuw account met --account-user en --account-role (Analyst of Admin) |
+| set-password | Nieuw wachtwoord; heft een blokkade op en beëindigt bestaande sessies |
+| set-role | Andere rol; beëindigt bestaande sessies |
+| disable / enable | Account uit- of inschakelen; uitschakelen beëindigt sessies |
+| unlock | Heft de tijdelijke blokkade na mislukte pogingen op |
+| list | Naam, rol, status en eventuele blokkade; nooit hashes |
+
+Sessies en grenzen:
+
+- POST /api/v1/auth/login (anoniem, met CSRF-token) zet de cookie NetUnify.Session: HttpOnly, SameSite=Strict, Secure buiten Development, 30 minuten absoluut zonder verlenging. GET /auth/me geeft naam en rol; POST /auth/logout (met CSRF) beëindigt alle sessies van het account, ook gekopieerde cookies.
+- Iedere aanvraag controleert of het account nog actief is en of beveiligingsstempel en rol nog kloppen. Wachtwoord-, rol- en statuswijzigingen werken dus direct.
+- Onbekend account, onjuist wachtwoord, uitgeschakeld en geblokkeerd geven allemaal 401 INVALID_CREDENTIALS, met vergelijkbare rekentijd. Na 5 mislukte pogingen is het account 15 minuten geblokkeerd; per IP-adres zijn 10 loginverzoeken per minuut toegestaan (daarboven 429 TOO_MANY_ATTEMPTS met Retry-After). Instelbaar onder Auth: MaxFailedAttempts, LockoutMinutes, LoginAttemptsPerMinute.
+- Het CSRF-token is aan de identiteit gebonden: haal na aanmelden of afmelden een nieuw token op (de frontend doet dat zelf).
 
 ## Lokaal starten en testen
 
@@ -42,7 +70,7 @@ dotnet test backend/NetUnify.Api.Tests/NetUnify.Api.Tests.csproj
 dotnet run --project backend/NetUnify.Api/NetUnify.Api.csproj --launch-profile http
 ```
 
-Het HTTP-profiel gebruikt `http://localhost:5216` en Development. Vanuit de repo is SDK 10.0.400 geselecteerd. GET `/api/v1/jobs` leest echte opgeslagen jobs en vereist een geldige sessie; zonder aanmelding is 401 nu correct. De fictieve jobs worden niet meer door deze route geleverd. Stop de API met `Ctrl+C`.
+Het HTTP-profiel gebruikt `http://localhost:5216` en Development. Vanuit de repo is SDK 10.0.400 geselecteerd. GET `/api/v1/jobs` leest echte opgeslagen jobs en vereist een geldige sessie; zonder aanmelding is 401 correct. De fictieve jobs worden niet meer door deze route geleverd. Stop de API met `Ctrl+C`.
 
 Voor Stedin moeten de vijf samenhangende bestanden `Middenspanningsverbindingen.shp`, `.shx`, `.dbf`, `.prj` en `.cpg` lokaal in `data/stedin/` onder de reporoot staan. Gebruik de [officiële Stedin-download](https://www.stedin.net/zakelijk/open-data/liggingsdata-kabels-en-leidingen). De connector leest de uitgepakte bestanden; hij downloadt of pakt niets uit. `/data/` is uitgesloten via `.gitignore`. De gecontroleerde PRJ beschrijft RD New en de CPG vermeldt UTF-8. De benodigde bestanden en snapshotcontrole staan in [B03](docs/b03-drie-bronnen.md).
 
@@ -74,7 +102,7 @@ $created = Invoke-RestMethod -Method Post -Uri 'http://localhost:5216/dev/jobs/s
 Invoke-RestMethod -Uri ('http://localhost:5216/dev/jobs/' + $created.jobId)
 ~~~
 
-Herhaal GET om de eindstatus te zien. Gestopte API en herstart met dezelfde database behouden de job. Worker:Enabled=false is alleen een expliciete diagnose-/testconfiguratie: nieuwe jobs blijven dan wachten. GET /api/v1/jobs is inmiddels de beveiligde, echte jobs-API. Gebruik de Development-GET voor deze lokale proef zolang login nog niet gebouwd is.
+Herhaal GET om de eindstatus te zien. Gestopte API en herstart met dezelfde database behouden de job. Worker:Enabled=false is alleen een expliciete diagnose-/testconfiguratie: nieuwe jobs blijven dan wachten. GET /api/v1/jobs is inmiddels de beveiligde, echte jobs-API; na aanmelden toont de frontend dezelfde jobs.
 
 De assistent controleerde automatisch in aparte API-processen: POST 201 met Location, duurzame GET na herstart, onbekend 404, beide routes in Production 404, en herstel van een verlopen claim met WORKER_INTERRUPTED. Daarbij stond de worker uit bij de HTTP-aanmaaktest en waren er geen uitvoerbare bronjobs bij de hersteltest; er zijn geen live bronaanroepen gedaan.
 
@@ -105,7 +133,7 @@ De ontwikkelaar bevestigde voor alle drie de bronnen HTTP 200 en GeoJSON-uitvoer
 
 Intern: RD New (`EPSG:28992`), NetTopologySuite 2.6.0 en MultiLineString. Voor GeoJSON maakt ProjNET 2.1.0 een afzonderlijke geometriekopie met SRID 4326, lengtegraad vóór breedtegraad. De zevenparameterbenadering is geen volledige RDNAPTRANS. Eén NSGI-referentiepunt is gecontroleerd binnen een voorlopige tolerantie van 0.00001 graad per as; nauwkeurigheid over het hele gebied is niet aangetoond.
 
-B04 levert duurzame jobuitvoering, retry, export en audit. Databaseopslag, worker en de echte jobs-API met paginering, HTTP-cancel/retry, exports en auditweergave zijn gebouwd. B05 voegt de assets-/inzichten-API toe. Lokale accounts/login, pipeline, frontend en externe D03-review blijven open. De serverpolicies en CSRF-grens bestaan al; de gebruikersvoorziening volgt later. Azure App Service en Azure SQL zijn alleen optionele migratievoorstellen. De Stedin-bestandshash identificeert de exacte bestandsversie; alleen een geslaagde jobpublicatie levert een opgeslagen dataset-snapshot op.
+B04 levert duurzame jobuitvoering, retry, export en audit. Databaseopslag, worker en de echte jobs-API met paginering, HTTP-cancel/retry, exports en auditweergave zijn gebouwd. B05 voegt de assets-/inzichten-API toe en I01 de lokale accounts met login. Integratie, pipeline en externe D03-review blijven open. Azure App Service en Azure SQL zijn alleen optionele migratievoorstellen. De Stedin-bestandshash identificeert de exacte bestandsversie; alleen een geslaagde jobpublicatie levert een opgeslagen dataset-snapshot op.
 
 ## Documentatie
 

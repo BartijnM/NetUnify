@@ -109,19 +109,19 @@ describe('exports op het jobdetail', () => {
     renderJob('succeeded', {
       [`GET /api/v1/jobs/${ID}/exports/assets`]: () => {
         attempt++;
-        if (attempt === 1) return problem(401, 'UNAUTHORIZED');
-        if (attempt === 2) throw new TypeError('Failed to fetch');
-        return new Response('<html>', { status: 200, headers: { 'Content-Type': 'text/html' } });
+        if (attempt === 1) throw new TypeError('Failed to fetch');
+        if (attempt === 2) return new Response('<html>', { status: 200, headers: { 'Content-Type': 'text/html' } });
+        return problem(401, 'UNAUTHORIZED');
       },
     });
     const section = await exportsSection();
     const button = within(section).getByRole('button', { name: 'Download GeoJSON' });
     await user.click(button);
-    expect(await within(section).findByRole('alert')).toHaveTextContent('niet aangemeld');
-    await user.click(button);
     expect(await within(section).findByText(/server is niet bereikbaar/)).toBeInTheDocument();
     await user.click(button);
     expect(await within(section).findByText(/onverwacht antwoord/)).toBeInTheDocument();
+    await user.click(button);
+    expect(await screen.findByText('Uw sessie is verlopen of beëindigd. Meld u opnieuw aan.')).toBeInTheDocument();
     expect(saved).toEqual([]);
   });
 

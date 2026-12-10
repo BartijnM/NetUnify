@@ -8,7 +8,7 @@ Aanwezig:
 
 - Layout met skiplink, hoofdnavigatie (aria-current), focus naar de hoofdinhoud na navigatie, een Menu-knop met aria-expanded op smalle schermen en een **altijd zichtbare casusgrens** in kop en voet.
 - Herbruikbare API-client (src/api): cookies alleen op dezelfde origin, geen cache, CSRF-token uit /api/v1/auth/csrf voor mutaties (één vernieuwing bij CSRF_INVALID), Idempotency-Key, Problem Details als ApiError met veilige code en traceId, Retry-After, en Link-header-paginering die alleen relatieve /api/v1/-paden accepteert. Getypeerde DTO's voor jobs, bronnen, assets en inzichten.
-- Sessiestatus via GET /api/v1/auth/me: aangemeld (naam/rol), niet aangemeld (401) of **aanmelding nog niet beschikbaar** (404, tot I01). De UI kan zelf geen identiteit of rol kiezen; de server blijft leidend.
+- Sessiestatus via GET /api/v1/auth/me: aangemeld (naam/rol), niet aangemeld (401), verlopen of onbekend (server onbereikbaar). De UI kan zelf geen identiteit of rol kiezen; de server blijft leidend. Aanmelden en afmelden zijn sinds features/i01-beveiliging gebouwd (zie hieronder).
 - Overzicht met echte broncatalogus en huidige publicatie/kwaliteit uit GET /insights, met laad-, fout- (met trace-ID en opnieuw proberen), leeg- en 401-toestand. Onbekende waarden worden als onbekend/n.v.t. getoond, nooit als 0.
 - Een pagina met bronnen en beperkingen en een nette 404-pagina.
 
@@ -57,7 +57,7 @@ dotnet run --project backend/NetUnify.Api/NetUnify.Api.csproj --launch-profile h
 dotnet run --project backend/NetUnify.Api/NetUnify.Api.csproj --launch-profile http
 ~~~
 
-npm run build voert eerst de strikte typecheck uit en schrijft naar frontend/dist (buiten Git). npm run dev start http://localhost:5173; start de API daarnaast met het http-profiel. Tot I01 toont de UI terecht "niet aangemeld" omdat de beveiligde API 401 geeft.
+npm run build voert eerst de strikte typecheck uit en schrijft naar frontend/dist (buiten Git). npm run dev start http://localhost:5173; start de API daarnaast met het http-profiel. Zonder account toont de UI het aanmeldformulier; maak eerst eigen demoaccounts aan (zie [backend/README](../backend/README.md#lokale-accounts)).
 
 ## Uitgevoerde controles (assistent, 10 december 2026)
 
@@ -99,6 +99,22 @@ Aanvullend op features/frontend-export (assistent, 10 december 2026):
 
 De testidentiteit bestaat alleen als nep-fetch in src/test/fakeApi.ts; de app bevat geen authbypass.
 
+## Aanmelden (features/i01-beveiliging, F02)
+
+- **Aanmeldformulier** op de plek van de pagina zelf: Overzicht, Jobs, jobdetail en Kaart vragen een sessie. Zonder sessie verschijnt het formulier en worden geen brongegevens opgevraagd; na aanmelden toont dezelfde route de pagina. "Bronnen en beperkingen" blijft openbaar. Dit is gebruiksgemak: de server weigert gegevens zonder geldige cookie en rol hoe dan ook.
+- **Login** via POST /api/v1/auth/login met CSRF-token. Gebruikersnaam en wachtwoord gaan alleen in de body; de app bewaart niets in localStorage en de sessiecookie is HttpOnly. Onjuiste gegevens, onbekend, uitgeschakeld en geblokkeerd geven één algemene melding (met de waarschuwing dat herhaalde fouten tot een tijdelijke blokkade leiden); het wachtwoordveld wordt gewist en de melding krijgt focus. Bij 429 noemt de melding de wachttijd uit Retry-After. Dubbel klikken verstuurt één aanvraag.
+- **CSRF per identiteit:** na aanmelden, afmelden en een verlopen sessie vergeet de client het token en haalt bij de volgende mutatie een nieuw op (de server bindt het token aan de identiteit).
+- **Afmelden** in de kop (POST /api/v1/auth/logout met CSRF). De server beëindigt dan alle sessies van het account. Was de sessie al verlopen, dan eindigt de UI ook anoniem; is de server onbereikbaar, dan blijft de UI aangemeld met een melding.
+- **Verlopen sessie:** geeft een gegevensverzoek 401 terwijl de UI nog een sessie had (30 minuten absolute duur, afgemeld in een ander tabblad, wachtwoord/rol gewijzigd), dan wordt de status "Sessie verlopen" en vraagt de pagina opnieuw om aanmelden.
+- **Rollen:** Admin-knoppen (Import starten, annuleren, retry) zijn alleen zichtbaar voor Admin; 403 van de server blijft als melding zichtbaar.
+
+Controles door de assistent (10 december 2026):
+
+- 71 geslaagde Vitest-tests in totaal (8 nieuw in src/session/session.test.tsx, in StrictMode zoals de echte app; aangepaste 401-tests in app, jobs, kaart en exports), twee keer achter elkaar; typecheck en build zonder fouten. Nep-API met vaste antwoorden.
+- **Echte rooktest** (tijdelijke SQLite-database en sleutelmap in de scratchpad, worker uit, geen bronaanroepen, eigen poorten 5299/5179, daarna verwijderd): migrate, twee accounts via de beheeropdracht met willekeurige wachtwoorden via stdin, API + Vite-proxy, headless Edge. Gecontroleerd: aanmeldformulier zonder sessie, onjuist wachtwoord (algemene melding, veld gewist), aanmelden als Analyst (geen Import starten) en Admin (wel zichtbaar, niet aangeklikt), sessiecookie niet leesbaar voor scripts, logout zonder CSRF-token 400, afmelden en herladen geeft weer het formulier, geen console-fouten, wachtwoorden niet als platte tekst in de database.
+- Daarbij gevonden en opgelost: (1) in StrictMode bleef het formulier na een mislukte poging op "Bezig" staan (opruimlogica); (2) een via Windows PowerShell 5.1 gepipet wachtwoord kreeg een onzichtbare BOM vooraan, waardoor aanmelden onmogelijk was. De beheeropdracht leest stdin nu als UTF-8 zonder BOM.
+- Niet uitgevoerd: een echte import via de UI (dat start een live bronaanroep) en kaart/export met echte gepubliceerde data; die volgen in b01-integratie (F08).
+
 ## Schermen
 
 | Scherm | Gedrag |
@@ -113,7 +129,7 @@ Bij Running staat de UI niet gelijk aan een afgeronde publicatie. Bij annuleren 
 
 ## Identity en API
 
-De lokale demo gebruikt accounts met gehashte wachtwoorden, een HttpOnly-authcookie en CSRF-token voor mutaties. De server bepaalt Analyst/Admin; de UI gebruikt de rol alleen voor zichtbaarheid. Inloggegevens worden via setup aangemaakt, zonder standaardwachtwoord in Git. De frontend bewaart geen authgeheimen in localStorage. De API dwingt rechten en CSRF opnieuw af en retourneert veilige Problem Details. Dit wordt in de beveiligingsbranch gebouwd; Entra staat alleen in het optionele Azure-plan.
+De lokale demo gebruikt accounts met gehashte wachtwoorden, een HttpOnly-authcookie en CSRF-token voor mutaties. De server bepaalt Analyst/Admin; de UI gebruikt de rol alleen voor zichtbaarheid. Inloggegevens worden via setup aangemaakt, zonder standaardwachtwoord in Git. De frontend bewaart geen authgeheimen in localStorage. De API dwingt rechten en CSRF opnieuw af en retourneert veilige Problem Details. Gebouwd in features/i01-beveiliging; Entra staat alleen in het optionele Azure-plan.
 
 De jobsschermen tonen uitsluitend jobs uit de API. Nepantwoorden bestaan alleen in de tests en worden niet als echte imports of opleverbewijs weergegeven.
 

@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router';
+import { describeError } from '../api/messages';
 import { useSession } from '../session/SessionContext';
 
 export const CASE_BOUNDARY = 'Geen KLIC en geen informatie voor graafveiligheid.';
@@ -60,14 +61,39 @@ export function Layout() {
 }
 
 function SessionBadge() {
-  const { session } = useSession();
+  const { session, logout } = useSession();
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState<unknown>(null);
   let text: string;
   switch (session.kind) {
     case 'loading': text = 'Sessie controleren…'; break;
     case 'authenticated': text = `${session.user.userName} (${session.user.role})`; break;
     case 'anonymous': text = 'Niet aangemeld'; break;
-    case 'unavailable': text = 'Aanmelding nog niet beschikbaar'; break;
+    case 'expired': text = 'Sessie verlopen'; break;
     case 'error': text = 'Sessiestatus onbekend'; break;
   }
-  return <p className="session-badge" aria-live="polite">{text}</p>;
+
+  async function signOut() {
+    setBusy(true);
+    setFailed(null);
+    try {
+      await logout();
+    } catch (error) {
+      setFailed(error);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="session-badge">
+      <p aria-live="polite">{text}</p>
+      {session.kind === 'authenticated' && (
+        <button type="button" className="secondary" onClick={signOut} disabled={busy}>
+          {busy ? 'Afmelden…' : 'Afmelden'}
+        </button>
+      )}
+      {failed !== null && <p className="small" role="alert">Afmelden mislukt: {describeError(failed)}</p>}
+    </div>
+  );
 }

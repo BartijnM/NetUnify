@@ -11,14 +11,18 @@ export type SessionState =
   | { kind: 'loading' }
   | { kind: 'authenticated'; user: SessionUser }
   | { kind: 'anonymous' }
-  /** /auth/me ontbreekt nog op de server: lokale aanmelding volgt in I01. */
-  | { kind: 'unavailable' }
+  /** Een gegevensverzoek gaf 401 terwijl de UI nog een sessie had: verlopen of beëindigd. */
+  | { kind: 'expired' }
   | { kind: 'error'; error: unknown };
 
 interface SessionContextValue {
   api: NetUnifyApi;
   session: SessionState;
   refresh: () => void;
+  /** Meldt aan; gooit ApiError bij onjuiste gegevens of te veel pogingen. */
+  login: (userName: string, password: string) => Promise<void>;
+  /** Meldt af op de server; ook bij een al verlopen sessie eindigt de UI anoniem. */
+  logout: () => Promise<void>;
 }
 
 const SessionContext = createContext<SessionContextValue | null>(null);
@@ -32,21 +36,49 @@ export function SessionProvider({ api, children }: { api: NetUnifyApi; children:
     const abort = new AbortController();
     api.me({ signal: abort.signal }).then(
       (user) => {
-        if (user && typeof user.userName === 'string' && (user.role === 'Analyst' || user.role === 'Admin'))
-          setSession({ kind: 'authenticated', user });
+        if (isSessionUser(user)) setSession({ kind: 'authenticated', user });
         else setSession({ kind: 'error', error: new ApiError(200, 'INVALID_RESPONSE') });
       },
       (error: unknown) => {
         if (abort.signal.aborted) return;
         if (error instanceof ApiError && error.status === 401) setSession({ kind: 'anonymous' });
-        else if (error instanceof ApiError && error.status === 404) setSession({ kind: 'unavailable' });
         else setSession({ kind: 'error', error });
       });
     return () => abort.abort();
   }, [api, version]);
 
-  const value = useMemo(() => ({ api, session, refresh }), [api, session, refresh]);
+  // Een 401 op een gegevensverzoek betekent dat de servercookie niet meer geldt.
+  useEffect(() => {
+    api.client.onUnauthorized(() => {
+      api.client.resetCsrf();
+      setSession((current) => (current.kind === 'authenticated' ? { kind: 'expired' } : current));
+    });
+    return () => api.client.onUnauthorized(null);
+  }, [api]);
+
+  const login = useCallback(async (userName: string, password: string) => {
+    const user = await api.login(userName, password);
+    if (!isSessionUser(user)) throw new ApiError(200, 'INVALID_RESPONSE');
+    setSession({ kind: 'authenticated', user });
+  }, [api]);
+
+  const logout = useCallback(async () => {
+    try {
+      await api.logout();
+    } catch (error) {
+      if (!(error instanceof ApiError && error.status === 401)) throw error;
+    }
+    setSession({ kind: 'anonymous' });
+  }, [api]);
+
+  const value = useMemo(() => ({ api, session, refresh, login, logout }), [api, session, refresh, login, logout]);
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
+}
+
+function isSessionUser(user: unknown): user is SessionUser {
+  if (!user || typeof user !== 'object') return false;
+  const candidate = user as Partial<SessionUser>;
+  return typeof candidate.userName === 'string' && (candidate.role === 'Analyst' || candidate.role === 'Admin');
 }
 
 export function useSession(): SessionContextValue {

@@ -31,11 +31,11 @@ Dezelfde applicatie serveert de gebouwde frontend en de API. Een SPA-fallback ma
 | Opslag | EF Core, SQLite-migraties, duurzame jobs, claims, idempotentie, snapshots, quarantaine, audit en publicatie; worker gekoppeld | — |
 | Jobs | Worker, drie bronuitvoerders, time-outs, heartbeat, herstel en echte HTTP-flows | Frontendkoppeling |
 | HTTP | Echte jobs-/bronnen-API, cancel/retry, errors/audit, exports, assets/inzichten met versievaste paginering, health en acht Development-routes | Frontendkoppeling |
-| Frontend | React/TypeScript/Vite-basis, layout, navigatie, API-client, sessiestatus en overzicht | Jobs, kaart, export, aanmelden en same-origin-hosting door ASP.NET Core |
-| Beveiliging | Cookie-scheme, serverpolicies en CSRF voor de jobs-API | Lokale accounts, wachtwoordhashing en login/logout |
+| Frontend | React/TypeScript/Vite, layout, navigatie, API-client, aanmelden/afmelden, overzicht, jobs, kaart/inzichten en export | Integratie met echte imports en same-origin-hosting door ASP.NET Core |
+| Beveiliging | Lokale accounts met PBKDF2-hashes, sessiecookie, CSRF per identiteit, Analyst/Admin-policies, blokkade, rate limiting en beheeropdracht | — |
 | Azure | Optioneel plan en voorbereide SQL Server-provider | Geen cloudimplementatie vereist voor lokale oplevering |
 
-De assistent heeft na B05 **458 geslaagde tests, 0 mislukt en 1 overgeslagen** uitgevoerd (na de jobs-API waren dat er 419). De optionele live SQL Server-test is niet uitgevoerd; beide migratiemodellen en het SQL-script zijn wel offline gecontroleerd. De eerdere 231 tests vormen de historische baseline.
+De assistent heeft na I01 **489 geslaagde tests, 0 mislukt en 1 overgeslagen** uitgevoerd (na B05 458, na de jobs-API 419). De optionele live SQL Server-test is niet uitgevoerd; beide migratiemodellen en het SQL-script zijn wel offline gecontroleerd. De eerdere 231 tests vormen de historische baseline.
 
 ## Verantwoordelijkheden
 
@@ -52,7 +52,7 @@ De Development-jobproef gebruikt nu de duurzame service en worker; de oude geheu
 
 SQLite staat privé onder data/ en buiten Git/wwwroot. Migratie is een expliciete beheeractie. De lokale host moet draaien om jobs uit te voeren. Een job wordt vóór acceptatie opgeslagen; het weksignaal vervangt de database niet. Workerstartup verwerkt wachtende jobs en herstelt verlopen claims. Een herstelronde iedere 30 seconden vangt verloren weksignalen op.
 
-Lokale accounts krijgen gehashte wachtwoorden en server-side Analyst/Admin-rollen. Het doel is een HttpOnly-cookie met passende SameSite-/Secure-configuratie, beperkte sessieduur en CSRF-controle op mutaties. Geen hardcoded demowachtwoorden of willekeurige roleheaders. Een volledige lokale release moet ook buiten Development werken; proefroutes blijven daar afwezig.
+Lokale accounts (tabel LocalUsers) hebben gehashte wachtwoorden en server-side Analyst/Admin-rollen. De sessie is een HttpOnly-cookie met SameSite=Strict, Secure buiten Development en 30 minuten absolute duur; een beveiligingsstempel maakt afmelden, wachtwoord-, rol- en statuswijzigingen direct effectief. Mutaties vereisen een aan de identiteit gebonden CSRF-token. Accounts ontstaan alleen via de beheeropdracht --account-action; geen hardcoded demowachtwoorden of willekeurige roleheaders. Zie [backend/README](../backend/README.md#lokale-accounts). Een volledige lokale release moet ook buiten Development werken; proefroutes blijven daar afwezig.
 
 ## Build en oplevering
 

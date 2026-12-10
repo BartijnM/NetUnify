@@ -7,16 +7,23 @@ import { JobsPage } from './jobs/JobsPage';
 import { MapPage } from './map/MapPage';
 import { OverviewPage } from './pages/OverviewPage';
 import { AboutPage, NotFoundPage } from './pages/StaticPages';
+import { RequireSession } from './session/RequireSession';
 import { SessionProvider } from './session/SessionContext';
 
 export const routes: RouteObject[] = [
   {
     element: <Layout />,
     children: [
-      { index: true, element: <OverviewPage /> },
-      { path: 'jobs', element: <JobsPage /> },
-      { path: 'jobs/:jobId', element: <JobDetailPage /> },
-      { path: 'kaart', element: <MapPage /> },
+      {
+        // Schermen met brongegevens; zonder sessie verschijnt hier het aanmeldformulier.
+        element: <RequireSession />,
+        children: [
+          { index: true, element: <OverviewPage /> },
+          { path: 'jobs', element: <JobsPage /> },
+          { path: 'jobs/:jobId', element: <JobDetailPage /> },
+          { path: 'kaart', element: <MapPage /> },
+        ],
+      },
       { path: 'over', element: <AboutPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],

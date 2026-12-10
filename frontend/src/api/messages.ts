@@ -8,6 +8,10 @@ export function describeError(error: unknown): string {
     case 'UNAUTHORIZED': return 'U bent niet aangemeld. Meld u aan om gegevens te bekijken.';
     case 'FORBIDDEN': return 'Uw rol heeft geen toegang tot deze actie of gegevens.';
     case 'CSRF_INVALID': return 'De beveiligingscontrole is verlopen. Probeer het opnieuw.';
+    case 'INVALID_CREDENTIALS':
+      return 'Aanmelden is niet gelukt. Controleer gebruikersnaam en wachtwoord. Na herhaalde mislukte pogingen wordt het account tijdelijk geblokkeerd.';
+    case 'TOO_MANY_ATTEMPTS':
+      return `Te veel aanmeldpogingen vanaf dit adres. Probeer het over ${error.retryAfterSeconds ?? 60} seconden opnieuw.`;
     case 'INVALID_BBOX': return 'Het kaartgebied is ongeldig of groter dan 0,1 graad per zijde.';
     case 'INVALID_CURSOR': return 'De paginering is verlopen of gewijzigd. Laad de lijst opnieuw.';
     case 'QUEUE_FULL':
@@ -26,9 +30,4 @@ export function describeError(error: unknown): string {
       if (error.status >= 500) return 'Er ging iets mis op de server.';
       return 'De aanvraag kon niet worden uitgevoerd.';
   }
-}
-
-/** Herkent een ontbrekende sessie, zodat schermen naar aanmelden kunnen verwijzen. */
-export function isUnauthenticated(error: unknown): boolean {
-  return error instanceof ApiError && error.status === 401;
 }
