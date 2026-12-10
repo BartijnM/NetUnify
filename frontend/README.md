@@ -36,7 +36,7 @@ Pollintervallen staan in src/jobs/timing.ts; tests verkorten ze.
 - **Export op de kaart:** iedere bronversie heeft "GeoJSON van deze import"; de kaart zegt erbij dat dit de volledige import is, niet de gefilterde selectie.
 - **Inzichten:** selectie (aantal, volledige lijnlengte, mix per netbeheerder, spanningsklasse, exacte kV en materiaal, onbekend apart), dichtheid per bron en gezamenlijk met analysegebied, en importkwaliteit per import. Ieder null-getal toont de reden (niet gemeten, noemer nul, geen analysegebied, gebied buiten bronselectie, meerdere bronnen). Het scherm zegt expliciet dat importkwaliteit de volledige import betreft en dat selecties niet als volledige netten vergelijkbaar zijn.
 
-De productiebouw wordt later door ASP.NET Core vanaf dezelfde origin geserveerd (b01-integratie/I02). Tijdens ontwikkeling gebruikt Vite een expliciete proxy voor alleen /api en /health naar http://localhost:5216 (aanpasbaar met NETUNIFY_API_ORIGIN); er is geen CORS-configuratie.
+De productiebouw (frontend/dist) wordt door ASP.NET Core vanaf dezelfde origin geserveerd; zie [Integratie en browsertests](#integratie-en-browsertests-featuresb01-integratie-f08). Tijdens ontwikkeling gebruikt Vite een expliciete proxy voor alleen /api en /health naar http://localhost:5216 (aanpasbaar met NETUNIFY_API_ORIGIN); er is geen CORS-configuratie.
 
 ## Starten en controleren
 
@@ -115,6 +115,44 @@ Controles door de assistent (10 december 2026):
 - Daarbij gevonden en opgelost: (1) in StrictMode bleef het formulier na een mislukte poging op "Bezig" staan (opruimlogica); (2) een via Windows PowerShell 5.1 gepipet wachtwoord kreeg een onzichtbare BOM vooraan, waardoor aanmelden onmogelijk was. De beheeropdracht leest stdin nu als UTF-8 zonder BOM.
 - Niet uitgevoerd: een echte import via de UI (dat start een live bronaanroep) en kaart/export met echte gepubliceerde data; die volgen in b01-integratie (F08).
 
+## Integratie en browsertests (features/b01-integratie, F08)
+
+**Eén origin.** De API serveert de gebouwde frontend zelf: dezelfde cookie, CSRF en API zonder CORS. Lokaal in Development, vanuit frontend/:
+
+~~~powershell
+npm run build
+dotnet run --project ../backend/NetUnify.Api/NetUnify.Api.csproj --launch-profile http
+~~~
+
+De app staat dan op http://localhost:5216 (pagina's, /api en /health). Zonder instelling gebruikt alleen Development frontend/dist als die map bestaat; buiten Development is Frontend:DistPath verplicht (zie [backend/README](../backend/README.md#frontend-op-dezelfde-origin)). npm run dev met de Vite-proxy blijft bruikbaar voor ontwikkelen.
+
+**Browsertests** (Playwright 1.65.2, geïnstalleerde Microsoft Edge, axe-core 4.14.1), vanuit frontend/ in PowerShell:
+
+~~~powershell
+npm run e2e
+~~~
+
+Dit bouwt de frontend en start backend/NetUnify.E2EHost: de **echte API in Production** over HTTPS op https://localhost:5288 (eigen tijdelijk certificaat), met een tijdelijke SQLite-database en sleutelmap onder %TEMP%\NetUnify.E2E die na afloop worden verwijderd. Twee accounts (beheerder/Admin, analist/Analyst) krijgen per run een willekeurig wachtwoord; er staat geen wachtwoord in Git. Andere browser: NETUNIFY_E2E_CHANNEL (bijvoorbeeld chrome).
+
+**Wat echt is en wat niet.** Jobs, worker, opslag, publicatie, inzichten, exports, cookies, CSRF, rollen, CSP en de gebouwde frontend zijn de echte code; er zijn geen fictieve jobs. Alleen de bronnen zijn vervangen: de HTTP-clients van Liander en Enexis krijgen **vaste antwoorden** (andere hosts geven een fout) en Stedin leest een **tijdelijk gegenereerde shapefile**. Dit is dus **geen live broncontrole** en zegt niets over de actuele bronnen. De browser kan alleen localhost bereiken; de OSM-achtergrond wordt bewust geblokkeerd, zodat ook de melding "achtergrond niet bereikbaar" wordt getest.
+
+De drie specs lopen op volgorde in één run:
+
+| Spec | Gecontroleerd |
+| --- | --- |
+| e2e/1-toegang | Zonder sessie aanmeldformulier, geen gegevensverzoeken, 401 van de API, beveiligingskoppen; onjuist wachtwoord; Analyst leest maar ziet geen importknop en krijgt 403 op een import met geldig CSRF-token; HttpOnly/Secure/SameSite=Strict-cookie; afmelden; mutatie zonder CSRF 400, ook als Admin |
+| e2e/2-importflow | Liander via de UI: gelezen 6, geaccepteerd 5, quarantaine 1 (Bron-ID ontbreekt), audit, GeoJSON (WGS84, lengte vóór breedte) en CSV; Enexis-bronfout (503) wordt een mislukte job, retry is een nieuwe geslaagde poging met koppeling; Stedin eerste 3 actieve records; annuleren tijdens een lopende bronaanroep, de vorige publicatie blijft gelden; kaart met echte ArcGIS-rendering, 5/4/3 assets, tabel, onbekende kV, filter op bron, "Toon op kaart", inzichten en export per bronversie; verlopen sessie vraagt opnieuw om aanmelden |
+| e2e/3-schermen | axe (WCAG 2.1 A/AA) op overzicht, jobs, geslaagde en mislukte job, kaart, bronnen en 404; 600 en 390 px zonder horizontale scroll, casusgrens zichtbaar, Menu met aria-expanded en focus |
+
+Iedere test faalt bij een paginafout, een CSP-overtreding of een verzoek buiten localhost (behalve de geblokkeerde OSM-tegels). Eén uitzondering is gedocumenteerd in e2e/support.ts: een AbortError zonder stackframes uit een ArcGIS-worker wanneer een filter de lagen vervangt.
+
+Controles door de assistent (10 december 2026):
+
+- Na de laatste wijzigingen vier volledige runs achter elkaar: steeds 13 van 13 geslaagd. Tijdens het oplossen is één keer een download door de browser afgebroken ("download.path: canceled"); dat kwam in de negen latere runs met die test niet terug en de oorzaak is niet vastgesteld.
+- 71 Vitest-tests, typecheck (app en e2e), build en npm audit (0) zonder fouten.
+- Daarbij gevonden en opgelost in de app: (1) de CSP blokkeerde WebAssembly, waardoor de ArcGIS-kaart buiten Development grijs bleef: script-src staat nu 'wasm-unsafe-eval' toe (alleen WebAssembly, geen JavaScript-eval); (2) een kaart die niet kan starten bleef stil grijs en toont nu de melding dat tabel en inzichten beschikbaar blijven; (3) de knoppen "Toon op kaart" hadden een toegankelijke naam zonder de zichtbare tekst (WCAG 2.5.3), nu "Toon op kaart: Liander 91001"; (4) de popup na "Toon op kaart" kan door een filterwissel worden afgebroken en wordt nu afgevangen (preventief; de waargenomen AbortError bleek uit een ArcGIS-worker te komen).
+- Niet uitgevoerd: live bronaanroepen, een echte telefoon (headless Edge op 390 px) en een schermlezer. axe vindt niet alle toegankelijkheidsproblemen.
+
 ## Schermen
 
 | Scherm | Gedrag |
@@ -143,7 +181,7 @@ Materialen en exacte spanningen die onbekend zijn worden als onbekend getoond. V
 
 ## Controles
 
-Componenttests voor toegestane acties, null/lege resultaten en foutweergave. Browsertests voor aanmelden met testidentity, jobs, cancel/retry, kaartselectie en export. Aanmelden met echte lokale accounts, 401/403, CSRF, uitloggen en het lokale releaseprofiel worden apart gecontroleerd. Azure-aanmelding is geen vereiste.
+Componenttests (Vitest, npm test) voor toegestane acties, null/lege resultaten en foutweergave tegen een nep-API. Browsertests (npm run e2e) tegen de echte API met lokale accounts: aanmelden, 401/403, CSRF, afmelden, verlopen sessie, imports, cancel/retry, kaart, inzichten, export, toegankelijkheid en kleine schermen; de bronnen zijn daarin vaste testantwoorden. Azure-aanmelding is geen vereiste.
 
 Zie [frontend-TODO](TODO.md), [API-contract](../docs/api-contract.md) en [afrondingsplan](../docs/afrondingsplan.md).
 

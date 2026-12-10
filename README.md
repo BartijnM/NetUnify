@@ -16,7 +16,9 @@ B05 voegt GET /api/v1/assets (versievast gepagineerde GeoJSON met bbox-/bron-/sp
 
 De frontendbasis (React/TypeScript/Vite) staat in [frontend](frontend/README.md): layout, navigatie, API-client, sessiestatus en een overzicht met echte broncatalogus. De assistent controleerde 20 frontendtests, typecheck/build en een rooktest achter de Vite-proxy. Daarna zijn jobslijst, jobdetail (polling, voorlopige tellingen, quarantaine, audit) en starten/annuleren/retry voor Admin gebouwd; in totaal 38 frontendtests slagen. Daarna kwamen de ArcGIS-kaart (drie bronlagen, filters, gebied, popups, bronversies) en de kwaliteitsinzichten; in totaal 54 frontendtests slagen, plus een visuele controle met een tijdelijke harness. Daarna kwamen GeoJSON- en quarantaine-CSV-exports met geblokkeerde acties en nette downloadfouten; in totaal 63 frontendtests slagen.
 
-Het opleverdoel blijft een lokale demo met backend én frontend. Een optioneel Azure-plan volstaat. Integratie met echte imports, CI, de opleverhandleiding en docent-review volgen nog.
+**Integratie (b01-integratie):** de API serveert de gebouwde frontend vanaf dezelfde origin; na npm run build in frontend/ en de API met het http-profiel staat de app op http://localhost:5216. Browsertests (npm run e2e in frontend/) draaien met Playwright in Edge tegen de echte API in Production met lokale accounts en echte imports via de UI; de bronnen zijn daarin vaste testantwoorden, **geen live broncontrole**. De assistent voerde vier volledige browserruns geslaagd uit, plus 508 backendtests (0 mislukt, 1 overgeslagen) en 71 Vitest-tests. Zie [frontend/README](frontend/README.md#integratie-en-browsertests-featuresb01-integratie-f08).
+
+Het opleverdoel blijft een lokale demo met backend én frontend. Een optioneel Azure-plan volstaat. CI, het startprofiel, de opleverhandleiding en docent-review volgen nog.
 
 ## Wegwijzer
 

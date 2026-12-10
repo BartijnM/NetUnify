@@ -12,7 +12,7 @@ import GraphicsLayer from '@arcgis/core/layers/GraphicsLayer.js';
 import WebTileLayer from '@arcgis/core/layers/WebTileLayer.js';
 import type { PopupTemplateProperties } from '@arcgis/core/PopupTemplate.js';
 import MapView from '@arcgis/core/views/MapView.js';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { AssetFeature } from '../api/types';
 import { featureExtent, layerStyle, OPERATORS, voltageClassLabels, type Bbox, type MapViewProps, type Operator } from './model';
 
@@ -162,6 +162,9 @@ export default function ArcGisMap(props: MapViewProps) {
   const graphics = useRef<Map<string, Graphic>>(new Map());
   const callbacks = useRef(props);
   callbacks.current = props;
+  // De view kan weigeren te starten (geen WebGL2, WebAssembly geblokkeerd); dat gebeurt asynchroon,
+  // dus de foutgrens in MapPanel ziet het niet.
+  const [failed, setFailed] = useState(false);
 
   // Kaart en achtergrond eenmalig opbouwen.
   useEffect(() => {
@@ -176,6 +179,8 @@ export default function ArcGisMap(props: MapViewProps) {
       popup: { dockEnabled: false, dockOptions: { buttonEnabled: false } },
     });
     view.current = mapView;
+    let active = true;
+    mapView.when(undefined, () => { if (active && !mapView.destroyed) setFailed(true); });
 
     // De tegelserver kan onbereikbaar zijn; eigen lagen blijven dan bruikbaar.
     const probe = new Image();
@@ -192,6 +197,7 @@ export default function ArcGisMap(props: MapViewProps) {
     });
 
     return () => {
+      active = false;
       probe.onerror = null;
       layerError.remove();
       stationary.remove();
@@ -257,21 +263,35 @@ export default function ArcGisMap(props: MapViewProps) {
           const shown = target[0].clone();
           shown.popupTemplate = popupTemplate;
           const location = shown.geometry?.extent?.center;
-          void mapView.openPopup(location ? { features: [shown], location } : { features: [shown] });
+          // Een nieuwe filterkeuze vervangt de lagen en breekt de popup af (AbortError): niet onbehandeld laten.
+          return mapView.openPopup(location ? { features: [shown], location } : { features: [shown] });
         }
+        return undefined;
       })
       : props.bbox
         ? mapView.goTo(toExtent(props.bbox), { animate: false })
         : mapView.goTo(NETHERLANDS, { animate: false });
-    go.catch(() => { /* een onderbroken zoomactie is geen fout */ });
+    go.catch(() => { /* een onderbroken zoom- of popupactie is geen fout */ });
   }, [props.focus]);
 
+  // De container blijft (verborgen) bestaan zodat de view netjes kan worden opgeruimd.
   return (
-    <div
-      ref={container}
-      className="map-canvas"
-      role="application"
-      aria-label="Kaart met bronlagen. Gebruik de tabel onder de kaart als toegankelijk alternatief."
-    />
+    <>
+      <div
+        ref={container}
+        className="map-canvas"
+        role="application"
+        aria-label="Kaart met bronlagen. Gebruik de tabel onder de kaart als toegankelijk alternatief."
+        hidden={failed}
+      />
+      {failed && (
+        <div className="map-canvas map-failed" role="alert">
+          <p>
+            De kaart kan in deze browser niet worden gestart (bijvoorbeeld zonder WebGL2 of WebAssembly).
+            De tabel met assets en de inzichten hieronder blijven beschikbaar.
+          </p>
+        </div>
+      )}
+    </>
   );
 }

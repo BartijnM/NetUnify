@@ -74,6 +74,18 @@ Het HTTP-profiel gebruikt `http://localhost:5216` en Development. Vanuit de repo
 
 Voor Stedin moeten de vijf samenhangende bestanden `Middenspanningsverbindingen.shp`, `.shx`, `.dbf`, `.prj` en `.cpg` lokaal in `data/stedin/` onder de reporoot staan. Gebruik de [officiële Stedin-download](https://www.stedin.net/zakelijk/open-data/liggingsdata-kabels-en-leidingen). De connector leest de uitgepakte bestanden; hij downloadt of pakt niets uit. `/data/` is uitgesloten via `.gitignore`. De gecontroleerde PRJ beschrijft RD New en de CPG vermeldt UTF-8. De benodigde bestanden en snapshotcontrole staan in [B03](docs/b03-drie-bronnen.md).
 
+## Frontend op dezelfde origin
+
+De API serveert de gebouwde frontend zelf (Http/FrontendHosting.cs), zodat cookie, CSRF en API zonder CORS samenwerken:
+
+- **Map:** Frontend:DistPath wijst naar de gebouwde frontend en moet index.html bevatten, anders weigert de API te starten. Zonder instelling gebruikt alleen Development ../../frontend/dist (dus frontend/dist) als die bestaat; buiten Development wordt dan geen frontend geserveerd. De map is een buildresultaat buiten Git; bronbestanden, database en sleutels staan er nooit in.
+- **Routes:** bestanden uit de map; onder /assets met lange immutable caching (namen met hash), al het andere met no-cache. Onbekende GET/HEAD-paden krijgen index.html (SPA-routes zoals /kaart of /jobs/{id}). /api, /health, /dev en /openapi krijgen nooit index.html maar hun eigen 404 (bij /api en /health als Problem Details); andere methoden geven 404. De pagina zelf is openbaar; gegevens blijven achter aanmelding.
+- **Beveiligingskoppen** op iedere response: Content-Security-Policy, X-Content-Type-Options nosniff, X-Frame-Options DENY, Referrer-Policy strict-origin-when-cross-origin, Permissions-Policy en Cross-Origin-Opener-Policy. De CSP staat alleen eigen scripts toe, plus 'wasm-unsafe-eval' omdat de ArcGIS-kaart WebAssembly nodig heeft (geen JavaScript-eval, geen inline-scripts). Inline-stijlen zijn nodig voor de ArcGIS-componenten. De enige externe bron is tile.openstreetmap.org (achtergrondtegels); frame-ancestors 'none'.
+
+Lokaal: npm run build in frontend/ en daarna de API met het http-profiel; de app staat dan op http://localhost:5216.
+
+**Browsertesthost (backend/NetUnify.E2EHost).** Alleen voor npm run e2e (zie [frontend/README](../frontend/README.md#integratie-en-browsertests-featuresb01-integratie-f08)). Start de echte API in **Production** via WebApplicationFactory op https://localhost:5288 met een eigen tijdelijk certificaat, een tijdelijke SQLite-database en sleutelmap onder %TEMP%\NetUnify.E2E (na afloop verwijderd, oude runs na twee uur opgeruimd), en twee accounts met wachtwoorden uit de omgeving (NETUNIFY_E2E_ADMIN_PASSWORD, NETUNIFY_E2E_ANALYST_PASSWORD; Playwright maakt ze per run willekeurig). De Liander- en Enexis-HTTP-clients krijgen vaste antwoorden (FixtureSources.cs; Liander slaagt en blijft bij de tweede aanroep hangen voor de annuleertest, Enexis faalt eerst met 503 voor de retrytest) en Stedin leest een tijdelijk gegenereerde shapefile. Dit is **geen live broncontrole**. De host raakt data/ en de demodatabase niet aan en is geen onderdeel van de app.
+
 ## Development-routes
 
 | Bron | Samenvatting | Rechtstreeks GeoJSON | Bevestigd aantal |

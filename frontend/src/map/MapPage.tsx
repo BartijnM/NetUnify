@@ -254,7 +254,7 @@ function AssetTable({ features, total, onShow }: { features: AssetFeature[]; tot
                 <td>{f.properties.material ?? <em>onbekend</em>}</td>
                 <td>
                   <button type="button" className="secondary small" onClick={() => onShow(f.id)}
-                    aria-label={`Toon ${f.properties.operator} ${f.properties.sourceRecordId} op de kaart`}>
+                    aria-label={`Toon op kaart: ${f.properties.operator} ${f.properties.sourceRecordId}`}>
                     Toon op kaart
                   </button>
                 </td>
