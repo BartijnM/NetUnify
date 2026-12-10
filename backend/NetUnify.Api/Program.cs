@@ -1,13 +1,27 @@
 using NetUnify.Api.Persistence;
 using NetUnify.Api.Execution;
+using NetUnify.Api.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 
-builder.Services.AddControllers();
+builder.Services.AddControllers().AddJsonOptions(options =>
+{
+    options.JsonSerializerOptions.MaxDepth = 16;
+    options.JsonSerializerOptions.UnmappedMemberHandling = System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow;
+});
+builder.Services.Configure<ApiBehaviorOptions>(options =>
+    options.InvalidModelStateResponseFactory = context => new BadRequestObjectResult(
+        ApiErrors.Problem(context.HttpContext, 400, "INVALID_REQUEST"))
+        { ContentTypes = { "application/problem+json" } });
+builder.Services.AddApiSecurity(builder.Configuration, builder.Environment);
+builder.Services.AddSingleton<ApiCursor>();
+builder.Services.AddScoped<ApiQueries>();
+builder.Services.AddScoped<SourceCatalog>();
 
-builder.Services.AddScoped<NetUnify.Api.Services.JobService>();
 builder.Services.AddScoped<NetUnify.Api.Services.ImportJobService>();
 builder.Services.AddScoped<NetUnify.Api.Services.LianderJobExecutor>();
 
@@ -34,11 +48,30 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
+app.UseApiErrors();
 app.UseHttpsRedirection();
+app.UseAuthentication();
 
 app.UseAuthorization();
 
 app.MapControllers();
+
+app.MapGet("/health/live", () => Results.Ok(new { status = "live" })).AllowAnonymous();
+app.MapGet("/health/ready", async (JobDbContextFactory factory, HttpContext context) =>
+{
+    using var timeout = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted);
+    timeout.CancelAfter(TimeSpan.FromSeconds(3));
+    try
+    {
+        await using var db = factory.CreateDbContext();
+        if (await db.Database.CanConnectAsync(timeout.Token)
+            && !(await db.Database.GetPendingMigrationsAsync(timeout.Token)).Any())
+            return Results.Ok(new { status = "ready" });
+    }
+    catch (Exception) when (!context.RequestAborted.IsCancellationRequested) { }
+    return Results.Json(ApiErrors.Problem(context, 503, "STORAGE_UNAVAILABLE"),
+        contentType: "application/problem+json", statusCode: 503);
+}).AllowAnonymous();
 
 if (app.Environment.IsDevelopment())
 {
@@ -301,3 +334,6 @@ if (app.Environment.IsDevelopment())
 }
 
 app.Run();
+
+
+public partial class Program { }

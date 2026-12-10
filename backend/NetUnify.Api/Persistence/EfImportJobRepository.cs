@@ -552,7 +552,7 @@ public sealed class EfImportJobRepository(
             ErrorCode = errorCode, TraceId = traceId ?? job.TraceId
         });
 
-    private static StoredImportJob ToJob(JobEntity j) => new(j.Id, j.SourceProfile,
+    internal static StoredImportJob ToJob(JobEntity j) => new(j.Id, j.SourceProfile,
         j.Operator, j.Dataset, j.Discipline, j.MappingVersion, j.SelectionJson, j.Status,
         j.ActorId, Time(j.SubmittedAtUtcTicks), OptionalTime(j.StartedAtUtcTicks),
         OptionalTime(j.FinishedAtUtcTicks), j.RetryOf, j.CancelRequested,

@@ -4,7 +4,9 @@
 
 Dit document legt het **te implementeren** contract vast voor backend en frontend in dezelfde afrondingsopdracht. Het is geen OpenAPI-uitvoer van de huidige applicatie. De technische keuzes vervangen de open voorstellen uit de eerdere conceptversie; een externe docent-review is hiermee niet automatisch afgerond.
 
-**Huidig:** GET /api/v1/jobs geeft fictieve JobDto's met items/nextCursor. POST /dev/jobs/sample bewaart een duurzame Liander-poging en wekt de worker; GET /dev/jobs/{jobId:guid} leest haar actuele status. Daarnaast bestaan zes Development-bronroutes. De duurzame uitvoeringsketen is met vaste bronantwoorden en SQLite-/procescontroles getest; de proefroutes bieden nog geen productie-autorisatie of volledige publieke job-API. De doelroutes hieronder worden in de vervolgtaken gebouwd.
+**Gebouwd:** duurzame jobs-/bronnencatalogus-API, detail, cancel/retry, errors/audit, GeoJSON-/CSV-exports, health en CSRF-bootstrap. GET /api/v1/jobs geeft echte gegevens. De acht Development-proefroutes blijven afzonderlijk lokaal beschikbaar. De assistent controleerde 419 geslaagde tests, 0 mislukt en 1 optionele live SQL Server-test overgeslagen.
+
+Cookie-authenticatie, Analyst/Admin-policies en CSRF zijn aangesloten. **Lokale accounts, login/me/logout volgen nog in I01**; zonder geldige sessie geeft de gewone app nu 401. Tests registreren uitsluitend binnen de testhost een identiteit. GET /assets en GET /insights blijven B05-doelroutes.
 
 ## Algemene regels
 
@@ -16,7 +18,7 @@ Dit document legt het **te implementeren** contract vast voor backend en fronten
 - Fouten gebruiken application/problem+json met type, title, status, detail, instance, code en traceId. Geen stacktrace, lokaal pad, token of ongefilterd bronantwoord.
 - Development-routes ontbreken buiten Development. Productie zonder identityconfiguratie start niet met anonieme mutaties.
 
-## Aanmelding voor de lokale demo — te bouwen
+## Aanmelding voor de lokale demo — gedeeltelijk gebouwd
 
 Lokale accounts gebruiken gehashte wachtwoorden en een HttpOnly-authcookie op dezelfde origin. De backend bepaalt Analyst/Admin. Sessieduur, SameSite en Secure worden passend bij het lokale HTTPS-/ontwikkelprofiel ingesteld. Mutaties gebruiken een antiforgerytoken in X-CSRF-TOKEN; uitsluitend een cookie of Idempotency-Key is daarvoor onvoldoende. De browser ontvangt geen herbruikbaar authgeheim in localStorage.
 
@@ -37,7 +39,7 @@ GET /sources retourneert items met sourceProfile, operator, dataset, discipline,
 | enexis-mv-sample | Enexis / ProvincieGroningen/EnergieEnexis/2 | RD-bbox [252500,608250,252700,608450] |
 | stedin-mv-sample | Stedin / Stedin/Middenspanningsverbindingen | firstActiveRecords, limit 3, bbox null |
 
-selection beschrijft tevens crs en het behoud van volledige lijnen. De concrete Stedin-sourceDataset wordt na lezen met de vijfcomponentenhash vastgelegd. Ontbrekende bestanden zetten available op false met SOURCE_FILES_MISSING; de catalogus als geheel blijft leesbaar.
+selection beschrijft het CRS en de vaste selectie; preservesFullGeometry is daarnaast true. De concrete Stedin-sourceDataset wordt na lezen met de vijfcomponentenhash vastgelegd. Ontbrekende bestanden zetten available op false met SOURCE_FILES_MISSING; de catalogus als geheel blijft leesbaar.
 
 POST /jobs ontvangt:
 
@@ -55,10 +57,10 @@ sourceProfile is verplicht. mappingVersion is optioneel als controle tegen een v
 | Methode en route | Antwoord / regel |
 | --- | --- |
 | GET /sources | 200 met catalogus en beschikbaarheid |
-| POST /jobs | 202 JobDto, Location naar /api/v1/jobs/{id}; alleen na duurzame acceptatie |
+| POST /jobs | 202 JobDetailDto, Location naar /api/v1/jobs/{id}; alleen na duurzame acceptatie |
 | GET /jobs | 200 met items en nextCursor |
 | GET /jobs/{id} | 200 JobDetailDto of 404 |
-| POST /jobs/{id}/retry | 202 nieuwe Queued-poging met nieuwe ID, Location en RetryOf; alleen Failed/Cancelled |
+| POST /jobs/{id}/retry | 202 JobDetailDto van een nieuwe poging met nieuwe ID, Location en RetryOf; alleen Failed/Cancelled |
 | POST /jobs/{id}/cancel | 202 met actuele jobId, status en cancelRequested; toestandregels hieronder |
 | GET /jobs/{id}/errors | 200 met gepagineerde veilige quarantaine |
 | GET /jobs/{id}/audit | 200 met gepagineerde auditgebeurtenissen |
@@ -79,7 +81,7 @@ POST /jobs en POST /jobs/{id}/retry vereisen Idempotency-Key: 1–128 zichtbare 
 
 Dezelfde actor/key en dezelfde aanvraag geven hetzelfde job-ID en 202 terug; er ontstaat geen tweede poging, ook niet bij gelijktijdige aanvragen of een inmiddels volle wachtrij. Dezelfde actor/key met andere inhoud geeft 409/IDEMPOTENCY_CONFLICT. Een andere key is een andere bedoelde aanvraag. Keys blijven aan de bewaarde jobs gekoppeld.
 
-Maximaal 10 Queued-jobs en 1 actieve import worden databasebreed afgedwongen. Een nieuwe, niet-idempotent herhaalde aanvraag bij volle queue geeft 429/QUEUE_FULL met Retry-After: 10. De uitvoeringstijd is maximaal 120 seconden, met 30 seconden per bron-HTTP-aanroep. Queuecapaciteit, één actieve claim, worker-time-out en bron-HTTP-time-out zijn geïmplementeerd. De publieke HTTP 429 en andere doelroutes volgen in de API-branch. De time-outs werken via coöperatieve annulering; de sleuf komt vrij wanneer de bronuitvoering werkelijk gestopt is.
+Maximaal 10 Queued-jobs en 1 actieve import worden databasebreed afgedwongen. Een nieuwe, niet-idempotent herhaalde aanvraag bij volle queue geeft 429/QUEUE_FULL met Retry-After: 10. De uitvoeringstijd is maximaal 120 seconden, met 30 seconden per bron-HTTP-aanroep. Queuecapaciteit, één actieve claim, worker-time-out en bron-HTTP-time-out zijn geïmplementeerd. De jobs-API vertaalt een volle queue naar HTTP 429 met Retry-After: 10. De time-outs werken via coöperatieve annulering; de sleuf komt vrij wanneer de bronuitvoering werkelijk gestopt is.
 
 ## Jobmodellen
 
@@ -114,11 +116,11 @@ Een verlopen workerlease geeft WORKER_INTERRUPTED; time-out geeft JOB_TIMEOUT. B
 
 ## Paginering, filters en snapshots
 
-Jobs, errors en audit gebruiken items/nextCursor. limit is standaard 50, maximaal 200; ongeldig bereik geeft 400. Jobs sorteren submittedAt aflopend en jobId oplopend. Jobsfilters: operator en status, met gevalideerde waarden. Errors/audit sorteren op oplopend record-/event-ID.
+Jobs, errors en audit gebruiken items/nextCursor. limit is standaard 50, maximaal 200; ongeldig bereik geeft 400. Jobs sorteren submittedAt aflopend en jobId oplopend. Jobsfilters: operator en status, met gevalideerde waarden. Errors sorteren op recordNumber en daarna event-ID; audit op UTC-tijd en daarna event-ID. GUID-tiebreakers gebruiken de lowercase canonieke tekst met binaire databasecollation. Jobs, errors en audit gebruiken keysetpaginering en zijn live lijsten: statussen of nieuwe auditgebeurtenissen kunnen tijdens bladeren veranderen; zij claimen geen historische momentopname.
 
 GET /assets gebruikt limit standaard 100, maximaal 200, en filters operator, voltageClass, material, optioneel bbox en optioneel een Succeeded-jobId voor een historische poging. Zonder jobId worden bij het eerste verzoek de gepubliceerde snapshots van de gekozen bronprofielen vastgelegd. De server retourneert die snapshot-ID's in metadata; iedere volgende pagina blijft aan dezelfde versievector gebonden, ook als ondertussen een nieuwe import slaagt. Alle filters en de sorteersleutel zijn aan de cursor gebonden.
 
-Een cursor is opaque, beschermd tegen wijziging, maximaal 30 minuten geldig en gebonden aan de filters en snapshot(s). Gewijzigde filters, een verlopen of ongeldige cursor geven 400/INVALID_CURSOR. De bescherming gebruikt persistent geconfigureerde sleutels; sleutels komen niet in de browser. De API-branch moet hiervoor een provider-onafhankelijke sleuteloplossing kiezen en testen. Geen offset die tijdens publicatie van betekenis verandert.
+Een cursor is opaque, beschermd tegen wijziging, maximaal 30 minuten geldig en gebonden aan de filters en snapshot(s). Gewijzigde filters, een verlopen of ongeldige cursor geven 400/INVALID_CURSOR. De bescherming gebruikt persistent geconfigureerde sleutels; sleutels komen niet in de browser. Voor jobs/errors/audit gebruikt de API nu ASP.NET Core Data Protection met een persistente keyring onder data/keys, of expliciet Api:KeyRingPath. Cursors zijn ook aan actor, route/job, limiet en filters gebonden; vervolgpagina’s verlengen de oorspronkelijke vervaltijd niet. Deze oplossing is op SQLite en na een nieuwe appinstantie gecontroleerd. De assets-cursor met versievector volgt in B05. Geen offset die tijdens publicatie van betekenis verandert.
 
 GeoJSON gebruikt een standaard FeatureCollection plus metadata als toegestaan extra member; een volgende pagina wordt via een Link-header met rel=next aangeboden. Die link bevat de vereiste filters/cursor. Feature.id is de asset-GUID; properties bevatten jobId, sourceRecordId, operator, sourceDataset, mappingVersion, discipline, assetType, voltageClass, voltageKv en material. De huidige Development-mapper heeft nog een kleinere properties-set.
 
@@ -140,4 +142,13 @@ Een kaartbbox mag niet worden gebruikt om de volledige importkwaliteit als gebie
 
 INVALID_REQUEST, INVALID_BBOX, INVALID_CURSOR, SOURCE_UNAVAILABLE, SOURCE_FILES_MISSING, MAPPING_VERSION_UNSUPPORTED, QUEUE_FULL, IDEMPOTENCY_CONFLICT, INVALID_JOB_STATE, CANCEL_TOO_LATE, RESULT_NOT_AVAILABLE, SOURCE_HTTP_ERROR, SOURCE_INVALID_RESPONSE, JOB_TIMEOUT en WORKER_INTERRUPTED.
 
-De UI toont veilige uitleg en traceId; geen ongefilterde exceptiontekst. De precieze OpenAPI-schema's en integratietests worden in de API-branch gebouwd. Dit document belooft nog geen reeds beschikbare publieke routes.
+De UI toont veilige uitleg en traceId; geen ongefilterde exceptiontekst. De jobs-/bronnen-/export-/auditroutes zijn gebouwd en met HTTP-integratietests gecontroleerd. OpenAPI wordt in Development gegenereerd. Assets-/inzichtenroutes en lokale login zijn nog doelonderdelen.
+
+
+## Praktische status van beschikbaarheid en exports
+
+Beschikbaarheid in de catalogus is advies op basis van lokale configuratie/bestandsaanwezigheid, geen online bronprobe of volledige inhoudsvalidatie. Een bekend profiel kan duurzaam worden ingepland; ontbrekende of later verdwenen bestanden sluiten die poging veilig af. Een idempotente herhaling blijft dezelfde geaccepteerde job teruggeven. Een ongeldige profielnaam geeft 400/SOURCE_UNAVAILABLE.
+
+Errors worden bij succesvolle resultaatopslag vastgelegd. Een afgebroken poging kan geen definitieve quarantainesnapshot hebben: de CSV-export bevat dan alleen de header; de veilige jobfout staat in JobDetailDto.errorCode. Dat bewijst niet dat de oorspronkelijke bron foutloos was. Queued/Running hebben nog geen beschikbare error-CSV.
+
+Retry en cancel ontvangen geen JSON-body; onverwachte body-inhoud geeft 400. JSON-create weigert onbekende velden. Lege/ongeldige cursors worden afgekeurd. Health-readiness controleert verbinding en openstaande migraties met een cancellationbudget, zonder bronaanroepen; liveness raakt de database niet.

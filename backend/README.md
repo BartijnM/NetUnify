@@ -4,15 +4,17 @@ De backend van NetUnify verwerkt open elektriciteitskabeldata tot uniforme asset
 
 B04 is op 8 december 2026 gestart met een intern jobmodel, lokale singletonopslag, jobservice, claimen, een Liander-uitvoerder en lokale resultaatopslag via TryComplete/GetResult. De ontwikkelaar bevestigde de build en **231 geslaagde tests**. Op dat meetmoment was de uitvoerder nog niet gekoppeld aan een worker en maakten de Development-jobroutes alleen geheugenjobs. Dat is inmiddels vervangen door de duurzame keten hieronder. De actuele stand en het hervatpunt staan in [TODO](TODO.md) en [voortganglog](voortganglog.md).
 
-## Uitvoeringsketen op 10 december 2026
+## B04-API op 10 december 2026
 
-De assistent heeft de volledige suite uitgevoerd: **367 geslaagd, 0 mislukt, 1 overgeslagen**. De optionele live SQL Server-providercontracttest blijft overgeslagen zonder aparte server. De 62 nieuwe uitvoeringscontroles gebruiken vaste HTTP-antwoorden en tijdelijke shapefiles; geen live broncontrole.
+De assistent heeft de volledige suite uitgevoerd: **419 geslaagd, 0 mislukt, 1 overgeslagen**. De optionele live SQL Server-providercontracttest blijft zonder testserver overgeslagen. De 52 nieuwe API-controles gebruiken SQLite en vaste fixtures; geen live broncontrole.
 
-Worker, drie bronuitvoerders en DurableJobService zijn aangesloten op de EF Core/SQLite-repository. De worker verwerkt één poging tegelijk, begrenst uitvoering/bron-HTTP, bewaakt heartbeat en annulering, en herstelt verlopen claims. Annulering geeft de sleuf pas vrij nadat de bronuitvoering is gestopt. Een oud token kan geen resultaat publiceren.
+Worker, drie bronuitvoerders en DurableJobService zijn gekoppeld aan EF Core/SQLite. De jobs-API geeft nu echte opgeslagen jobs terug en biedt catalogus, detail, cancel/retry, errors/audit en exports. [B04-API](docs/b04-api-export-audit.md) beschrijft de actuele routes, limieten en controles.
 
-De volledige backend en frontend worden afgebouwd voor een **lokale demo met SQLite en lokale gebruikersrollen**. Azure is alleen een [optioneel migratieplan](../docs/azure-deployment.md). Frontend en lokale aanmelding volgen nog. De volgende branch is features/b04-api-export-audit.
+De API vereist Analyst/Admin voor lezen en Admin plus CSRF voor mutaties. Cookie-authenticatie en serverpolicies zijn aangesloten; lokale accounts en login volgen in I01. Zonder geldige sessie geeft de gewone app dus 401. Alleen de testhost voegt testidentiteiten toe; de app accepteert geen roleheaders als aanmelding.
 
-Zie [B04-uitvoering](docs/b04-uitvoering.md) voor de actuele keten en [B04-opslag](docs/b04-opslag.md) voor het schema. [Architectuur](docs/architectuur.md), [API-contract](../docs/api-contract.md) en [afrondingsplan](../docs/afrondingsplan.md) beschrijven het vervolg.
+De lokale Development-jobproef blijft beschikbaar; het vroegere fictieve overzicht is vervangen. GET /health/live en /health/ready zijn anoniem bereikbaar. De volgende branch is features/b05-inzichten.
+
+Het doel blijft een lokale demo; [Azure](../docs/azure-deployment.md) is alleen een optioneel plan. [B04-uitvoering](docs/b04-uitvoering.md) en [B04-opslag](docs/b04-opslag.md) bewaren de eerdere bouwstappen.
 
 ## Databasebeheer
 
@@ -36,7 +38,7 @@ dotnet test backend/NetUnify.Api.Tests/NetUnify.Api.Tests.csproj
 dotnet run --project backend/NetUnify.Api/NetUnify.Api.csproj --launch-profile http
 ```
 
-Het HTTP-profiel gebruikt `http://localhost:5216` en Development. Vanuit de repo is SDK 10.0.400 geselecteerd. GET `/api/v1/jobs` levert drie fictieve jobs; deze zijn onafhankelijk van de bronverwerking. Stop de API met `Ctrl+C`.
+Het HTTP-profiel gebruikt `http://localhost:5216` en Development. Vanuit de repo is SDK 10.0.400 geselecteerd. GET `/api/v1/jobs` leest echte opgeslagen jobs en vereist een geldige sessie; zonder aanmelding is 401 nu correct. De fictieve jobs worden niet meer door deze route geleverd. Stop de API met `Ctrl+C`.
 
 Voor Stedin moeten de vijf samenhangende bestanden `Middenspanningsverbindingen.shp`, `.shx`, `.dbf`, `.prj` en `.cpg` lokaal in `data/stedin/` onder de reporoot staan. Gebruik de [officiële Stedin-download](https://www.stedin.net/zakelijk/open-data/liggingsdata-kabels-en-leidingen). De connector leest de uitgepakte bestanden; hij downloadt of pakt niets uit. `/data/` is uitgesloten via `.gitignore`. De gecontroleerde PRJ beschrijft RD New en de CPG vermeldt UTF-8. De benodigde bestanden en snapshotcontrole staan in [B03](docs/b03-drie-bronnen.md).
 
@@ -68,7 +70,7 @@ $created = Invoke-RestMethod -Method Post -Uri 'http://localhost:5216/dev/jobs/s
 Invoke-RestMethod -Uri ('http://localhost:5216/dev/jobs/' + $created.jobId)
 ~~~
 
-Herhaal GET om de eindstatus te zien. Gestopte API en herstart met dezelfde database behouden de job. Worker:Enabled=false is alleen een expliciete diagnose-/testconfiguratie: nieuwe jobs blijven dan wachten. GET /api/v1/jobs geeft voorlopig nog het afzonderlijke fictieve overzicht.
+Herhaal GET om de eindstatus te zien. Gestopte API en herstart met dezelfde database behouden de job. Worker:Enabled=false is alleen een expliciete diagnose-/testconfiguratie: nieuwe jobs blijven dan wachten. GET /api/v1/jobs is inmiddels de beveiligde, echte jobs-API. Gebruik de Development-GET voor deze lokale proef zolang login nog niet gebouwd is.
 
 De assistent controleerde automatisch in aparte API-processen: POST 201 met Location, duurzame GET na herstart, onbekend 404, beide routes in Production 404, en herstel van een verlopen claim met WORKER_INTERRUPTED. Daarbij stond de worker uit bij de HTTP-aanmaaktest en waren er geen uitvoerbare bronjobs bij de hersteltest; er zijn geen live bronaanroepen gedaan.
 
@@ -99,7 +101,7 @@ De ontwikkelaar bevestigde voor alle drie de bronnen HTTP 200 en GeoJSON-uitvoer
 
 Intern: RD New (`EPSG:28992`), NetTopologySuite 2.6.0 en MultiLineString. Voor GeoJSON maakt ProjNET 2.1.0 een afzonderlijke geometriekopie met SRID 4326, lengtegraad vóór breedtegraad. De zevenparameterbenadering is geen volledige RDNAPTRANS. Eén NSGI-referentiepunt is gecontroleerd binnen een voorlopige tolerantie van 0.00001 graad per as; nauwkeurigheid over het hele gebied is niet aangetoond.
 
-B04 omvat verdere jobuitvoering, retry, export en audit. Databaseopslag en workerintegratie zijn gebouwd; publieke jobs-/assets-API, paginering, HTTP-cancel/retry, exports/auditweergave, rollen, pipeline, frontendkoppeling en volledige D03-review blijven open. Azure App Service en Azure SQL zijn alleen optionele migratievoorstellen. De Stedin-bestandshash geeft herleidbaarheid binnen een exacte bestandsversie, geen duurzame gepubliceerde dataset.
+B04 levert duurzame jobuitvoering, retry, export en audit. Databaseopslag, worker en de echte jobs-API met paginering, HTTP-cancel/retry, exports en auditweergave zijn gebouwd. Assets-/inzichten-API, lokale accounts/login, pipeline, frontend en externe D03-review blijven open. De serverpolicies en CSRF-grens bestaan al; de gebruikersvoorziening volgt later. Azure App Service en Azure SQL zijn alleen optionele migratievoorstellen. De Stedin-bestandshash identificeert de exacte bestandsversie; alleen een geslaagde jobpublicatie levert een opgeslagen dataset-snapshot op.
 
 ## Documentatie
 

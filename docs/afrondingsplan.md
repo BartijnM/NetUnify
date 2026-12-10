@@ -6,7 +6,7 @@ De assistent bouwt backend én frontend af. De ontwikkelaar voert alle Git-comma
 
 **Een werkende lokale demo is voldoende.** Azure-deployment, een abonnement en een Entra-tenant zijn geen vereisten. Een [optioneel Azure-migratieplan](azure-deployment.md) behoort wel tot de documentatie. Lokale gebruikersrollen blijven onderdeel van de demo.
 
-De oorspronkelijke baseline van 231 tests is door de assistent uitgevoerd. Na B04-uitvoering: **367 geslaagd, 0 mislukt, 1 optionele live SQL Server-test overgeslagen**. Fixtures/databasecontroles zijn geen herhaalde live broncontrole.
+De oorspronkelijke baseline van 231 tests is door de assistent uitgevoerd. Na B04-API: **419 geslaagd, 0 mislukt, 1 optionele live SQL Server-test overgeslagen**. Fixtures/databasecontroles zijn geen herhaalde live broncontrole.
 
 ## Volgorde en acceptatie
 
@@ -29,7 +29,7 @@ Iedere rij is een afzonderlijke featurebranch met code, relevante controles en d
 | 13. features/i03-documentatie | Starten, beheer, accounts, API, bronnen, beperkingen en optioneel Azure-plan | Een nieuwe gebruiker kan de lokale demo volgens de handleiding starten |
 | 14. features/i04-demo | Bewijs en demonstratie van 5–8 minuten | Drie bronnen, kwaliteit, foutpad, cancel/retry, export en rollen aantoonbaar |
 
-B04 blijft open tot alle bijbehorende subonderdelen zijn aangesloten en gecontroleerd. D03 blijft als totale review open zolang de externe docent-review niet is bevestigd. Optionele cloudvoorzieningen worden niet als gebouwd afgevinkt.
+B04 is afgerond voor de beperkte lokale profielen en SQLite: opslag, uitvoering, jobs-API, cancel/retry, quarantaine, exports en audit zijn aangesloten en gecontroleerd. Lokale accounts en login horen nog bij I01; B05 en frontend volgen eerst. D03 blijft als totale review open zolang de externe docent-review niet is bevestigd. Optionele cloudvoorzieningen worden niet als gebouwd afgevinkt.
 
 ## Branch openen
 

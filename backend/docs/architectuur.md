@@ -2,7 +2,7 @@
 
 ## Status — 10 december 2026
 
-Dit is de technische bouwbasis voor afronding van NetUnify. Het model, de geheugenopslag, lokaal claimen/afronden en de LianderJobExecutor bestaan al. Duurzame EF Core/SQLite-opslag, worker en drie bronuitvoerders zijn nu gekoppeld. Publieke doel-API, lokale beveiliging en frontend volgen nog. De assistent heeft 367 geslaagde tests uitgevoerd, 0 mislukt en 1 optionele live SQL Server-test overgeslagen. Zie [B04-opslag](b04-opslag.md) en [B04-uitvoering](b04-uitvoering.md) voor de gerealiseerde onderdelen; overige passages beschrijven het bouwdoel.
+Dit is de technische bouwbasis voor afronding van NetUnify. Het model, de geheugenopslag, lokaal claimen/afronden en de LianderJobExecutor bestaan al. Duurzame EF Core/SQLite-opslag, worker en drie bronuitvoerders zijn nu gekoppeld. De echte jobs-API, catalogus, cancel/retry, errors/audit en exports zijn gekoppeld en beveiligd met rolpolicies/CSRF. Lokale accounts/login, assets-/inzichten-API en frontend volgen nog. De assistent heeft 419 geslaagde tests uitgevoerd, 0 mislukt en 1 optionele live SQL Server-test overgeslagen. Zie [B04-opslag](b04-opslag.md), [B04-uitvoering](b04-uitvoering.md) en [B04-API](b04-api-export-audit.md) voor de gerealiseerde onderdelen; overige passages beschrijven het bouwdoel.
 
 [Scope](../../docs/scope.md) · [API-contract](../../docs/api-contract.md) · [Afrondingsplan](../../docs/afrondingsplan.md) · [Bronfeiten](datasheet.md)
 
@@ -83,7 +83,7 @@ Alle assets, quarantaine, kwaliteitscounters en snapshotmetadata worden bij de p
 
 Een mislukte of geannuleerde poging vervangt nooit de vorige gepubliceerde snapshot. In afgebroken pogingen kunnen voorlopige counters bestaan; die worden als voorlopig getoond en niet op een definitieve balans geforceerd.
 
-De oude geheugenadapter en TryComplete blijven als eerdere model-/testcode bestaan. De Development-jobroutes gebruiken nu DurableJobService. De nieuwe duurzame repository bewaart resultaat en publicatie in één databasetransactie en retourneert onafhankelijke geometrieën en immutable metadata. De worker is gekoppeld; publieke API en exports volgen nog.
+De oude geheugenadapter en TryComplete blijven als eerdere model-/testcode bestaan. De Development-jobroutes gebruiken nu DurableJobService. De nieuwe duurzame repository bewaart resultaat en publicatie in één databasetransactie en retourneert onafhankelijke geometrieën en immutable metadata. Worker, publieke jobs-API en exports zijn gekoppeld. De assets-/inzichten-API volgt in B05.
 
 ## Geometrie en kwaliteit
 
@@ -95,7 +95,7 @@ Onbekende of niet gemeten waarden worden null met een verklaring; noemer nul gee
 
 ## Security en observatie
 
-Het lokale beveiligingsdoel gebruikt accounts met gehashte wachtwoorden, HttpOnly-authcookies, beperkte sessieduur en CSRF-controle op mutaties. Lezen vereist Analyst of Admin; muteren vereist Admin. De server bepaalt de rol. Geen hardcoded demowachtwoorden of willekeurige roleheaders. Een Development-testidentity is geen werkende lokale aanmelding en mag buiten Development geen toegang geven. De beveiligingsbranch moet dit nog bouwen en controleren.
+Het lokale beveiligingsdoel gebruikt accounts met gehashte wachtwoorden, HttpOnly-authcookies, beperkte sessieduur en CSRF-controle op mutaties. Lezen vereist Analyst of Admin; muteren vereist Admin. De server bepaalt de rol. Geen hardcoded demowachtwoorden of willekeurige roleheaders. Een Development-testidentity is geen werkende lokale aanmelding en mag buiten Development geen toegang geven. Cookie-authenticatie, rolpolicies en CSRF voor de jobs-API zijn nu aangesloten en met testidentiteiten gecontroleerd. De beveiligingsbranch bouwt nog de eigen lokale accounts en login/logout; er is nog geen echte gebruikersaanmelding.
 
 Logging gebruikt trace-ID, job-ID en veilige foutcode. De repository legt audit transactioneel vast; HTTP-auditweergave volgt nog. Configuratie en lokale auth-/cursor-sleutels blijven privé en buiten Git. Entra, managed identity en Key Vault horen uitsluitend bij het [optionele Azure-plan](../../docs/azure-deployment.md).
 
