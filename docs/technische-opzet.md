@@ -29,9 +29,9 @@ Dezelfde applicatie serveert de gebouwde frontend en de API. Een SPA-fallback ma
 | --- | --- | --- |
 | Bronnen | Connectors, annuleerbare processors, RD-mapping, WGS84-GeoJSON, drie uitvoerders en publieke catalogus | Echte Stedin-bestanden lokaal plaatsen en demo controleren |
 | Opslag | EF Core, SQLite-migraties, duurzame jobs, claims, idempotentie, snapshots, quarantaine, audit en publicatie; worker gekoppeld | — |
-| Jobs | Worker, drie bronuitvoerders, time-outs, heartbeat, herstel en echte HTTP-flows | Frontendkoppeling |
-| HTTP | Echte jobs-/bronnen-API, cancel/retry, errors/audit, exports, assets/inzichten met versievaste paginering, health en acht Development-routes | Frontendkoppeling |
-| Frontend | React/TypeScript/Vite, layout, navigatie, API-client, aanmelden/afmelden, overzicht, jobs, kaart/inzichten en export | Integratie met echte imports en same-origin-hosting door ASP.NET Core |
+| Jobs | Worker, drie bronuitvoerders, time-outs, heartbeat, herstel, echte HTTP-flows en frontendkoppeling (browsertests) | — |
+| HTTP | Echte jobs-/bronnen-API, cancel/retry, errors/audit, exports, assets/inzichten met versievaste paginering, health, acht Development-routes en de gebouwde frontend op dezelfde origin met CSP | — |
+| Frontend | React/TypeScript/Vite, layout, navigatie, API-client, aanmelden/afmelden, overzicht, jobs, kaart/inzichten en export; same-origin-hosting en Playwright-browsertests tegen de echte API | Startprofiel en releaseartifact (i02) |
 | Beveiliging | Lokale accounts met PBKDF2-hashes, sessiecookie, CSRF per identiteit, Analyst/Admin-policies, blokkade, rate limiting en beheeropdracht | — |
 | Azure | Optioneel plan en voorbereide SQL Server-provider | Geen cloudimplementatie vereist voor lokale oplevering |
 
@@ -53,6 +53,8 @@ De Development-jobproef gebruikt nu de duurzame service en worker; de oude geheu
 SQLite staat privé onder data/ en buiten Git/wwwroot. Migratie is een expliciete beheeractie. De lokale host moet draaien om jobs uit te voeren. Een job wordt vóór acceptatie opgeslagen; het weksignaal vervangt de database niet. Workerstartup verwerkt wachtende jobs en herstelt verlopen claims. Een herstelronde iedere 30 seconden vangt verloren weksignalen op.
 
 Lokale accounts (tabel LocalUsers) hebben gehashte wachtwoorden en server-side Analyst/Admin-rollen. De sessie is een HttpOnly-cookie met SameSite=Strict, Secure buiten Development en 30 minuten absolute duur; een beveiligingsstempel maakt afmelden, wachtwoord-, rol- en statuswijzigingen direct effectief. Mutaties vereisen een aan de identiteit gebonden CSRF-token. Accounts ontstaan alleen via de beheeropdracht --account-action; geen hardcoded demowachtwoorden of willekeurige roleheaders. Zie [backend/README](../backend/README.md#lokale-accounts). Een volledige lokale release moet ook buiten Development werken; proefroutes blijven daar afwezig.
+
+De API serveert de gebouwde frontend zelf (Frontend:DistPath; in Development standaard frontend/dist). Onbekende paginaroutes krijgen index.html; /api, /health, /dev en /openapi nooit. Iedere response draagt een Content-Security-Policy (eigen scripts plus 'wasm-unsafe-eval' voor ArcGIS-WebAssembly, geen inline-scripts of eval; alleen tile.openstreetmap.org als externe bron) en verdere beveiligingskoppen. Zie [backend/README](../backend/README.md#frontend-op-dezelfde-origin). De browsertests (npm run e2e) starten de echte API in Production via backend/NetUnify.E2EHost met vaste bronantwoorden.
 
 ## Build en oplevering
 

@@ -63,6 +63,8 @@ export default defineConfig(({ mode }) => ({
     chunkSizeWarningLimit: 4000,
   },
   test: {
+    // Alleen componenttests; de browsertests in e2e/ draaien met Playwright (npm run e2e).
+    include: ['src/**/*.test.{ts,tsx}'],
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     restoreMocks: true,
