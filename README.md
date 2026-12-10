@@ -18,7 +18,9 @@ De frontendbasis (React/TypeScript/Vite) staat in [frontend](frontend/README.md)
 
 **Integratie (b01-integratie):** de API serveert de gebouwde frontend vanaf dezelfde origin; na npm run build in frontend/ en de API met het http-profiel staat de app op http://localhost:5216. Browsertests (npm run e2e in frontend/) draaien met Playwright in Edge tegen de echte API in Production met lokale accounts en echte imports via de UI; de bronnen zijn daarin vaste testantwoorden, **geen live broncontrole**. De assistent voerde vier volledige browserruns geslaagd uit, plus 508 backendtests (0 mislukt, 1 overgeslagen) en 71 Vitest-tests. Zie [frontend/README](frontend/README.md#integratie-en-browsertests-featuresb01-integratie-f08).
 
-Het opleverdoel blijft een lokale demo met backend én frontend. Een optioneel Azure-plan volstaat. CI, het startprofiel, de opleverhandleiding en docent-review volgen nog.
+**CI en release (i02-ci-demo):** .github/workflows/ci.yml bouwt en test backend en frontend, draait de browsertests en bouwt het releaseartifact. scripts\release.ps1 maakt lokaal artifacts\netunify-&lt;versie&gt; met de gepubliceerde API, de gebouwde frontend en netunify.ps1 (migrate, check, account, start in Production over HTTPS met een eigen datamap). De assistent controleerde twee builds met identieke bestandshashes en een rooktest uit het artifact met migratie, eigen accounts en herstart. De eerste groene run op GitHub is nog niet bevestigd. Zie [backend/README](backend/README.md#releaseartifact-en-startprofiel).
+
+Het opleverdoel blijft een lokale demo met backend én frontend. Een optioneel Azure-plan volstaat. De opleverhandleiding, de demo en de docent-review volgen nog.
 
 ## Wegwijzer
 

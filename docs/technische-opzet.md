@@ -58,7 +58,11 @@ De API serveert de gebouwde frontend zelf (Frontend:DistPath; in Development sta
 
 ## Build en oplevering
 
-Backend: .NET 10. Frontend: React/TypeScript/Vite; concrete pakketten en lockfile volgen bij implementatie. CI bouwt beide en test backend, repositories, HTTP, autorisatie en browserflows. Een lokaal releaseartifact en start-/demohandleiding zijn het opleverdoel. Deployment naar Azure en Entra-integratie zijn geen acceptatie-eis.
+Backend: .NET 10 met de SDK vastgelegd in global.json (10.0.400, alleen nieuwere patches). Frontend: React/TypeScript/Vite met package-lock.json; npm ci zonder installatiescripts. Deployment naar Azure en Entra-integratie zijn geen acceptatie-eis.
+
+**CI** (.github/workflows/ci.yml, GitHub Actions op windows-latest, alleen leesrechten, geen geheimen, geen live bronnen): backend (restore met NuGet-audit, Release-build met waarschuwingen als fout, tests), frontend (typecheck, Vitest, build, npm audit), browsertests (npm run e2e op een eigen runner, nooit tegelijk met de backendsuite) en release (artifact bouwen, rooktest zonder imports, zip met .sha256 en manifest uploaden).
+
+**Releaseartifact** (scripts/release.ps1): gepubliceerde API (Release, framework-dependent; vereist de ASP.NET Core Runtime 10), de gebouwde frontend, startscript netunify.ps1, LEESMIJ.md en release-manifest.json met bronrevisie en SHA-256 per bestand. Database, sleutels, bronbestanden, certificaten en Development-instellingen worden geweigerd. Het startprofiel draait in Production over HTTPS met een expliciete datamap buiten het artifact; migratie en accounts blijven expliciete beheeracties. Zie [backend/README](../backend/README.md#releaseartifact-en-startprofiel). De start-/demohandleiding volgt in i03.
 
 [Scope](scope.md) · [API-contract](api-contract.md) · [Backendarchitectuur](../backend/docs/architectuur.md) · [Afrondingsplan](afrondingsplan.md)
 
