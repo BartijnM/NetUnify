@@ -109,6 +109,16 @@ button:disabled { opacity: .6; cursor: not-allowed; }
 .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 1rem; margin: 1rem 0; }
 .panel fieldset { border: 0; padding: 0; margin: 0 0 .75rem; }
 .panel legend { font-weight: 600; margin-bottom: .5rem; }
+fieldset.panel > legend { padding: 0 .35rem; margin-bottom: 0; }
+fieldset.panel > legend + * { margin-top: .25rem; }
+
+.export-section { margin-top: 1.5rem; }
+.exports { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; margin: .5rem 0 1.5rem; }
+.exports > div { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: .75rem 1rem; }
+.exports h3 { margin: 0 0 .25rem; font-size: 1rem; }
+.export { margin-top: .5rem; }
+.export .status { margin-top: .5rem; }
+.card .export button { width: 100%; }
 .choice { display: flex; gap: .6rem; align-items: flex-start; padding: .5rem; border-radius: 4px; cursor: pointer; }
 .choice:hover { background: var(--bg); }
 .choice.disabled { color: var(--muted); cursor: not-allowed; }

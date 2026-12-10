@@ -1,4 +1,4 @@
-import { ApiClient, withQuery, type RequestOptions, type ResponseWithLink } from './client';
+import { ApiClient, withQuery, type DownloadedFile, type RequestOptions, type ResponseWithLink } from './client';
 import type {
   AssetFeatureCollection, AssetFilters, CancelResult, Insights, JobAuditItem, JobDetailDto, JobDto,
   JobErrorItem, JobStatus, Page,
@@ -50,6 +50,16 @@ export class NetUnifyApi {
 
   jobAudit(jobId: string, cursor?: string, options?: RequestOptions): Promise<Page<JobAuditItem>> {
     return this.client.get(withQuery(`${jobPath(jobId)}/audit`, { limit: 50, cursor }), options);
+  }
+
+  /** GeoJSON met alle geaccepteerde lijnen van één geslaagde poging (volledige import, geen filters). */
+  exportAssets(jobId: string, options?: RequestOptions): Promise<DownloadedFile> {
+    return this.client.download(`${jobPath(jobId)}/exports/assets`, 'json', `netunify-${jobId}.geojson`, options);
+  }
+
+  /** CSV met de quarantaine van een afgesloten poging; zonder records alleen de kopregel. */
+  exportErrors(jobId: string, options?: RequestOptions): Promise<DownloadedFile> {
+    return this.client.download(`${jobPath(jobId)}/exports/errors`, 'csv', `netunify-${jobId}-errors.csv`, options);
   }
 
   /** Eerste assetpagina; vervolgpagina's via de geretourneerde next-link. */
