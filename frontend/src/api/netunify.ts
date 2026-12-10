@@ -55,7 +55,7 @@ export class NetUnifyApi {
   /** Eerste assetpagina; vervolgpagina's via de geretourneerde next-link. */
   assets(filters: AssetFilters = {}, limit?: number,
     options?: RequestOptions): Promise<ResponseWithLink<AssetFeatureCollection>> {
-    return this.client.getWithLink(withQuery('/api/v1/assets', { ...filters, limit }), options);
+    return this.client.getWithLink(withQuery('/api/v1/assets', { ...readFilters(filters), limit }), options);
   }
 
   assetsNext(next: string, options?: RequestOptions): Promise<ResponseWithLink<AssetFeatureCollection>> {
@@ -63,8 +63,19 @@ export class NetUnifyApi {
   }
 
   insights(filters: AssetFilters = {}, options?: RequestOptions): Promise<Insights> {
-    return this.client.get(withQuery('/api/v1/insights', { ...filters }), options);
+    return this.client.get(withQuery('/api/v1/insights', readFilters(filters)), options);
   }
+}
+
+/** Leesfilters als querywaarden in vaste volgorde; de bbox altijd met zes decimalen en nooit met exponent. */
+function readFilters(filters: AssetFilters) {
+  return {
+    operator: filters.operator,
+    voltageClass: filters.voltageClass,
+    material: filters.material,
+    bbox: filters.bbox?.map((v) => v.toFixed(6)).join(','),
+    jobId: filters.jobId,
+  };
 }
 
 function jobPath(jobId: string): string {

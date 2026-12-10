@@ -55,11 +55,11 @@ describe('layout en navigatie', () => {
     const user = userEvent.setup();
     renderApp({ ...authenticated, 'GET /api/v1/sources': () => json({ items: [] }), 'GET /api/v1/insights': () => json(emptyInsights) });
     const nav = screen.getByRole('navigation', { name: 'Hoofdnavigatie' });
-    within(nav).getByRole('link', { name: 'Kaart en inzichten' }).focus();
+    within(nav).getByRole('link', { name: 'Bronnen en beperkingen' }).focus();
     await user.keyboard('{Enter}');
-    expect(await screen.findByRole('heading', { level: 1, name: 'Kaart en inzichten' })).toBeInTheDocument();
-    expect(screen.getByText(/geen voorbeeld- of fictieve gegevens/)).toBeInTheDocument();
-    expect(within(nav).getByRole('link', { name: 'Kaart en inzichten' })).toHaveAttribute('aria-current', 'page');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Bronnen en beperkingen' })).toBeInTheDocument();
+    expect(screen.getByText(/Geen landelijke dekking/)).toBeInTheDocument();
+    expect(within(nav).getByRole('link', { name: 'Bronnen en beperkingen' })).toHaveAttribute('aria-current', 'page');
     await waitFor(() => expect(screen.getByRole('main')).toHaveFocus());
   });
 
