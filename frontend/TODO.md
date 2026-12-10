@@ -2,7 +2,7 @@
 
 De frontend valt sinds 10 december 2026 onder dezelfde afrondingsopdracht als de backend. Alleen gebouwd en gecontroleerd gedrag wordt afgevinkt.
 
-- [ ] F01. Maak React/TypeScript/Vite-basis met navigatie, responsive layout, herbruikbare API-client en zichtbare casusgrens. Bouw en typecheck moeten slagen.
+- [x] F01. Maak React/TypeScript/Vite-basis met navigatie, responsive layout, herbruikbare API-client en zichtbare casusgrens. Bouw en typecheck moeten slagen. Gebouwd op features/frontend-basis; de assistent controleerde 20 geslaagde Vitest-tests, typecheck/build, npm audit (0), een rooktest achter de Vite-proxy met echte API en tijdelijke database, en screenshots op 1280/600 px. Zie [README](README.md).
 - [ ] F02. Voeg lokaal aanmelden met authcookie, CSRF, sessiestatus en rolafhankelijke acties toe. Controleer uitloggen, ontbrekende rechten en verlopen sessie; serverautorisatie blijft leidend.
 - [ ] F03. Bouw gepagineerde jobs en jobdetail met echte gegevens, progress, tijden, tellingen en audit. Test lege lijst, voorlopige tellingen, bronfouten en paginering.
 - [ ] F04. Bouw starten, annuleren en retry met serverregels, bevestigde bronselectie en idempotencykeys. Controleer 401/403/409/429 en dubbel klikken.
@@ -24,4 +24,4 @@ De frontend valt sinds 10 december 2026 onder dezelfde afrondingsopdracht als de
 | features/b01-integratie | F08 |
 | features/i02-ci-demo / features/i03-documentatie / features/i04-demo | F09 en opleverbewijs |
 
-De technische bouwbasis staat in [README](README.md). De volledige volgorde staat in het [afrondingsplan](../docs/afrondingsplan.md). Er is nog geen frontendcode, browsercontrole of productie-aanmelding uitgevoerd.
+De technische bouwbasis staat in [README](README.md). De volledige volgorde staat in het [afrondingsplan](../docs/afrondingsplan.md). De frontendbasis is gebouwd (F01). Er zijn nog geen jobs-, kaart- of exportschermen, geen productie-aanmelding en geen browsertests met echte lokale accounts.
