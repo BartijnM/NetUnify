@@ -37,7 +37,8 @@ builder.Services.AddOpenApi();
 var app = builder.Build();
 _ = app.Services.GetRequiredService<ImportExecutionRegistration.WorkerConfigurationChecked>();
 
-if (await StorageMaintenance.HandleAsync(app, builder.Configuration["storage-action"]))
+if (await StorageMaintenance.HandleAsync(app, builder.Configuration["storage-action"])
+    || await NetUnify.Api.Security.AccountMaintenance.HandleAsync(app, builder.Configuration))
 {
     await app.DisposeAsync();
     return;
@@ -54,6 +55,7 @@ app.UseHttpsRedirection();
 app.UseAuthentication();
 
 app.UseAuthorization();
+app.UseRateLimiter();
 
 app.MapControllers();
 
