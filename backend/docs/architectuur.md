@@ -2,13 +2,13 @@
 
 ## Status — 10 december 2026
 
-Dit is de technische bouwbasis voor afronding van NetUnify. Het model, de geheugenopslag, lokaal claimen/afronden en de LianderJobExecutor bestaan al. Duurzame opslag, een gekoppelde worker, publieke doel-API, beveiliging en frontend zijn vervolgimplementatie. De assistent heeft 231 tests uitgevoerd: 0 mislukt en 0 overgeslagen.
+Dit is de technische bouwbasis voor afronding van NetUnify. Het model, de geheugenopslag, lokaal claimen/afronden en de LianderJobExecutor bestaan al. Duurzame EF Core/SQLite-opslag is nu gebouwd; een gekoppelde worker, publieke doel-API, lokale beveiliging en frontend zijn vervolgimplementatie. De assistent heeft 305 geslaagde tests uitgevoerd, 0 mislukt en 1 optionele live SQL Server-test overgeslagen. Zie [B04-opslag](b04-opslag.md) voor de gerealiseerde onderdelen; overige passages beschrijven het bouwdoel.
 
 [Scope](../../docs/scope.md) · [API-contract](../../docs/api-contract.md) · [Afrondingsplan](../../docs/afrondingsplan.md) · [Bronfeiten](datasheet.md)
 
 ## Opslagkeuze
 
-EF Core met SQL Server/Azure SQL is het deploymentdoel. Een SQLite-provider ondersteunt lokaal ontwikkelen en repositorytests zonder verplichte Docker- of SQL Server-installatie. Providergebonden migraties worden gescheiden gehouden en beide providers krijgen dezelfde contracttests. SQLite-tests gelden niet als bewijs dat SQL Server-transacties of migraties werken; dat wordt vóór cloudoplevering afzonderlijk getest.
+EF Core met SQLite is het doel voor de lokale demo. SQL Server/Azure SQL is optioneel voorbereid met een afzonderlijk migratiemodel. Beide providers delen een contracttest; de SQLite-uitvoering slaagt, de live SQL Server-test is overgeslagen zonder testserver. Offline model-/scriptcontrole bewijst geen live SQL Server-gedrag. Een SQL-targettest is alleen vereist bij een latere migratie.
 
 Geometrie wordt als WKB met SRID 28992 opgeslagen, met minX/minY/maxX/maxY voor kandidaatselectie. NetTopologySuite doet de precieze geometrische selectie. Deze aanpak vermijdt een verschillende ruimtelijke providerimplementatie tijdens de kleine oplevering. Queries en aantallen blijven begrensd. Er wordt geen nationale of onbeperkte ruimtelijke schaalbaarheid geclaimd.
 
@@ -55,7 +55,7 @@ Startwaarden voor de applicatieconfiguratie:
 | Heartbeat bij actieve uitvoering | iedere 20 seconden |
 | Retry | handmatig; nieuwe poging, geen verborgen automatische herhaling |
 
-Het repositoryprotocol voert claim en WorkerSlot-wijziging in één transactie uit, met een gecontroleerde revisie en uniek claimtoken. Providergebonden serialisatie/CAS moet in integratietests precies één winnaar opleveren. Een lokale lock alleen is onvoldoende.
+Het gebouwde repositoryprotocol opent een serialiseerbare transactie en wijzigt eerst WorkerSlot.Revision om databasebreed schrijvers te serialiseren. Een uniek claimtoken en lease bewaken verdere wijzigingen. SQLite-concurrentietests controleren precies één winnaar via onafhankelijke verbindingen. UTC-ticks vermijden providerafhankelijke tijdsortering; de TimeProvider-klok wordt na wachten en vóór publicatie opnieuw gecontroleerd. Verlopen claims publiceren niets. Totale resultaat-WKB is standaard begrensd op 16 MiB.
 
 De worker wordt gewekt na duurzaam aanmaken. Het begrensde lokale kanaal is geen takenopslag: een vol kanaal betekent dat al een weksignaal klaarstaat. De worker zoekt na een weksignaal alle uitvoerbare wachtende jobs in vaste volgorde op. Bij startup volgt eveneens een herstelronde. Idle workers pollen de database niet voortdurend, zodat een gratis serverless database kan pauzeren.
 
@@ -83,7 +83,7 @@ Alle assets, quarantaine, kwaliteitscounters en snapshotmetadata worden bij de p
 
 Een mislukte of geannuleerde poging vervangt nooit de vorige gepubliceerde snapshot. In afgebroken pogingen kunnen voorlopige counters bestaan; die worden als voorlopig getoond en niet op een definitieve balans geforceerd.
 
-De huidige TryComplete bewaart resultaat en status alleen binnen één geheugeninstantie. Het retourneert bestaande objectreferenties en is geen onveranderlijke snapshot, database-transactie of cloudpublicatie. De duurzame repository moet kopieën/DTO's teruggeven en objectmutatie buiten het repositoryprotocol voorkomen.
+De oude TryComplete van de geheugenadapter blijft bij de proefroutes en retourneert objectreferenties. De nieuwe duurzame repository bewaart resultaat en publicatie in één databasetransactie en retourneert onafhankelijke geometrieën en immutable metadata. De koppeling van die repository aan worker en publieke API volgt nog.
 
 ## Geometrie en kwaliteit
 
@@ -95,8 +95,8 @@ Onbekende of niet gemeten waarden worden null met een verklaring; noemer nul gee
 
 ## Security en observatie
 
-De API valideert Entra-tokenissuer, audience, scopes en rollen. Lezen vereist Analyst of Admin; muteren vereist Admin. Autorisatie gebeurt server-side. Development-auth mag alleen in een expliciet lokaal profiel en is buiten Development niet activeerbaar. Productie zonder geldige identityconfiguratie start niet met anonieme imports.
+Het lokale beveiligingsdoel gebruikt accounts met gehashte wachtwoorden, HttpOnly-authcookies, beperkte sessieduur en CSRF-controle op mutaties. Lezen vereist Analyst of Admin; muteren vereist Admin. De server bepaalt de rol. Geen hardcoded demowachtwoorden of willekeurige roleheaders. Een Development-testidentity is geen werkende lokale aanmelding en mag buiten Development geen toegang geven. De beveiligingsbranch moet dit nog bouwen en controleren.
 
-Logging gebruikt trace-ID, job-ID en veilige foutcode. Audit wordt transactioneel vastgelegd. User secrets zijn lokaal; cloud gebruikt managed identity voor SQL/opslag en Key Vault waar geheimen nodig zijn. Deployment en keys/rollen worden pas na account- en kostcontrole ingericht.
+Logging gebruikt trace-ID, job-ID en veilige foutcode. De repository legt audit transactioneel vast; HTTP-auditweergave volgt nog. Configuratie en lokale auth-/cursor-sleutels blijven privé en buiten Git. Entra, managed identity en Key Vault horen uitsluitend bij het [optionele Azure-plan](../../docs/azure-deployment.md).
 
-Externe docent-review, Azure-eligibility en vrijgave van bronherpublicatie blijven afzonderlijke oplevercontroles.
+Externe docent-review blijft open. De lokale demo publiceert geen dataset op internet; voorwaarden voor eventuele externe herpublicatie blijven zichtbaar. Azure-eligibility is geen lokale acceptatie-eis.

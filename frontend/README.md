@@ -22,7 +22,7 @@ Bij Running staat de UI niet gelijk aan een afgeronde publicatie. Bij annuleren 
 
 ## Identity en API
 
-Entra ID via authorization code/PKCE en een passende browserbibliotheek. Tokens en appgeheimen worden niet hardcoded. De UI gebruikt de rollen voor zichtbaarheid, terwijl de API alle rechten opnieuw afdwingt. De frontend verwerkt Problem Details en toont geen interne stacktraces.
+De lokale demo gebruikt accounts met gehashte wachtwoorden, een HttpOnly-authcookie en CSRF-token voor mutaties. De server bepaalt Analyst/Admin; de UI gebruikt de rol alleen voor zichtbaarheid. Inloggegevens worden via setup aangemaakt, zonder standaardwachtwoord in Git. De frontend bewaart geen authgeheimen in localStorage. De API dwingt rechten en CSRF opnieuw af en retourneert veilige Problem Details. Dit wordt in de beveiligingsbranch gebouwd; Entra staat alleen in het optionele Azure-plan.
 
 De huidige fictieve jobs zijn alleen bruikbaar als expliciet herkenbare ontwikkelfixture. Ze worden niet als echte imports of opleverbewijs weergegeven.
 
@@ -36,7 +36,7 @@ Materialen en exacte spanningen die onbekend zijn worden als onbekend getoond. V
 
 ## Controles
 
-Componenttests voor toegestane acties, null/lege resultaten en foutweergave. Browsertests voor aanmelden met testidentity, jobs, cancel/retry, kaartselectie en export. De productie-authconfiguratie en echte Azure-aanmelding worden apart gecontroleerd.
+Componenttests voor toegestane acties, null/lege resultaten en foutweergave. Browsertests voor aanmelden met testidentity, jobs, cancel/retry, kaartselectie en export. Aanmelden met echte lokale accounts, 401/403, CSRF, uitloggen en het lokale releaseprofiel worden apart gecontroleerd. Azure-aanmelding is geen vereiste.
 
 Zie [frontend-TODO](TODO.md), [API-contract](../docs/api-contract.md) en [afrondingsplan](../docs/afrondingsplan.md).
 

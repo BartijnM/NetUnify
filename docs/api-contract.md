@@ -9,12 +9,23 @@ Dit document legt het **te implementeren** contract vast voor backend en fronten
 ## Algemene regels
 
 - Basisroute /api/v1; JSON gebruikt camelCase. ID's zijn GUID-strings; tijdstempels ISO 8601 in UTC.
-- Lezen vereist Analyst of Admin; muteren vereist Admin. Niet aangemeld: 401; onvoldoende rechten: 403.
+- Data lezen vereist Analyst of Admin; data muteren vereist Admin. Niet aangemeld: 401; onvoldoende rechten: 403. Authbootstrap en health zijn de hieronder benoemde uitzonderingen.
 - Intern RD New; GeoJSON EPSG:4326, [longitude, latitude], MultiLineString en application/geo+json, zonder crs-member.
 - Onbekend blijft null; nooit gokken of ontbrekende spanning/materiaal als nul interpreteren.
 - GET op een onbekende ID geeft 404. Ongeldige invoer geeft 400, verboden toestand 409, volle wachtrij 429 met Retry-After.
 - Fouten gebruiken application/problem+json met type, title, status, detail, instance, code en traceId. Geen stacktrace, lokaal pad, token of ongefilterd bronantwoord.
 - Development-routes ontbreken buiten Development. Productie zonder identityconfiguratie start niet met anonieme mutaties.
+
+## Aanmelding voor de lokale demo — te bouwen
+
+Lokale accounts gebruiken gehashte wachtwoorden en een HttpOnly-authcookie op dezelfde origin. De backend bepaalt Analyst/Admin. Sessieduur, SameSite en Secure worden passend bij het lokale HTTPS-/ontwikkelprofiel ingesteld. Mutaties gebruiken een antiforgerytoken in X-CSRF-TOKEN; uitsluitend een cookie of Idempotency-Key is daarvoor onvoldoende. De browser ontvangt geen herbruikbaar authgeheim in localStorage.
+
+- GET /auth/csrf: anoniem beschikbaar voor bootstrap; geeft een antiforgerytoken uit.
+- POST /auth/login: anoniem bereikbaar maar CSRF-beveiligd; valideert eigen lokale gebruikersnaam/wachtwoord met begrensde pogingen; geen hardcoded account.
+- GET /auth/me: aangemelde gebruiker/rol of 401.
+- POST /auth/logout: aangemeld en CSRF-beveiligd; beëindigt de sessie, ook voor Analyst.
+
+Na een identitywissel wordt een passend nieuw CSRF-token opgehaald. Onjuist of ontbrekend token geeft 400 met veilige foutcode. Geen willekeurige roleheader als aanmelding. Entra is uitsluitend een optioneel toekomstig migratieontwerp.
 
 ## Broncatalogus en importinvoer
 
@@ -68,7 +79,7 @@ POST /jobs en POST /jobs/{id}/retry vereisen Idempotency-Key: 1–128 zichtbare 
 
 Dezelfde actor/key en dezelfde aanvraag geven hetzelfde job-ID en 202 terug; er ontstaat geen tweede poging, ook niet bij gelijktijdige aanvragen of een inmiddels volle wachtrij. Dezelfde actor/key met andere inhoud geeft 409/IDEMPOTENCY_CONFLICT. Een andere key is een andere bedoelde aanvraag. Keys blijven aan de bewaarde jobs gekoppeld.
 
-Maximaal 10 Queued-jobs en 1 actieve import worden databasebreed afgedwongen. Een nieuwe, niet-idempotent herhaalde aanvraag bij volle queue geeft 429/QUEUE_FULL met Retry-After: 10. De uitvoeringstijd is maximaal 120 seconden, met 30 seconden per bron-HTTP-aanroep. Deze grenzen zijn startconfiguratie, geen huidige geïmplementeerde garanties.
+Maximaal 10 Queued-jobs en 1 actieve import worden databasebreed afgedwongen. Een nieuwe, niet-idempotent herhaalde aanvraag bij volle queue geeft 429/QUEUE_FULL met Retry-After: 10. De uitvoeringstijd is maximaal 120 seconden, met 30 seconden per bron-HTTP-aanroep. Queuecapaciteit en één actieve claim zijn in de repository geïmplementeerd; HTTP 429, worker-time-out en bron-HTTP-time-out volgen nog in de uitvoerings-/API-branches.
 
 ## Jobmodellen
 
@@ -107,7 +118,7 @@ Jobs, errors en audit gebruiken items/nextCursor. limit is standaard 50, maximaa
 
 GET /assets gebruikt limit standaard 100, maximaal 200, en filters operator, voltageClass, material, optioneel bbox en optioneel een Succeeded-jobId voor een historische poging. Zonder jobId worden bij het eerste verzoek de gepubliceerde snapshots van de gekozen bronprofielen vastgelegd. De server retourneert die snapshot-ID's in metadata; iedere volgende pagina blijft aan dezelfde versievector gebonden, ook als ondertussen een nieuwe import slaagt. Alle filters en de sorteersleutel zijn aan de cursor gebonden.
 
-Een cursor is opaque, beschermd tegen wijziging, maximaal 30 minuten geldig en gebonden aan de filters en snapshot(s). Gewijzigde filters, een verlopen of ongeldige cursor geven 400/INVALID_CURSOR. De bescherming gebruikt persistent geconfigureerde sleutels; sleutels komen niet in de browser. De opslagbranch moet hiervoor een provider-onafhankelijke oplossing kiezen en testen. Geen offset die tijdens publicatie van betekenis verandert.
+Een cursor is opaque, beschermd tegen wijziging, maximaal 30 minuten geldig en gebonden aan de filters en snapshot(s). Gewijzigde filters, een verlopen of ongeldige cursor geven 400/INVALID_CURSOR. De bescherming gebruikt persistent geconfigureerde sleutels; sleutels komen niet in de browser. De API-branch moet hiervoor een provider-onafhankelijke sleuteloplossing kiezen en testen. Geen offset die tijdens publicatie van betekenis verandert.
 
 GeoJSON gebruikt een standaard FeatureCollection plus metadata als toegestaan extra member; een volgende pagina wordt via een Link-header met rel=next aangeboden. Die link bevat de vereiste filters/cursor. Feature.id is de asset-GUID; properties bevatten jobId, sourceRecordId, operator, sourceDataset, mappingVersion, discipline, assetType, voltageClass, voltageKv en material. De huidige Development-mapper heeft nog een kleinere properties-set.
 

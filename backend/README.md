@@ -4,11 +4,25 @@ De backend van NetUnify verwerkt open elektriciteitskabeldata tot uniforme asset
 
 B04 is op 8 december 2026 gestart met een intern jobmodel, lokale singletonopslag, jobservice, claimen, een Liander-uitvoerder en lokale resultaatopslag via TryComplete/GetResult. De ontwikkelaar bevestigde de build en **231 geslaagde tests**. De uitvoerder is nog niet gekoppeld aan een uitvoeringslaag of worker; de Development-jobroutes maken en lezen alleen wachtende jobs. De actuele stand en het hervatpunt staan in [TODO](TODO.md) en [voortganglog](voortganglog.md).
 
-## Bouwbasis op 10 december 2026
+## Opslagbasis op 10 december 2026
 
-De assistent heeft de bestaande suite opnieuw uitgevoerd: **231 geslaagd, 0 mislukt, 0 overgeslagen**. Dit is een automatische baseline, geen herhaalde live broncontrole. De volledige backend én frontend worden nu binnen dezelfde afrondingsopdracht gebouwd. De huidige applicatie is daarbij nog de lokale B04-tussenstand; de doelarchitectuur is nog niet geïmplementeerd.
+De assistent heeft de opslagbasis gebouwd en gecontroleerd: **305 geslaagd, 0 mislukt, 1 overgeslagen**. Dit bevat de oorspronkelijke 231 tests en 74 nieuwe geslaagde controles. Eén optionele live SQL Server-providercontracttest is niet uitgevoerd zonder aparte server. Er zijn geen live bronaanroepen herhaald.
 
-De bouwafspraken staan in [architectuur](docs/architectuur.md), [API-contract](../docs/api-contract.md), [afrondingsplan](../docs/afrondingsplan.md), [frontendopzet](../frontend/README.md) en [Azure-deployment](../docs/azure-deployment.md). Azure-account/eligibility, echte rollen en docent-review zijn nog niet bevestigd. De volgende implementatiebranch is features/b04-opslag. Alle hieronder beschreven huidige routes en hun beperkingen blijven voor deze ontwerpbranch ongewijzigd.
+De volledige backend en frontend worden afgebouwd voor een **lokale demo met SQLite en lokale gebruikersrollen**. Azure is alleen een [optioneel migratieplan](../docs/azure-deployment.md); een abonnement is niet vereist. De duurzame repository is geregistreerd, maar de bestaande HTTP-proefroutes gebruiken nog geheugenopslag. De volgende branch is features/b04-uitvoering.
+
+Zie [B04-opslag](docs/b04-opslag.md) voor schema, claims, transacties, limieten en testbewijs; [architectuur](docs/architectuur.md), [API-contract](../docs/api-contract.md) en [afrondingsplan](../docs/afrondingsplan.md) beschrijven het vervolg.
+
+## Databasebeheer
+
+Voer vanuit de reporoot uit:
+
+~~~powershell
+dotnet tool restore
+dotnet run --project backend/NetUnify.Api/NetUnify.Api.csproj --launch-profile http -- --storage-action=migrate
+dotnet run --project backend/NetUnify.Api/NetUnify.Api.csproj --launch-profile http -- --storage-action=check
+~~~
+
+Deze acties stoppen zonder HTTP-server. Development gebruikt standaard data/netunify.db, buiten Git. Gewone startup migreert niet automatisch. Buiten Development moet Storage:Provider=Sqlite met een expliciete Storage:ConnectionString worden ingesteld voor de lokale demo; de latere opleverhandleiding levert het definitieve startprofiel. SQL Server blijft optioneel.
 
 ## Lokaal starten en testen
 
@@ -47,7 +61,7 @@ B04 biedt daarnaast twee routes voor het lokale jobmodel en de singletonopslag:
 
 Beide routes staan uitsluitend binnen Development. De ontwikkelaar bevestigde op 8 december 2026 een geslaagde build en handmatig 201 met Location, terugvinden van dezelfde queued-job met de juiste brongegevens, UTC-aanmaaktijd en null voor starttijd, eindtijd en RetryOf. Een onbekend nul-GUID gaf 404. Automatische HTTP-integratietests zijn voor deze proef niet toegevoegd.
 
-Deze proef bewaart jobs alleen in het geheugen van één draaiend API-proces. Er wordt geen bronquery of verwerking gestart; de job blijft Queued. GET `/api/v1/jobs` blijft het afzonderlijke fictieve overzicht. Workers, begrensde uitvoering, duurzame opslag en claims, herstel, export en audit volgen later. Zie [TODO](TODO.md) en [voortganglog](voortganglog.md) voor de afzonderlijke B04-model- en servicestappen.
+Deze proef bewaart jobs alleen in het geheugen van één draaiend API-proces. Er wordt geen bronquery of verwerking gestart; de job blijft Queued. GET `/api/v1/jobs` blijft het afzonderlijke fictieve overzicht. De duurzame repository bestaat inmiddels afzonderlijk; koppeling aan deze HTTP-keten, worker, uitvoering, herstel, export en audit volgen later. Zie [TODO](TODO.md) en [voortganglog](voortganglog.md) voor de afzonderlijke B04-model- en servicestappen.
 
 ## GeoJSON controleren
 
@@ -76,7 +90,7 @@ De ontwikkelaar bevestigde voor alle drie de bronnen HTTP 200 en GeoJSON-uitvoer
 
 Intern: RD New (`EPSG:28992`), NetTopologySuite 2.6.0 en MultiLineString. Voor GeoJSON maakt ProjNET 2.1.0 een afzonderlijke geometriekopie met SRID 4326, lengtegraad vóór breedtegraad. De zevenparameterbenadering is geen volledige RDNAPTRANS. Eén NSGI-referentiepunt is gecontroleerd binnen een voorlopige tolerantie van 0.00001 graad per as; nauwkeurigheid over het hele gebied is niet aangetoond.
 
-B04 omvat verdere jobuitvoering, retry, export en audit. Database, paginering, publieke assets-API, rollen, pipeline, frontendkoppeling en volledige D03-review blijven open. Azure App Service en Azure SQL zijn voorstellen. De Stedin-bestandshash geeft herleidbaarheid binnen een exacte bestandsversie, geen duurzame gepubliceerde dataset.
+B04 omvat verdere jobuitvoering, retry, export en audit. Databaseopslag is gebouwd; workerintegratie, paginering, publieke assets-API, rollen, pipeline, frontendkoppeling en volledige D03-review blijven open. Azure App Service en Azure SQL zijn alleen optionele migratievoorstellen. De Stedin-bestandshash geeft herleidbaarheid binnen een exacte bestandsversie, geen duurzame gepubliceerde dataset.
 
 ## Documentatie
 

@@ -3,14 +3,14 @@
 De frontend valt sinds 10 december 2026 onder dezelfde afrondingsopdracht als de backend. Alleen gebouwd en gecontroleerd gedrag wordt afgevinkt.
 
 - [ ] F01. Maak React/TypeScript/Vite-basis met navigatie, responsive layout, herbruikbare API-client en zichtbare casusgrens. Bouw en typecheck moeten slagen.
-- [ ] F02. Voeg Entra-aanmelden, sessiestatus en rolafhankelijke acties toe. Controleer uitloggen, ontbrekende rechten en verlopen sessie; serverautorisatie blijft leidend.
+- [ ] F02. Voeg lokaal aanmelden met authcookie, CSRF, sessiestatus en rolafhankelijke acties toe. Controleer uitloggen, ontbrekende rechten en verlopen sessie; serverautorisatie blijft leidend.
 - [ ] F03. Bouw gepagineerde jobs en jobdetail met echte gegevens, progress, tijden, tellingen en audit. Test lege lijst, voorlopige tellingen, bronfouten en paginering.
 - [ ] F04. Bouw starten, annuleren en retry met serverregels, bevestigde bronselectie en idempotencykeys. Controleer 401/403/409/429 en dubbel klikken.
 - [ ] F05. Bouw ArcGIS-kaart met drie bronlagen, GeoJSON, filters, bronmetadata en popups. Controleer nul features, meerdere gebieden, ontbrekende achtergrond en alle pagina's binnen de gestelde grens.
 - [ ] F06. Toon kwaliteitsmaten, materiaal-/spanningsmix en gebiedsgebonden dichtheid. Controleer null, noemer nul, niet-gemeten waarden en verschillende selecties.
 - [ ] F07. Bouw GeoJSON-/CSV-export, downloadfouten en geblokkeerde acties voor onbruikbare resultaten.
 - [ ] F08. Controleer integratie met echte backend, toegankelijkheid, kleine schermen, loading/error/empty states en browserflows.
-- [ ] F09. Controleer productiebuild, same-origin hosting, aanmelding en demonstratie in Azure.
+- [ ] F09. Controleer releasebuild, same-origin hosting en lokale demonstratie met eigen demoaccounts. Azure is uitsluitend een optioneel plan.
 
 ## Branchverdeling
 
@@ -20,8 +20,8 @@ De frontend valt sinds 10 december 2026 onder dezelfde afrondingsopdracht als de
 | features/frontend-jobs | F03 en F04 |
 | features/frontend-kaart-inzichten | F05 en F06 |
 | features/frontend-export | F07 en visuele afwerking |
-| features/i01-beveiliging | F02, daadwerkelijke Entra-koppeling |
+| features/i01-beveiliging | F02, lokale accounts, cookies, CSRF en rollen |
 | features/b01-integratie | F08 |
-| features/i02-azure-cicd / features/i03-documentatie / features/i04-demo | F09 en opleverbewijs |
+| features/i02-ci-demo / features/i03-documentatie / features/i04-demo | F09 en opleverbewijs |
 
 De technische bouwbasis staat in [README](README.md). De volledige volgorde staat in het [afrondingsplan](../docs/afrondingsplan.md). Er is nog geen frontendcode, browsercontrole of productie-aanmelding uitgevoerd.
