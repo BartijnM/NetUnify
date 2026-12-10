@@ -12,7 +12,9 @@ De assistent heeft op 10 december 2026 de volledige suite uitgevoerd: **419 gesl
 
 De doel-API is beschermd: Analyst/Admin lezen, Admin muteren, met CSRF op mutaties. **Lokale aanmelding wordt pas in I01 gebouwd.** Tot die tijd geeft de gewone app zonder geldige sessie 401; de integratietests gebruiken een uitsluitend in de testhost geregistreerde identiteit. De Development-jobproef blijft lokaal beschikbaar. Health en CSRF-bootstrap zijn anoniem bereikbaar.
 
-Het opleverdoel blijft een lokale demo met backend én frontend. Een optioneel Azure-plan volstaat. B05-inzichten, frontend, lokale accounts, integratie, CI en docent-review volgen nog.
+B05 voegt GET /api/v1/assets (versievast gepagineerde GeoJSON met bbox-/bron-/spannings-/materiaalfilters) en GET /api/v1/insights (importkwaliteit, selectiemix en gebiedsgebonden dichtheid) toe. Na B05 voerde de assistent de volledige suite uit: **458 geslaagd, 0 mislukt, 1 overgeslagen**, met tijdelijke databases en fixtures; zie [B05](backend/docs/b05-inzichten.md).
+
+Het opleverdoel blijft een lokale demo met backend én frontend. Een optioneel Azure-plan volstaat. Frontend, lokale accounts, integratie, CI en docent-review volgen nog.
 
 ## Wegwijzer
 
@@ -29,6 +31,7 @@ Het opleverdoel blijft een lokale demo met backend én frontend. Een optioneel A
 | [B04-opslag](backend/docs/b04-opslag.md) | Gebouwde databasebasis, beheercommando’s en testbewijs |
 | [B04-uitvoering](backend/docs/b04-uitvoering.md) | Worker, bronuitvoerders, herstel en lokale jobproef |
 | [B04-API](backend/docs/b04-api-export-audit.md) | Echte jobs, toegang, cursors, exports en audit |
+| [B05-inzichten](backend/docs/b05-inzichten.md) | Assets-API, versievaste paginering, bbox, kwaliteit, mix en dichtheid |
 | [Datasheet](backend/docs/datasheet.md) | Bronfeiten, mappings en open bronvragen |
 | [Frontend](frontend/README.md) | Gekozen frontendopzet en schermen |
 | [Frontend-TODO](frontend/TODO.md) | Frontendtaken en controles |

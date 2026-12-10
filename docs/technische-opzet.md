@@ -28,14 +28,14 @@ Dezelfde applicatie serveert de gebouwde frontend en de API. Een SPA-fallback ma
 | Onderdeel | Aanwezig | Nog te bouwen |
 | --- | --- | --- |
 | Bronnen | Connectors, annuleerbare processors, RD-mapping, WGS84-GeoJSON, drie uitvoerders en publieke catalogus | Echte Stedin-bestanden lokaal plaatsen en demo controleren |
-| Opslag | EF Core, SQLite-migraties, duurzame jobs, claims, idempotentie, snapshots, quarantaine, audit en publicatie; worker gekoppeld | Assets-/inzichtenroutes en leesfilters |
+| Opslag | EF Core, SQLite-migraties, duurzame jobs, claims, idempotentie, snapshots, quarantaine, audit en publicatie; worker gekoppeld | — |
 | Jobs | Worker, drie bronuitvoerders, time-outs, heartbeat, herstel en echte HTTP-flows | Frontendkoppeling |
-| HTTP | Echte jobs-/bronnen-API, cancel/retry, errors/audit, exports, health en acht Development-routes | Assets-/inzichten-API |
+| HTTP | Echte jobs-/bronnen-API, cancel/retry, errors/audit, exports, assets/inzichten met versievaste paginering, health en acht Development-routes | Frontendkoppeling |
 | Frontend | Bouwontwerp | Applicatie, kaart, schermen, aanmelden en integratie |
 | Beveiliging | Cookie-scheme, serverpolicies en CSRF voor de jobs-API | Lokale accounts, wachtwoordhashing en login/logout |
 | Azure | Optioneel plan en voorbereide SQL Server-provider | Geen cloudimplementatie vereist voor lokale oplevering |
 
-De assistent heeft na de API-implementatie **419 geslaagde tests, 0 mislukt en 1 overgeslagen** uitgevoerd. De optionele live SQL Server-test is niet uitgevoerd; beide migratiemodellen en het SQL-script zijn wel offline gecontroleerd. De eerdere 231 tests vormen de historische baseline.
+De assistent heeft na B05 **458 geslaagde tests, 0 mislukt en 1 overgeslagen** uitgevoerd (na de jobs-API waren dat er 419). De optionele live SQL Server-test is niet uitgevoerd; beide migratiemodellen en het SQL-script zijn wel offline gecontroleerd. De eerdere 231 tests vormen de historische baseline.
 
 ## Verantwoordelijkheden
 

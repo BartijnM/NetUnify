@@ -4,9 +4,9 @@
 
 Dit document legt het **te implementeren** contract vast voor backend en frontend in dezelfde afrondingsopdracht. Het is geen OpenAPI-uitvoer van de huidige applicatie. De technische keuzes vervangen de open voorstellen uit de eerdere conceptversie; een externe docent-review is hiermee niet automatisch afgerond.
 
-**Gebouwd:** duurzame jobs-/bronnencatalogus-API, detail, cancel/retry, errors/audit, GeoJSON-/CSV-exports, health en CSRF-bootstrap. GET /api/v1/jobs geeft echte gegevens. De acht Development-proefroutes blijven afzonderlijk lokaal beschikbaar. De assistent controleerde 419 geslaagde tests, 0 mislukt en 1 optionele live SQL Server-test overgeslagen.
+**Gebouwd:** duurzame jobs-/bronnencatalogus-API, detail, cancel/retry, errors/audit, GeoJSON-/CSV-exports, health, CSRF-bootstrap en (B05) GET /assets en GET /insights. GET /api/v1/jobs geeft echte gegevens. De acht Development-proefroutes blijven afzonderlijk lokaal beschikbaar. Na B05 voerde de assistent de volledige suite uit: 458 geslaagd, 0 mislukt en 1 optionele live SQL Server-test overgeslagen. Zie [B05](../backend/docs/b05-inzichten.md).
 
-Cookie-authenticatie, Analyst/Admin-policies en CSRF zijn aangesloten. **Lokale accounts, login/me/logout volgen nog in I01**; zonder geldige sessie geeft de gewone app nu 401. Tests registreren uitsluitend binnen de testhost een identiteit. GET /assets en GET /insights blijven B05-doelroutes.
+Cookie-authenticatie, Analyst/Admin-policies en CSRF zijn aangesloten. **Lokale accounts, login/me/logout volgen nog in I01**; zonder geldige sessie geeft de gewone app nu 401. Tests registreren uitsluitend binnen de testhost een identiteit.
 
 ## Algemene regels
 
@@ -120,9 +120,11 @@ Jobs, errors en audit gebruiken items/nextCursor. limit is standaard 50, maximaa
 
 GET /assets gebruikt limit standaard 100, maximaal 200, en filters operator, voltageClass, material, optioneel bbox en optioneel een Succeeded-jobId voor een historische poging. Zonder jobId worden bij het eerste verzoek de gepubliceerde snapshots van de gekozen bronprofielen vastgelegd. De server retourneert die snapshot-ID's in metadata; iedere volgende pagina blijft aan dezelfde versievector gebonden, ook als ondertussen een nieuwe import slaagt. Alle filters en de sorteersleutel zijn aan de cursor gebonden.
 
-Een cursor is opaque, beschermd tegen wijziging, maximaal 30 minuten geldig en gebonden aan de filters en snapshot(s). Gewijzigde filters, een verlopen of ongeldige cursor geven 400/INVALID_CURSOR. De bescherming gebruikt persistent geconfigureerde sleutels; sleutels komen niet in de browser. Voor jobs/errors/audit gebruikt de API nu ASP.NET Core Data Protection met een persistente keyring onder data/keys, of expliciet Api:KeyRingPath. Cursors zijn ook aan actor, route/job, limiet en filters gebonden; vervolgpagina’s verlengen de oorspronkelijke vervaltijd niet. Deze oplossing is op SQLite en na een nieuwe appinstantie gecontroleerd. De assets-cursor met versievector volgt in B05. Geen offset die tijdens publicatie van betekenis verandert.
+Gebouwde invulling (B05): operator en voltageClass zijn profielkenmerken en beperken de snapshotkeuze; material is een exacte, hoofdlettergevoelige waarde. Een onbekende jobId geeft 404/JOB_NOT_FOUND, een niet-geslaagde 409/RESULT_NOT_AVAILABLE. Sortering op lowercase asset-GUID met binaire collation. metadata bevat crs, geometry=full, bboxMode, limit, returned, nextCursor, filters en snapshots (met current-vlag).
 
-GeoJSON gebruikt een standaard FeatureCollection plus metadata als toegestaan extra member; een volgende pagina wordt via een Link-header met rel=next aangeboden. Die link bevat de vereiste filters/cursor. Feature.id is de asset-GUID; properties bevatten jobId, sourceRecordId, operator, sourceDataset, mappingVersion, discipline, assetType, voltageClass, voltageKv en material. De huidige Development-mapper heeft nog een kleinere properties-set.
+Een cursor is opaque, beschermd tegen wijziging, maximaal 30 minuten geldig en gebonden aan de filters en snapshot(s). Gewijzigde filters, een verlopen of ongeldige cursor geven 400/INVALID_CURSOR. De bescherming gebruikt persistent geconfigureerde sleutels; sleutels komen niet in de browser. Voor jobs/errors/audit gebruikt de API nu ASP.NET Core Data Protection met een persistente keyring onder data/keys, of expliciet Api:KeyRingPath. Cursors zijn ook aan actor, route/job, limiet en filters gebonden; vervolgpagina’s verlengen de oorspronkelijke vervaltijd niet. Deze oplossing is op SQLite en na een nieuwe appinstantie gecontroleerd. De assets-cursor bevat daarnaast de beschermde snapshotvector en is gebonden aan actor, limiet, alle genormaliseerde filters en die vector (B05, gecontroleerd met een publicatiewissel tussen pagina's). Geen offset die tijdens publicatie van betekenis verandert.
+
+GeoJSON gebruikt een standaard FeatureCollection plus metadata als toegestaan extra member; een volgende pagina wordt via een Link-header met rel=next aangeboden. Die link bevat de vereiste filters/cursor. Feature.id is de asset-GUID; properties bevatten jobId, sourceRecordId, operator, sourceDataset, mappingVersion, discipline, assetType, voltageClass, voltageKv en material. Assets-API en jobexport delen deze opbouw; alleen de Development-proefmapper heeft nog een kleinere properties-set.
 
 ## Bbox en inzichten
 
@@ -138,11 +140,13 @@ GET /insights gebruikt dezelfde gepubliceerde snapshotkeuze en leesfilters. Het 
 
 Een kaartbbox mag niet worden gebruikt om de volledige importkwaliteit als gebiedsgebonden kwaliteit voor te stellen. Percentages met noemer nul en niet gemeten waarden zijn null met een verklaring. Zonder bbox kan een afzonderlijk Liander-/Enexis-profiel zijn vaste RD-selectie gebruiken; Stedin heeft standaard geen analysegebied. Bij meerdere verschillende gebieden zonder expliciete bbox is gezamenlijke dichtheid null.
 
+Gebouwde invulling (B05), bewust strenger: met bbox is het analysegebied per bron de doorsnede van bbox en vaste RD-bronselectie, zodat gebied buiten de import de dichtheid niet verdunt. density.bySource geeft per snapshot de uitkomst; density.combined is alleen gevuld bij precies één gekozen snapshot, anders null/MULTIPLE_SOURCE_AREAS. Verklaringen staan als codes in notes en nullReason: NOT_MEASURED, ZERO_DENOMINATOR, NO_SNAPSHOT, NO_ANALYSIS_AREA, AREA_OUTSIDE_SOURCE_SELECTION, MULTIPLE_SOURCE_AREAS, SELECTIONS_NOT_COMPARABLE, IMPORT_QUALITY_COVERS_FULL_IMPORT en MATERIAL_FILTER_EXCLUDES_UNKNOWN. GET /insights kiest per verzoek opnieuw de publicatie (of jobId) en geeft de gekozen snapshots terug. Zie [B05](../backend/docs/b05-inzichten.md) voor velden en grenzen.
+
 ## Belangrijke foutcodes
 
 INVALID_REQUEST, INVALID_BBOX, INVALID_CURSOR, SOURCE_UNAVAILABLE, SOURCE_FILES_MISSING, MAPPING_VERSION_UNSUPPORTED, QUEUE_FULL, IDEMPOTENCY_CONFLICT, INVALID_JOB_STATE, CANCEL_TOO_LATE, RESULT_NOT_AVAILABLE, SOURCE_HTTP_ERROR, SOURCE_INVALID_RESPONSE, JOB_TIMEOUT en WORKER_INTERRUPTED.
 
-De UI toont veilige uitleg en traceId; geen ongefilterde exceptiontekst. De jobs-/bronnen-/export-/auditroutes zijn gebouwd en met HTTP-integratietests gecontroleerd. OpenAPI wordt in Development gegenereerd. Assets-/inzichtenroutes en lokale login zijn nog doelonderdelen.
+De UI toont veilige uitleg en traceId; geen ongefilterde exceptiontekst. De jobs-/bronnen-/export-/audit- en assets-/inzichtenroutes zijn gebouwd en met HTTP-integratietests gecontroleerd. OpenAPI wordt in Development gegenereerd. Lokale login is nog een doelonderdeel.
 
 
 ## Praktische status van beschikbaarheid en exports
