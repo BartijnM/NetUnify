@@ -27,15 +27,15 @@ Dezelfde applicatie serveert de gebouwde frontend en de API. Een SPA-fallback ma
 
 | Onderdeel | Aanwezig | Nog te bouwen |
 | --- | --- | --- |
-| Bronnen | Connectors, annuleerbare processors, RD-mapping, WGS84-GeoJSON en uitvoerders voor drie profielen | Broncatalogus via publieke API |
-| Opslag | EF Core, SQLite-migraties, duurzame jobs, claims, idempotentie, snapshots, quarantaine, audit en publicatie; worker gekoppeld | Publieke doelroutes, exports en leesfilters |
-| Jobs | Worker, drie bronuitvoerders, time-outs, heartbeat, cancel/retry-service en herstel | Publieke HTTP-flows |
-| HTTP | Fictief GET /api/v1/jobs en acht Development-routes | Publieke doelroutes en beveiliging |
+| Bronnen | Connectors, annuleerbare processors, RD-mapping, WGS84-GeoJSON, drie uitvoerders en publieke catalogus | Echte Stedin-bestanden lokaal plaatsen en demo controleren |
+| Opslag | EF Core, SQLite-migraties, duurzame jobs, claims, idempotentie, snapshots, quarantaine, audit en publicatie; worker gekoppeld | Assets-/inzichtenroutes en leesfilters |
+| Jobs | Worker, drie bronuitvoerders, time-outs, heartbeat, herstel en echte HTTP-flows | Frontendkoppeling |
+| HTTP | Echte jobs-/bronnen-API, cancel/retry, errors/audit, exports, health en acht Development-routes | Assets-/inzichten-API |
 | Frontend | Bouwontwerp | Applicatie, kaart, schermen, aanmelden en integratie |
-| Beveiliging | Rolontwerp | Lokale accounts, wachtwoordhashing, cookies, CSRF en serverpolicies |
+| Beveiliging | Cookie-scheme, serverpolicies en CSRF voor de jobs-API | Lokale accounts, wachtwoordhashing en login/logout |
 | Azure | Optioneel plan en voorbereide SQL Server-provider | Geen cloudimplementatie vereist voor lokale oplevering |
 
-De assistent heeft na de uitvoeringsimplementatie **367 geslaagde tests, 0 mislukt en 1 overgeslagen** uitgevoerd. De optionele live SQL Server-test is niet uitgevoerd; beide migratiemodellen en het SQL-script zijn wel offline gecontroleerd. De eerdere 231 tests vormen de historische baseline.
+De assistent heeft na de API-implementatie **419 geslaagde tests, 0 mislukt en 1 overgeslagen** uitgevoerd. De optionele live SQL Server-test is niet uitgevoerd; beide migratiemodellen en het SQL-script zijn wel offline gecontroleerd. De eerdere 231 tests vormen de historische baseline.
 
 ## Verantwoordelijkheden
 

@@ -275,3 +275,18 @@ Aanvullend bewijs in de suite: twee hosts op dezelfde SQLite-database, annulerin
 De vijf echte Stedin-componenten zijn nog niet in data/stedin geplaatst. Fixtures bewijzen de uitvoeringsketen, geen opnieuw bevestigde echte 3-recordselectie. De bronnen blijven begrensd en uitsluitend voor analyse/demo; geen KLIC of graafveiligheid.
 
 [B04-uitvoering](docs/b04-uitvoering.md) beschrijft startcommando's, configuratie, garanties en beperkingen. B04 blijft open tot publieke API, exports en auditweergave zijn aangesloten. Volgende branch: features/b04-api-export-audit. De assistent heeft geen Git-commando's, commits, pushes of merges uitgevoerd.
+
+
+## 10 december 2026 — B04 jobs-API, exports en audit
+
+De assistent heeft op features/b04-api-export-audit de fictieve publieke jobs vervangen door echte opgeslagen jobs. Toegevoegd/gekoppeld: broncatalogus, jobdetail, create 202, cancel/retry, errors/audit, GeoJSON-/CSV-exports, veilige Problem Details en health. De vaste bronprofielen en de eerdere duurzame worker blijven leidend.
+
+Cookie-scheme, Analyst/Admin-policies en CSRF zijn aangesloten. Lokale accounts/login volgen nog in I01: de gewone API geeft zonder sessie nu 401. De uitsluitend in de testhost geregistreerde identiteit wordt niet als gerealiseerde login voorgesteld. De Production-controle zonder testregistratie weigert roleheaders.
+
+Keysetpagina's zijn begrensd en cursors met Data Protection beschermd, maximaal 30 minuten geldig en gebonden aan actor/context/limiet. Persistente sleutels onder data/keys ondersteunen een nieuwe appinstantie. Exports bewaren volledige RD-opslag en gebruiken een WGS84-kopie; CSV is gequote en formuleveilig. Een foutpoging zonder definitieve quarantaine geeft alleen een CSV-header, met de foutcode apart in jobdetail.
+
+De assistent voerde de volledige suite uit: **419 geslaagd, 0 mislukt, 1 overgeslagen (420 totaal)**. 52 nieuwe API-/cursor-/exportcontroles slagen naast de oorspronkelijke 367. De optionele live SQL Server-test blijft zonder testserver overgeslagen. Geen live bronaanroepen of cloudacties. Build/test zonder compiler-/analyzerwaarschuwingen; NuGet-audit meldt geen bekende kwetsbare afhankelijkheden na toevoeging van Microsoft.AspNetCore.Mvc.Testing 10.0.11. NetUnify.sln is toegevoegd voor solution-/entrypointtests.
+
+B04 is afgevinkt voor de beperkte lokale profielen met SQLite. B05-inzichten, frontend en lokale login blijven open. De echte Stedin-bestanden ontbreken nog in data/stedin; fixtures zijn geen opnieuw bevestigde echte selectie. De volgende branch is features/b05-inzichten. De assistent heeft geen Git-commando's, commits, pushes of merges uitgevoerd.
+
+Zie [B04-API](docs/b04-api-export-audit.md), het actuele [API-contract](../docs/api-contract.md) en [afrondingsplan](../docs/afrondingsplan.md).

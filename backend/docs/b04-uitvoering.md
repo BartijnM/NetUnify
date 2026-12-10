@@ -2,6 +2,8 @@
 
 ## Status — 10 december 2026
 
+Dit document bewaart het meetmoment van de uitvoeringsbranch (367 geslaagde tests). De latere [API-branch](b04-api-export-audit.md) heeft inmiddels de fictieve publieke jobs vervangen en cancel/retry, exports en auditweergave aangesloten. Vermeldingen van nog te bouwen API-routes hieronder zijn historisch.
+
 Deze branch sluit de [opslagbasis](b04-opslag.md) aan op een BackgroundService, drie bronuitvoerders en DurableJobService. De assistent heeft de volledige suite uitgevoerd: **367 geslaagd, 0 mislukt, 1 overgeslagen (368 totaal)**. De 305 bestaande geslaagde tests blijven slagen; 62 nieuwe uitvoeringsgevallen slagen. De optionele live SQL Server-providercontracttest blijft overgeslagen zonder aparte server.
 
 De controles gebruiken echte tijdelijke SQLite-databases, vaste HTTP-antwoorden en tijdelijke shapefiles. Er zijn **geen live bronaanroepen** gedaan en geen cloudvoorzieningen aangemaakt. Historische live aantallen 23/18/3 zijn niet opnieuw bevestigd.

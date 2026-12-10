@@ -437,7 +437,7 @@ public sealed class ImportWorkerTests
             _process = Process.Start(info)!;
             _output = _process.StandardOutput.ReadToEndAsync();
             _errors = _process.StandardError.ReadToEndAsync();
-            Client = new HttpClient { BaseAddress = new Uri(url), Timeout = TimeSpan.FromSeconds(2) };
+            Client = new HttpClient { BaseAddress = new Uri(url), Timeout = TimeSpan.FromSeconds(10) };
         }
 
         public static async Task<ApiProcess> StartAsync(PersistenceFixture fixture, string environment, bool worker)
@@ -470,7 +470,7 @@ public sealed class ImportWorkerTests
                         throw new InvalidOperationException(await api._output + await api._errors);
                     try
                     {
-                        using var response = await api.Client.GetAsync("/api/v1/jobs");
+                        using var response = await api.Client.GetAsync("/health/live");
                         if (response.IsSuccessStatusCode) return api;
                     }
                     catch (HttpRequestException) { }
