@@ -153,6 +153,8 @@ Controles door de assistent (10 december 2026):
 - Daarbij gevonden en opgelost in de app: (1) de CSP blokkeerde WebAssembly, waardoor de ArcGIS-kaart buiten Development grijs bleef: script-src staat nu 'wasm-unsafe-eval' toe (alleen WebAssembly, geen JavaScript-eval); (2) een kaart die niet kan starten bleef stil grijs en toont nu de melding dat tabel en inzichten beschikbaar blijven; (3) de knoppen "Toon op kaart" hadden een toegankelijke naam zonder de zichtbare tekst (WCAG 2.5.3), nu "Toon op kaart: Liander 91001"; (4) de popup na "Toon op kaart" kan door een filterwissel worden afgebroken en wordt nu afgevangen (preventief; de waargenomen AbortError bleek uit een ArcGIS-worker te komen).
 - Niet uitgevoerd: live bronaanroepen, een echte telefoon (headless Edge op 390 px) en een schermlezer. axe vindt niet alle toegankelijkheidsproblemen.
 
+**CI en release (features/i02-ci-demo).** De CI-workflow (.github/workflows/ci.yml) voert npm ci --ignore-scripts, typecheck, Vitest, build en npm audit uit, en npm run e2e op een eigen Windows-runner met de daar geïnstalleerde Edge. scripts/release.ps1 bouwt de frontend en neemt dist op in het releaseartifact; de API serveert die map daar via Frontend:DistPath. Zie [backend/README](../backend/README.md#releaseartifact-en-startprofiel). Op 10 december 2026 voerde de assistent op een andere pc dan eerder opnieuw uit: 71 Vitest-tests, typecheck, build, npm audit (0) en npm run e2e (13 van 13 geslaagd). De eerste run op GitHub is nog niet bevestigd.
+
 ## Schermen
 
 | Scherm | Gedrag |

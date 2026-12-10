@@ -30,7 +30,7 @@ dotnet run --project backend/NetUnify.Api/NetUnify.Api.csproj --launch-profile h
 dotnet run --project backend/NetUnify.Api/NetUnify.Api.csproj --launch-profile http -- --storage-action=check
 ~~~
 
-Deze acties stoppen zonder HTTP-server. Na het binnenhalen van een nieuwe migratie (zoals AddLocalUsers in I01) moet migrate opnieuw. Development gebruikt standaard data/netunify.db, buiten Git. Gewone startup migreert niet automatisch; de worker weigert te starten met openstaande migraties. Voer migrate dus vóór de eerste gewone start uit. Buiten Development moet Storage:Provider=Sqlite met een expliciete Storage:ConnectionString worden ingesteld voor de lokale demo; de latere opleverhandleiding levert het definitieve startprofiel. SQL Server blijft optioneel.
+Deze acties stoppen zonder HTTP-server. Na het binnenhalen van een nieuwe migratie (zoals AddLocalUsers in I01) moet migrate opnieuw. Development gebruikt standaard data/netunify.db, buiten Git. Gewone startup migreert niet automatisch; de worker weigert te starten met openstaande migraties. Voer migrate dus vóór de eerste gewone start uit. Buiten Development moet Storage:Provider=Sqlite met een expliciete Storage:ConnectionString worden ingesteld voor de lokale demo; het startprofiel van het releaseartifact doet dat (zie [Releaseartifact en startprofiel](#releaseartifact-en-startprofiel)). SQL Server blijft optioneel.
 
 ## Lokale accounts
 
@@ -85,6 +85,41 @@ De API serveert de gebouwde frontend zelf (Http/FrontendHosting.cs), zodat cooki
 Lokaal: npm run build in frontend/ en daarna de API met het http-profiel; de app staat dan op http://localhost:5216.
 
 **Browsertesthost (backend/NetUnify.E2EHost).** Alleen voor npm run e2e (zie [frontend/README](../frontend/README.md#integratie-en-browsertests-featuresb01-integratie-f08)). Start de echte API in **Production** via WebApplicationFactory op https://localhost:5288 met een eigen tijdelijk certificaat, een tijdelijke SQLite-database en sleutelmap onder %TEMP%\NetUnify.E2E (na afloop verwijderd, oude runs na twee uur opgeruimd), en twee accounts met wachtwoorden uit de omgeving (NETUNIFY_E2E_ADMIN_PASSWORD, NETUNIFY_E2E_ANALYST_PASSWORD; Playwright maakt ze per run willekeurig). De Liander- en Enexis-HTTP-clients krijgen vaste antwoorden (FixtureSources.cs; Liander slaagt en blijft bij de tweede aanroep hangen voor de annuleertest, Enexis faalt eerst met 503 voor de retrytest) en Stedin leest een tijdelijk gegenereerde shapefile. Dit is **geen live broncontrole**. De host raakt data/ en de demodatabase niet aan en is geen onderdeel van de app.
+
+## Releaseartifact en startprofiel
+
+Sinds features/i02-ci-demo bouwt één script een lokaal releaseartifact. Vanuit de reporoot, met de SDK uit global.json (10.0.400) en Node 24:
+
+~~~powershell
+powershell -ExecutionPolicy Bypass -File scripts\release.ps1
+~~~
+
+Het script voert npm ci (zonder installatiescripts) en npm run build uit, publiceert backend/NetUnify.Api in Release (framework-dependent, zonder apphost, waarschuwingen als fout) en stelt artifacts\netunify-&lt;versie&gt;\ samen. artifacts/ staat in .gitignore. Het roept geen Git en geen bronnen aan en draait geen tests (dat doet CI).
+
+| Onderdeel | Inhoud |
+| --- | --- |
+| app\ | Gepubliceerde API met appsettings.json; appsettings.Development.json wordt bewust niet gepubliceerd |
+| frontend\ | Gebouwde frontend (dist), inclusief zelf gehoste ArcGIS-assets |
+| netunify.ps1 | Startprofiel en beheer: migrate, check, account, start |
+| LEESMIJ.md | Korte gebruiksaanwijzing voor wie alleen het artifact heeft |
+| release-manifest.json | Versie, bronrevisie (via SourceLink uit de checkout), SDK-, Node- en npm-versie en SHA-256 per bestand |
+
+Naast de map staan netunify-&lt;versie&gt;.zip en een .sha256-bestand. Het script weigert te publiceren als er een database, sleutel (key-*.xml), bronbestand (.shp/.shx/.dbf/.prj/.cpg), certificaat, .env, Development-/Local-instellingen, node_modules of een test-/E2E-assembly in het artifact staat.
+
+**Startprofiel.** netunify.ps1 zet alleen voor het eigen proces: ASPNETCORE_ENVIRONMENT=Production, Storage:Provider=Sqlite, Storage:ConnectionString naar &lt;DataDir&gt;\netunify.db, Api:KeyRingPath naar &lt;DataDir&gt;\keys, Frontend:DistPath naar frontend\ en Worker:StedinShapefilePath naar &lt;DataDir&gt;\stedin\Middenspanningsverbindingen.shp (of -StedinShapefile). Daarna worden de oude waarden teruggezet. -DataDir is verplicht en moet buiten de releasemap liggen. De app luistert op https://localhost:7443 (-Port); zonder eigen certificaat gebruikt Kestrel het ASP.NET Core-ontwikkelcertificaat (dotnet dev-certs https --trust). HTTPS is nodig: buiten Development zijn sessie- en CSRF-cookie altijd Secure.
+
+~~~powershell
+cd artifacts\netunify-0.1.0
+.\netunify.ps1 migrate -DataDir D:\NetUnifyData
+.\netunify.ps1 account -DataDir D:\NetUnifyData -AccountAction create -User beheerder -Role Admin
+.\netunify.ps1 start -DataDir D:\NetUnifyData
+~~~
+
+Het wachtwoord wordt verborgen gevraagd of komt via een pipe in dezelfde PowerShell-sessie; als argument weigert het script het. Start vóór migrate weigert (de worker controleert openstaande migraties). Een herstart met dezelfde -DataDir behoudt jobs, publicaties, accounts en sleutelring, dus ook lopende sessies.
+
+**Rooktest van het artifact.** scripts\smoke-release.ps1 -ReleaseDir artifacts\netunify-0.1.0 doorloopt met een tijdelijke datamap onder %TEMP%: check en start vóór migrate falen, migrate (twee keer), accounts met willekeurige wachtwoorden via de beheeropdracht, start in Production over HTTPS, frontend met CSP, SPA-route, /dev en /openapi 404, 401 zonder sessie en met roleheaders, onjuist wachtwoord, cookievlaggen, Analyst 403 op een import, Admin zonder CSRF 400, harde stop en herstart (dezelfde sessie blijft geldig), afmelden en check van de opgeslagen toestand. Met -StedinShapefile start het daarnaast een echte Stedin-import uit lokale bestanden (geen netwerk) en controleert die na de herstart. Liander- en Enexis-imports start de rooktest nooit, omdat die live bronnen bevragen. Het HTTPS-certificaat moet vertrouwd zijn.
+
+**CI.** .github/workflows/ci.yml draait op GitHub Actions (windows-latest) bij pushes naar develop, main en features/**, bij pull requests naar develop en main en handmatig. Jobs: backend (restore met NuGet-audit, Release-build met waarschuwingen als fout, tests), frontend (npm ci, typecheck, Vitest, build, npm audit), e2e (npm run e2e op een eigen runner, dus niet tegelijk met de backendsuite) en release (scripts\release.ps1, rooktest zonder import en upload van zip, .sha256 en manifest). Geen geheimen, alleen leesrechten op de repo, geen live bronnen.
 
 ## Development-routes
 
@@ -145,7 +180,7 @@ De ontwikkelaar bevestigde voor alle drie de bronnen HTTP 200 en GeoJSON-uitvoer
 
 Intern: RD New (`EPSG:28992`), NetTopologySuite 2.6.0 en MultiLineString. Voor GeoJSON maakt ProjNET 2.1.0 een afzonderlijke geometriekopie met SRID 4326, lengtegraad vóór breedtegraad. De zevenparameterbenadering is geen volledige RDNAPTRANS. Eén NSGI-referentiepunt is gecontroleerd binnen een voorlopige tolerantie van 0.00001 graad per as; nauwkeurigheid over het hele gebied is niet aangetoond.
 
-B04 levert duurzame jobuitvoering, retry, export en audit. Databaseopslag, worker en de echte jobs-API met paginering, HTTP-cancel/retry, exports en auditweergave zijn gebouwd. B05 voegt de assets-/inzichten-API toe en I01 de lokale accounts met login. Integratie, pipeline en externe D03-review blijven open. Azure App Service en Azure SQL zijn alleen optionele migratievoorstellen. De Stedin-bestandshash identificeert de exacte bestandsversie; alleen een geslaagde jobpublicatie levert een opgeslagen dataset-snapshot op.
+B04 levert duurzame jobuitvoering, retry, export en audit. Databaseopslag, worker en de echte jobs-API met paginering, HTTP-cancel/retry, exports en auditweergave zijn gebouwd. B05 voegt de assets-/inzichten-API toe, I01 de lokale accounts met login, B01 de frontend op dezelfde origin en I02 de CI-workflow en het releaseartifact. De bevestiging van een groene GitHub-run, de handleiding, de demo en de externe D03-review blijven open. Azure App Service en Azure SQL zijn alleen optionele migratievoorstellen. De Stedin-bestandshash identificeert de exacte bestandsversie; alleen een geslaagde jobpublicatie levert een opgeslagen dataset-snapshot op.
 
 ## Documentatie
 

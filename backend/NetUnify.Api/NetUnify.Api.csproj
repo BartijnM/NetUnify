@@ -20,4 +20,9 @@
     <PackageReference Include="ProjNET" Version="2.1.0" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Het releaseartifact draait buiten Development; Development-instellingen horen er niet in. -->
+    <Content Update="appsettings.Development.json" CopyToPublishDirectory="Never" />
+  </ItemGroup>
+
 </Project>
