@@ -11,28 +11,34 @@ public static class JobExports
     {
         type = "FeatureCollection",
         metadata = new { result.JobId, result.MappingVersion, crs = "EPSG:4326" },
-        features = result.Assets.Select(asset =>
-        {
-            var projected = RdToWgs84Transformer.ToWgs84(asset.Geometry);
-            return new
-            {
-                type = "Feature", id = asset.AssetId.ToString(),
-                properties = new
-                {
-                    asset.JobId, asset.SourceRecordId, asset.Operator, asset.SourceDataset,
-                    result.MappingVersion, asset.Discipline, asset.AssetType, asset.VoltageClass,
-                    asset.VoltageKv, asset.Material
-                },
-                geometry = new
-                {
-                    type = "MultiLineString",
-                    coordinates = Enumerable.Range(0, projected.NumGeometries)
-                        .Select(i => projected.GetGeometryN(i).Coordinates
-                            .Select(point => new[] { point.X, point.Y }).ToArray()).ToArray()
-                }
-            };
-        }).ToArray()
+        features = result.Assets.Select(asset => Feature(asset, result.MappingVersion)).ToArray()
     };
+
+    /// <summary>
+    /// Eén GeoJSON-feature met een afzonderlijke WGS84-kopie van de volledige RD-geometrie.
+    /// De doorgegeven RD-geometrie wordt niet gewijzigd of afgeknipt.
+    /// </summary>
+    public static object Feature(Asset asset, string mappingVersion)
+    {
+        var projected = RdToWgs84Transformer.ToWgs84(asset.Geometry);
+        return new
+        {
+            type = "Feature", id = asset.AssetId.ToString(),
+            properties = new
+            {
+                asset.JobId, asset.SourceRecordId, asset.Operator, asset.SourceDataset,
+                MappingVersion = mappingVersion, asset.Discipline, asset.AssetType, asset.VoltageClass,
+                asset.VoltageKv, asset.Material
+            },
+            geometry = new
+            {
+                type = "MultiLineString",
+                coordinates = Enumerable.Range(0, projected.NumGeometries)
+                    .Select(i => projected.GetGeometryN(i).Coordinates
+                        .Select(point => new[] { point.X, point.Y }).ToArray()).ToArray()
+            }
+        };
+    }
 
     public static byte[] ErrorsCsv(Guid jobId, IReadOnlyList<QuarantineRecord> errors)
     {

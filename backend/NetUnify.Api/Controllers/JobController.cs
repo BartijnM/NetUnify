@@ -111,15 +111,7 @@ public sealed class JobsController(
         return values[0]!;
     }
 
-    private void CheckQuery(params string[] allowed)
-    {
-        if (Request.Query.TryGetValue("cursor", out var cursors)
-            && cursors.Count == 1 && string.IsNullOrWhiteSpace(cursors[0]))
-            throw new ApiException(400, "INVALID_CURSOR");
-        if (Request.Query.Any(q => !allowed.Contains(q.Key, StringComparer.Ordinal)
-            || q.Value.Count != 1 || string.IsNullOrWhiteSpace(q.Value[0])))
-            throw new ApiException(400, "INVALID_REQUEST");
-    }
+    private void CheckQuery(params string[] allowed) => ApiRequestGuard.CheckQuery(Request, allowed);
 
     private async Task EmptyBodyAsync(CancellationToken ct)
     {

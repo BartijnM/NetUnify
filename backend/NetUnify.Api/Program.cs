@@ -20,6 +20,7 @@ builder.Services.Configure<ApiBehaviorOptions>(options =>
 builder.Services.AddApiSecurity(builder.Configuration, builder.Environment);
 builder.Services.AddSingleton<ApiCursor>();
 builder.Services.AddScoped<ApiQueries>();
+builder.Services.AddScoped<AssetQueries>();
 builder.Services.AddScoped<SourceCatalog>();
 
 builder.Services.AddScoped<NetUnify.Api.Services.ImportJobService>();

@@ -2,7 +2,7 @@
 
 ## Status — 10 december 2026
 
-Dit is de technische bouwbasis voor afronding van NetUnify. Het model, de geheugenopslag, lokaal claimen/afronden en de LianderJobExecutor bestaan al. Duurzame EF Core/SQLite-opslag, worker en drie bronuitvoerders zijn nu gekoppeld. De echte jobs-API, catalogus, cancel/retry, errors/audit en exports zijn gekoppeld en beveiligd met rolpolicies/CSRF. Lokale accounts/login, assets-/inzichten-API en frontend volgen nog. De assistent heeft 419 geslaagde tests uitgevoerd, 0 mislukt en 1 optionele live SQL Server-test overgeslagen. Zie [B04-opslag](b04-opslag.md), [B04-uitvoering](b04-uitvoering.md) en [B04-API](b04-api-export-audit.md) voor de gerealiseerde onderdelen; overige passages beschrijven het bouwdoel.
+Dit is de technische bouwbasis voor afronding van NetUnify. Het model, de geheugenopslag, lokaal claimen/afronden en de LianderJobExecutor bestaan al. Duurzame EF Core/SQLite-opslag, worker en drie bronuitvoerders zijn nu gekoppeld. De echte jobs-API, catalogus, cancel/retry, errors/audit en exports zijn gekoppeld en beveiligd met rolpolicies/CSRF. De assets-/inzichten-API (B05) is gebouwd; lokale accounts/login en frontend volgen nog. Na B05 heeft de assistent 458 geslaagde tests uitgevoerd, 0 mislukt en 1 optionele live SQL Server-test overgeslagen. Zie [B04-opslag](b04-opslag.md), [B04-uitvoering](b04-uitvoering.md), [B04-API](b04-api-export-audit.md) en [B05](b05-inzichten.md) voor de gerealiseerde onderdelen; overige passages beschrijven het bouwdoel.
 
 [Scope](../../docs/scope.md) · [API-contract](../../docs/api-contract.md) · [Afrondingsplan](../../docs/afrondingsplan.md) · [Bronfeiten](datasheet.md)
 
@@ -83,7 +83,7 @@ Alle assets, quarantaine, kwaliteitscounters en snapshotmetadata worden bij de p
 
 Een mislukte of geannuleerde poging vervangt nooit de vorige gepubliceerde snapshot. In afgebroken pogingen kunnen voorlopige counters bestaan; die worden als voorlopig getoond en niet op een definitieve balans geforceerd.
 
-De oude geheugenadapter en TryComplete blijven als eerdere model-/testcode bestaan. De Development-jobroutes gebruiken nu DurableJobService. De nieuwe duurzame repository bewaart resultaat en publicatie in één databasetransactie en retourneert onafhankelijke geometrieën en immutable metadata. Worker, publieke jobs-API en exports zijn gekoppeld. De assets-/inzichten-API volgt in B05.
+De oude geheugenadapter en TryComplete blijven als eerdere model-/testcode bestaan. De Development-jobroutes gebruiken nu DurableJobService. De nieuwe duurzame repository bewaart resultaat en publicatie in één databasetransactie en retourneert onafhankelijke geometrieën en immutable metadata. Worker, publieke jobs-API, exports en de assets-/inzichten-API zijn gekoppeld.
 
 ## Geometrie en kwaliteit
 
@@ -91,7 +91,7 @@ Intern RD New, MultiLineString, volledige paden en puntvolgorde. GeoJSON gebruik
 
 Kwaliteitscounters worden gemeten bij bronvalidatie en opgeslagen. Meet ID-volledigheid, extra dubbele ID-voorkomens, aantal wegens duplicaat afgekeurde records, geometrische bruikbaarheid en bekende spanning/materiaal afzonderlijk. Afkeurprioriteit blijft ongewijzigd: alle dubbele technische ID's worden afgekeurd vóór de uiteindelijke geometriemapping. Een niet-uitgevoerde geometriecontrole mag niet als een gemeten fout of succes worden afgeleid uit alleen de quarantainecode.
 
-Onbekende of niet gemeten waarden worden null met een verklaring; noemer nul geeft null. Dichtheid gebruikt alleen de lengte van een RD-geometriekopie binnen het expliciete analysegebied, gedeeld door de oppervlakte in km². Bewaarde geometrie en exports blijven volledig. Zonder geldig gebied is dichtheid null; Stedin heeft standaard geen bbox. De drie bronselecties worden niet als vergelijkbare volledige netten gerangschikt.
+Onbekende of niet gemeten waarden worden null met een verklaring; noemer nul geeft null. Dichtheid gebruikt alleen de lengte van een RD-geometriekopie binnen het expliciete analysegebied, gedeeld door de oppervlakte in km². Bewaarde geometrie en exports blijven volledig. Zonder geldig gebied is dichtheid null; Stedin heeft standaard geen bbox. De drie bronselecties worden niet als vergelijkbare volledige netten gerangschikt. Gebouwd in B05: met een kaartbbox is het analysegebied de doorsnede met de vaste bronselectie; een gezamenlijke dichtheid bestaat alleen bij één gekozen snapshot. De WGS84-bbox wordt met de omgekeerde ProjNET-benadering naar RD omgezet (gemeten rondreis circa 1,2 cm).
 
 ## Security en observatie
 
