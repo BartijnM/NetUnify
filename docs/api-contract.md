@@ -1,127 +1,132 @@
-# API-contract v1 (concept)
+# API-contract v1 — bouwbasis
 
-Dit document beschrijft welke berichten backend en frontend beogen uit te wisselen. Een API-contract legt routes, velden en betekenissen vast, zodat beide werkstromen daarop kunnen aansluiten. De gezamenlijke frontendreview is nog niet afgerond.
+## Status — 10 december 2026
 
-Voor de beperkte lokale B01-proef is de GET /jobs-antwoordvorm hieronder akkoord. De rest is een voorstel voor het vervolg. GET /api/v1/jobs is lokaal gebouwd en handmatig gecontroleerd. De rollen uit de routetabel zijn voor vervolgimplementatie voorzien. De proef is uitsluitend lokaal met fictieve gegevens, zonder authenticatie of autorisatie; daarmee is geen productie-API goedgekeurd.
+Dit document legt het **te implementeren** contract vast voor backend en frontend in dezelfde afrondingsopdracht. Het is geen OpenAPI-uitvoer van de huidige applicatie. De technische keuzes vervangen de open voorstellen uit de eerdere conceptversie; een externe docent-review is hiermee niet automatisch afgerond.
 
-Dit contract is een werkdocument. Afspraken kunnen veranderen door review of implementatie. Een wijziging aan velden, typen of gedrag wordt hier bijgewerkt, met reden en gevolgen in de backendvoortgang. Als de frontend ervan afhankelijk wordt, moet die wijziging gezamenlijk worden afgestemd. Routes hieronder beginnen met /api/v1. Tijdstempels zijn ISO 8601 in UTC. OpenAPI-uitwerking volgt tijdens de bouw.
+**Huidig:** GET /api/v1/jobs geeft fictieve JobDto's met items/nextCursor. POST /dev/jobs/sample en GET /dev/jobs/{jobId:guid} maken en lezen geheugenjobs. Daarnaast bestaan zes Development-bronroutes. Geen van deze proefroutes bewijst duurzame jobuitvoering of productie-autorisatie. De doelroutes hieronder worden in de vervolgtaken gebouwd.
 
-## Beoogde routes
+## Algemene regels
 
-De tabel beschrijft de beoogde API. Alleen GET /jobs valt binnen de lokale B01-proef.
+- Basisroute /api/v1; JSON gebruikt camelCase. ID's zijn GUID-strings; tijdstempels ISO 8601 in UTC.
+- Lezen vereist Analyst of Admin; muteren vereist Admin. Niet aangemeld: 401; onvoldoende rechten: 403.
+- Intern RD New; GeoJSON EPSG:4326, [longitude, latitude], MultiLineString en application/geo+json, zonder crs-member.
+- Onbekend blijft null; nooit gokken of ontbrekende spanning/materiaal als nul interpreteren.
+- GET op een onbekende ID geeft 404. Ongeldige invoer geeft 400, verboden toestand 409, volle wachtrij 429 met Retry-After.
+- Fouten gebruiken application/problem+json met type, title, status, detail, instance, code en traceId. Geen stacktrace, lokaal pad, token of ongefilterd bronantwoord.
+- Development-routes ontbreken buiten Development. Productie zonder identityconfiguratie start niet met anonieme mutaties.
 
-| Methode en route | Invoer en antwoord | Beoogde rol |
+## Broncatalogus en importinvoer
+
+GET /sources retourneert items met sourceProfile, operator, dataset, discipline, mappingVersion, selection, available, unavailableReason en bronvermelding. De server bepaalt de broncontext:
+
+| sourceProfile | operator / catalogusdataset | selection |
 | --- | --- | --- |
-| POST /jobs | operator, dataset, discipline, bbox en mappingVersion. 202 met jobId en Location. | Admin |
-| GET /jobs | filters en cursor. Status en samenvatting per job. | Analyst, Admin |
-| GET /jobs/{id} | status, mappingversie, tijden, tellingen, retryOf en auditinformatie. | Analyst, Admin |
-| POST /jobs/{id}/retry | nieuwe poging voor een mislukte of geannuleerde job. 202 met nieuwe ID. | Admin |
-| POST /jobs/{id}/cancel | vraagt annulering voor een wachtende of lopende job. 202. | Admin |
-| GET /jobs/{id}/errors | veilig, gepagineerd foutenoverzicht. | Analyst, Admin |
-| GET /jobs/{id}/exports/{kind} | assets als GeoJSON of errors als CSV. Voor assets is een bruikbaar resultaat nodig. | Analyst, Admin |
-| GET /assets | bbox, filters en cursor. Begrensde GeoJSON FeatureCollection met vervolgcursor via Link-header. | Analyst, Admin |
-| GET /insights | bbox, filters en versie. Kwaliteit, mix en dichtheid of bronvergelijking. | Analyst, Admin |
+| liander-lv-sample | Liander / Liander_Open_Data_Elektra/112 | RD-bbox [210650,467800,210850,468000] |
+| enexis-mv-sample | Enexis / ProvincieGroningen/EnergieEnexis/2 | RD-bbox [252500,608250,252700,608450] |
+| stedin-mv-sample | Stedin / Stedin/Middenspanningsverbindingen | firstActiveRecords, limit 3, bbox null |
 
-Een bbox wordt als vier getallen opgegeven: west, zuid, oost, noord. De API valideert grenzen en maximale omvang. De limieten, cursorsemantiek en lege resultaten worden vóór de implementatie vastgelegd.
+selection beschrijft tevens crs en het behoud van volledige lijnen. De concrete Stedin-sourceDataset wordt na lezen met de vijfcomponentenhash vastgelegd. Ontbrekende bestanden zetten available op false met SOURCE_FILES_MISSING; de catalogus als geheel blijft leesbaar.
 
-Voorgestelde statussen: queued → running → succeeded, failed of cancelled. Een verzoek om te annuleren kan intern pending zijn. Het contract moet nog vastleggen wanneer annulering al te laat is. Tellingen onderscheiden gelezen, geaccepteerd en in quarantaine. Na volledig verwerken geldt gelezen = geaccepteerd + quarantaine. Bij vroegtijdige stop zijn tellingen voorlopig.
+POST /jobs ontvangt:
 
-Fouten krijgen Problem Details met een stabiele code. Voorbeelden: 400 voor ongeldige invoer, 401 voor ontbrekende authenticatie, 403 voor onvoldoende rechten, 404 voor onbekende job en 409 voor een actie die niet past bij de huidige status. Interne stacktraces blijven op de server. Voor CI en frontendontwikkeling zijn kleine fictieve voorbeelden voorzien van een lopende job, een afgeronde job, een fout en een leeg kaartresultaat.
-
-
-## GET /jobs — huidige afspraak voor de lokale B01-proef
-
-Een importjob stelt een verwerkingsopdracht voor. In deze proef zijn alle jobs demonstratiegegevens: de antwoorden bewijzen geen uitgevoerde import. De backend kan hierdoor lokaal worden gecontroleerd zonder frontend, database of werkende connector.
-
-### Antwoordmodel
-
-Een geslaagde GET /api/v1/jobs geeft HTTP 200 met een object met `items` en `nextCursor`.
-
-| Veld | Betekenis in de huidige proef |
-| --- | --- |
-| `items` | Lijst met jobs; een lege lijst is toegestaan |
-| `nextCursor` | Vervolgcursor; `null` wanneer geen volgende pagina bestaat. De kleine fictieve dataset past op één pagina |
-
-Een job in `items` heeft de volgende velden:
-
-| Veld | Betekenis |
-| --- | --- |
-| `jobId` | Unieke identificatie van de job |
-| `operator` | Netbeheerder, bijvoorbeeld `Liander` |
-| `dataset` | Brondataset, bijvoorbeeld `Liander_Open_Data_Elektra/112` |
-| `status` | `queued`, `running`, `succeeded`, `failed` of `cancelled` |
-| `submittedAt` | Aanmaaktijdstip in UTC |
-| `counts` | Object met beschikbare tellingen, of `null` wanneer die nog niet beschikbaar zijn |
-
-DTO betekent data transfer object: een antwoordmodel met deze uitwisselingsvelden, los van eventuele toekomstige opslagtabellen. De lokale proef gebruikt de volgende herzienbare typekeuzes:
-
-| JSON-veld | C#-type | JSON-weergave |
-| --- | --- | --- |
-| `jobId` | `Guid` | GUID als tekst |
-| `operator`, `dataset`, `status` | `string` | Tekst |
-| `submittedAt` | `DateTimeOffset` | ISO 8601 met UTC-offset nul; bijvoorbeeld `2026-11-19T10:00:00+00:00` |
-| `counts` | `JobCountsDto?` | Object of `null` |
-| `read`, `accepted`, `quarantined` | `long` | Gehele getallen |
-| `items` | `IReadOnlyList<JobDto>` | Array, ook als deze leeg is |
-| `nextCursor` | `string?` | In de lokale proef altijd `null` |
-
-De DTO's beschrijven de vorm. Statuswaarden, niet-negatieve aantallen en de eindbalans zijn in deze proef handmatig op de fictieve gegevens gecontroleerd; de DTO's dwingen die regels niet zelf af.
-
-Jobs worden gesorteerd op `submittedAt` van nieuw naar oud. `jobId` is de vaste tweede sorteersleutel bij gelijke tijdstempels. De lokale proef gebruikt oplopende `Guid`-sortering via `ThenBy(job => job.JobId)`. Voor de vaste voorbeeldset is de gecontroleerde volgorde `…002`, `…003`, `…001`.
-
-### Betekenis van tellingen
-
-Wanneer `counts` beschikbaar is, bevat het drie niet-negatieve gehele getallen: `read` (gelezen), `accepted` (geaccepteerd) en `quarantined` (apart gezet wegens afkeur).
-
-| Situatie | Weergave |
-| --- | --- |
-| Wachtende job | `counts: null`; nog geen verwerkingsuitkomst beschikbaar |
-| Lopende job | Beschikbare voorlopige tellingen |
-| Volledig verwerkte job | Definitieve tellingen; `read = accepted + quarantined` |
-| Mislukte of geannuleerde job | Beschikbare voorlopige tellingen, anders `null` |
-
-Een afgeronde lege import heeft drie nullen: `read: 0`, `accepted: 0`, `quarantined: 0`. Dat verschilt van `counts: null`: nul is een bekend aantal, null betekent onbekend of nog niet beschikbaar. Tellingen bij vroegtijdige stop zijn niet definitief; de eindbalans wordt daar niet zonder meer geëist.
-
-### Voorbeeld met fictieve gegevens
-
-Dit ingekorte voorbeeld toont alleen de eerste van de drie fictieve jobs. Het volledige antwoord bevat drie items en nextCursor null.
-
-```json
+~~~json
 {
-  "items": [
-    {
-      "jobId": "00000000-0000-0000-0000-000000000002",
-      "operator": "Liander",
-      "dataset": "Liander_Open_Data_Elektra/112",
-      "status": "succeeded",
-      "submittedAt": "2026-11-19T10:00:00+00:00",
-      "counts": {
-        "read": 0,
-        "accepted": 0,
-        "quarantined": 0
-      }
-    }
-  ],
-  "nextCursor": null
+  "sourceProfile": "liander-lv-sample",
+  "mappingVersion": "liander-lv-v1"
 }
-```
+~~~
 
-Geen jobs is een geslaagd antwoord met HTTP 200:
+sourceProfile is verplicht. mappingVersion is optioneel als controle tegen een verouderde catalogus; een niet-ondersteunde versie geeft 409/MAPPING_VERSION_UNSUPPORTED. De server bewaart zijn volledige gekozen broncontext bij de job. Onbekende invoervelden worden afgekeurd. Het eerdere concept met vrij aangeleverde operator/dataset/discipline/bbox wordt hiermee vervangen: er zijn nog geen clients van dat POST-contract gebouwd en de vaste profielscope voorkomt een onbedoelde landelijke import.
 
-```json
+## Routes en uitkomsten
+
+| Methode en route | Antwoord / regel |
+| --- | --- |
+| GET /sources | 200 met catalogus en beschikbaarheid |
+| POST /jobs | 202 JobDto, Location naar /api/v1/jobs/{id}; alleen na duurzame acceptatie |
+| GET /jobs | 200 met items en nextCursor |
+| GET /jobs/{id} | 200 JobDetailDto of 404 |
+| POST /jobs/{id}/retry | 202 nieuwe Queued-poging met nieuwe ID, Location en RetryOf; alleen Failed/Cancelled |
+| POST /jobs/{id}/cancel | 202 met actuele jobId, status en cancelRequested; toestandregels hieronder |
+| GET /jobs/{id}/errors | 200 met gepagineerde veilige quarantaine |
+| GET /jobs/{id}/audit | 200 met gepagineerde auditgebeurtenissen |
+| GET /jobs/{id}/exports/assets | 200 GeoJSON voor een Succeeded-poging; anders 409/RESULT_NOT_AVAILABLE |
+| GET /jobs/{id}/exports/errors | 200 UTF-8 CSV voor een afgesloten poging; nul fouten geeft alleen de header |
+| GET /assets | 200 begrensde GeoJSON FeatureCollection van gekozen gepubliceerde snapshots |
+| GET /insights | 200 kwaliteits-, mix- en gebiedsgebonden uitkomsten |
+| GET /health/live | Liveness zonder bron- of databaseaanroep |
+| GET /health/ready | Readiness met begrensde databasecontrole, geen interne details |
+
+Health-routes vallen buiten /api/v1 en geven 200 of 503. Freemium-hosting krijgt geen frequente database-readinessprobe die onbedoeld de database wakker houdt.
+
+De assetexport bevat volledige geaccepteerde lijnen van die poging, ook wanneer een kaartbbox kleiner is. CSV bevat jobId, recordNumber, sourceRecordId en reasonCode; velden worden gequote en tekst die een spreadsheetformule kan starten wordt veilig geëxporteerd. Content-Disposition gebruikt een servergegenereerde bestandsnaam. Quarantaine, audit en exports blijven geautoriseerd; een URL met GUID is geen toegangscontrole.
+
+## Idempotentie en grenzen
+
+POST /jobs en POST /jobs/{id}/retry vereisen Idempotency-Key: 1–128 zichtbare ASCII-tekens. De UI genereert één UUID per bedoelde aanvraag en hergebruikt die bij netwerkherhaling. Actor, route/doel en genormaliseerde requesthash horen bij de key.
+
+Dezelfde actor/key en dezelfde aanvraag geven hetzelfde job-ID en 202 terug; er ontstaat geen tweede poging, ook niet bij gelijktijdige aanvragen of een inmiddels volle wachtrij. Dezelfde actor/key met andere inhoud geeft 409/IDEMPOTENCY_CONFLICT. Een andere key is een andere bedoelde aanvraag. Keys blijven aan de bewaarde jobs gekoppeld.
+
+Maximaal 10 Queued-jobs en 1 actieve import worden databasebreed afgedwongen. Een nieuwe, niet-idempotent herhaalde aanvraag bij volle queue geeft 429/QUEUE_FULL met Retry-After: 10. De uitvoeringstijd is maximaal 120 seconden, met 30 seconden per bron-HTTP-aanroep. Deze grenzen zijn startconfiguratie, geen huidige geïmplementeerde garanties.
+
+## Jobmodellen
+
+JobDto behoudt de bestaande velden:
+
+~~~json
 {
-  "items": [],
-  "nextCursor": null
+  "jobId": "00000000-0000-0000-0000-000000000001",
+  "operator": "Liander",
+  "dataset": "Liander_Open_Data_Elektra/112",
+  "status": "queued",
+  "submittedAt": "2026-12-10T10:00:00+00:00",
+  "counts": null
 }
-```
+~~~
 
-Een lege lijst betekent 'succesvol opgehaald, geen jobs'. Een fout tijdens het verzoek is een ander geval en krijgt volgens het beoogde contract een afzonderlijk foutantwoord. Filters en echte cursorpaginering zijn nog niet gebouwd of volledig ontworpen; `nextCursor: null` bewijst geen werkende paginering.
+JobDetailDto voegt sourceProfile, discipline, selection, mappingVersion, startedAt, finishedAt, retryOf, cancelRequested, countsAreFinal, errorCode en resultAvailable toe. Alleen na opgeslagen succesvolle afronding is resultAvailable true. Lease- en infrastructuurgegevens worden niet publiek geretourneerd.
 
-## Nog af te stemmen in D03
+counts bestaat uit read, accepted en quarantined, niet-negatieve long-getallen. Bij volledig resultaat geldt read = accepted + quarantined. Een lege succesvolle import heeft 0/0/0, countsAreFinal true en een lege beschikbare FeatureCollection. Bij Queued zijn counts null. Bij Running/Failed/Cancelled kunnen voorlopige tellingen of null bestaan, met countsAreFinal false.
 
-- Bbox-CRS en asvolgorde per endpoint. De RD-bbox uit de backendbronproef wordt niet zonder afspraak als API-bbox gebruikt.
-- DTO's en null-semantiek buiten de lokale B01-proef; filters, pagineringslimieten, cursors en mappingversie. De hierboven beschreven jobs-antwoordvorm is al akkoord voor de proef.
-- Authenticatiestroom, origin/CORS of proxy en de koppeling van de eerste jobs-slice.
-- De D02-keuzes voor Liander staan in het [backenddatasheet](../backend/docs/datasheet.md#d02--eerste-import-liander-laagspanning). Ze betekenen geen afgeronde gezamenlijke contractreview.
+Statusstrings: queued, running, succeeded, failed, cancelled. De huidige enum hoeft niet als getal naar clients te worden geserialiseerd.
 
-Schermontwerp en frontendtaken horen bij de frontendwerkstroom; er is nog geen frontenddocumentatie aan deze repo toegevoegd. De gedeelde casusgrens staat in [scope en samenwerking](scope.md).
+## Annulering, retry en herstel
+
+Bij Queued kan annulering direct Cancelled vastleggen, met StartedAt null. Bij Running wordt cancelRequested duurzaam opgeslagen en wordt een weksignaal gegeven. De status blijft running tot de verwerking werkelijk is gestopt. Een herhaald verzoek voor Cancelled blijft 202; Succeeded of Failed geeft 409/CANCEL_TOO_LATE.
+
+Als annulering is geaccepteerd vóór de succestransactie mag die poging geen nieuwe datasetversie publiceren. Zodra succes is vastgelegd is annulering te laat. De databasebeslissing is leidend, niet een status die de browser eerder las.
+
+Retry kopieert het bronprofiel, de selectie en de vastgelegde mappingversie naar een nieuwe poging. RetryOf verwijst naar de direct vorige poging. Het is een nieuwe bronaanroep: live brondata kan veranderd zijn. Bitidentieke herhaling is alleen mogelijk wanneer dezelfde onveranderlijke bronbestanden/snapshot werkelijk beschikbaar zijn; zij wordt niet zonder bewijs beloofd. Een vorige publicatie blijft beschikbaar bij falen of annulering.
+
+Een verlopen workerlease geeft WORKER_INTERRUPTED; time-out geeft JOB_TIMEOUT. Beide eindigen als Failed en kunnen met een nieuwe poging worden herhaald. Er is geen verborgen automatische retry van een volledige import.
+
+## Paginering, filters en snapshots
+
+Jobs, errors en audit gebruiken items/nextCursor. limit is standaard 50, maximaal 200; ongeldig bereik geeft 400. Jobs sorteren submittedAt aflopend en jobId oplopend. Jobsfilters: operator en status, met gevalideerde waarden. Errors/audit sorteren op oplopend record-/event-ID.
+
+GET /assets gebruikt limit standaard 100, maximaal 200, en filters operator, voltageClass, material, optioneel bbox en optioneel een Succeeded-jobId voor een historische poging. Zonder jobId worden bij het eerste verzoek de gepubliceerde snapshots van de gekozen bronprofielen vastgelegd. De server retourneert die snapshot-ID's in metadata; iedere volgende pagina blijft aan dezelfde versievector gebonden, ook als ondertussen een nieuwe import slaagt. Alle filters en de sorteersleutel zijn aan de cursor gebonden.
+
+Een cursor is opaque, beschermd tegen wijziging, maximaal 30 minuten geldig en gebonden aan de filters en snapshot(s). Gewijzigde filters, een verlopen of ongeldige cursor geven 400/INVALID_CURSOR. De bescherming gebruikt persistent geconfigureerde sleutels; sleutels komen niet in de browser. De opslagbranch moet hiervoor een provider-onafhankelijke oplossing kiezen en testen. Geen offset die tijdens publicatie van betekenis verandert.
+
+GeoJSON gebruikt een standaard FeatureCollection plus metadata als toegestaan extra member; een volgende pagina wordt via een Link-header met rel=next aangeboden. Die link bevat de vereiste filters/cursor. Feature.id is de asset-GUID; properties bevatten jobId, sourceRecordId, operator, sourceDataset, mappingVersion, discipline, assetType, voltageClass, voltageKv en material. De huidige Development-mapper heeft nog een kleinere properties-set.
+
+## Bbox en inzichten
+
+De lees-bbox is WGS84: west,zuid,oost,noord in longitude/latitude. Alle waarden zijn eindig; west < oost en zuid < noord. Voor deze Nederlandse demo liggen longitude tussen 3 en 8 en latitude tussen 50 en 54; iedere span is maximaal 0.1 graad. Antimeridiaan en nuloppervlak zijn niet toegestaan. Ongeldige of te grote bbox geeft 400/INVALID_BBOX.
+
+Een bbox selecteert opgeslagen volledige geometrieën met intersects. Hij knipt de kaart-/exportgeometrie niet af. Alleen een kopie voor dichtheidsberekening wordt op het naar RD getransformeerde analysegebied afgeknipt.
+
+GET /insights gebruikt dezelfde gepubliceerde snapshotkeuze en leesfilters. Het antwoord maakt onderscheid tussen:
+
+- importQuality: oorspronkelijke kwaliteitscounters van de volledige import, inclusief gelezen en afgekeurde records;
+- selection: aantallen en mix van de gekozen geaccepteerde assets;
+- density: geknipte lengte in meter, analyseoppervlak in km² en meter per km², met de gebruikte gebiedsdefinitie.
+
+Een kaartbbox mag niet worden gebruikt om de volledige importkwaliteit als gebiedsgebonden kwaliteit voor te stellen. Percentages met noemer nul en niet gemeten waarden zijn null met een verklaring. Zonder bbox kan een afzonderlijk Liander-/Enexis-profiel zijn vaste RD-selectie gebruiken; Stedin heeft standaard geen analysegebied. Bij meerdere verschillende gebieden zonder expliciete bbox is gezamenlijke dichtheid null.
+
+## Belangrijke foutcodes
+
+INVALID_REQUEST, INVALID_BBOX, INVALID_CURSOR, SOURCE_UNAVAILABLE, SOURCE_FILES_MISSING, MAPPING_VERSION_UNSUPPORTED, QUEUE_FULL, IDEMPOTENCY_CONFLICT, INVALID_JOB_STATE, CANCEL_TOO_LATE, RESULT_NOT_AVAILABLE, SOURCE_HTTP_ERROR, SOURCE_INVALID_RESPONSE, JOB_TIMEOUT en WORKER_INTERRUPTED.
+
+De UI toont veilige uitleg en traceId; geen ongefilterde exceptiontekst. De precieze OpenAPI-schema's en integratietests worden in de API-branch gebouwd. Dit document belooft nog geen reeds beschikbare publieke routes.

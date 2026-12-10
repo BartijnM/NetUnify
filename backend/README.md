@@ -4,6 +4,12 @@ De backend van NetUnify verwerkt open elektriciteitskabeldata tot uniforme asset
 
 B04 is op 8 december 2026 gestart met een intern jobmodel, lokale singletonopslag, jobservice, claimen, een Liander-uitvoerder en lokale resultaatopslag via TryComplete/GetResult. De ontwikkelaar bevestigde de build en **231 geslaagde tests**. De uitvoerder is nog niet gekoppeld aan een uitvoeringslaag of worker; de Development-jobroutes maken en lezen alleen wachtende jobs. De actuele stand en het hervatpunt staan in [TODO](TODO.md) en [voortganglog](voortganglog.md).
 
+## Bouwbasis op 10 december 2026
+
+De assistent heeft de bestaande suite opnieuw uitgevoerd: **231 geslaagd, 0 mislukt, 0 overgeslagen**. Dit is een automatische baseline, geen herhaalde live broncontrole. De volledige backend én frontend worden nu binnen dezelfde afrondingsopdracht gebouwd. De huidige applicatie is daarbij nog de lokale B04-tussenstand; de doelarchitectuur is nog niet geïmplementeerd.
+
+De bouwafspraken staan in [architectuur](docs/architectuur.md), [API-contract](../docs/api-contract.md), [afrondingsplan](../docs/afrondingsplan.md), [frontendopzet](../frontend/README.md) en [Azure-deployment](../docs/azure-deployment.md). Azure-account/eligibility, echte rollen en docent-review zijn nog niet bevestigd. De volgende implementatiebranch is features/b04-opslag. Alle hieronder beschreven huidige routes en hun beperkingen blijven voor deze ontwerpbranch ongewijzigd.
+
 ## Lokaal starten en testen
 
 Voer vanuit de reporoot uit met een .NET 10 SDK:

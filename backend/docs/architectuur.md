@@ -1,100 +1,102 @@
 # Backendarchitectuur en infoschema
 
-Het onderstaande schema beschrijft het beoogde totaal; duurzame jobs, opslag en frontendkoppeling zijn nog niet gebouwd.
+## Status — 10 december 2026
 
-```mermaid
-flowchart LR
-    A[Open databronnen] --> B[Connectors]
-    B --> C[Mapping en validatie]
-    C --> D[Uniforme assets]
-    C --> E[Quarantaine]
-    F[Importjobs en audit] --> B
-    G[ASP.NET Core API] --> F
-    D --> G
-    E --> G
-    H[Frontend via gedeeld API-contract] --> G
-```
+Dit is de technische bouwbasis voor afronding van NetUnify. Het model, de geheugenopslag, lokaal claimen/afronden en de LianderJobExecutor bestaan al. Duurzame opslag, een gekoppelde worker, publieke doel-API, beveiliging en frontend zijn vervolgimplementatie. De assistent heeft 231 tests uitgevoerd: 0 mislukt en 0 overgeslagen.
 
-## Backendwerkstroom en integratie
+[Scope](../../docs/scope.md) · [API-contract](../../docs/api-contract.md) · [Afrondingsplan](../../docs/afrondingsplan.md) · [Bronfeiten](datasheet.md)
 
-De backend wordt ontworpen met C# en ASP.NET Core en gaat de volgende onderdelen beheren: bron-IO, mappingversies, jobs, transacties, toegangscontrole en kwaliteitsberekeningen. De frontend gebruikt de API. De backenddocumentatie bevat geen frontendframework, schermontwerp of frontendplanning.
+## Opslagkeuze
 
-Het [API-contract](../../docs/api-contract.md) is het gedeelde afstemmingspunt en blijft concept totdat de integratieafspraken zijn bevestigd. Origin, authenticatiestroom, hosting en eventuele proxy worden in D03 afgestemd.
+EF Core met SQL Server/Azure SQL is het deploymentdoel. Een SQLite-provider ondersteunt lokaal ontwikkelen en repositorytests zonder verplichte Docker- of SQL Server-installatie. Providergebonden migraties worden gescheiden gehouden en beide providers krijgen dezelfde contracttests. SQLite-tests gelden niet als bewijs dat SQL Server-transacties of migraties werken; dat wordt vóór cloudoplevering afzonderlijk getest.
 
-## Voorgestelde rollen en opslag
-
-Azure App Service en Azure SQL zijn ontwerpvoorstellen. Hosting, duurzame jobuitvoering en benodigde ruimtelijke queries worden in de review beoordeeld. Entra ID bepaalt minimaal de rollen Analyst en Admin. De backend controleert rechten per actie. Managed identity geeft toegang tot Key Vault volgens het beginsel van minimale rechten. Backendgeheimen gaan niet naar de browser. Frontend- en ArcGIS-toegang zijn nog af te stemmen integratiepunten.
+Geometrie wordt als WKB met SRID 28992 opgeslagen, met minX/minY/maxX/maxY voor kandidaatselectie. NetTopologySuite doet de precieze geometrische selectie. Deze aanpak vermijdt een verschillende ruimtelijke providerimplementatie tijdens de kleine oplevering. Queries en aantallen blijven begrensd. Er wordt geen nationale of onbeperkte ruimtelijke schaalbaarheid geclaimd.
 
 ## Kernentiteiten
 
-| Entiteit | Voorgestelde velden |
+| Entiteit | Vereiste inhoud / regel |
 | --- | --- |
-| ImportJob | jobId, operator, dataset, discipline, bbox, mappingVersion, status, submittedBy, submittedAt, startedAt, finishedAt, counts, retryOf |
-| Asset | assetId, operator, sourceDataset, sourceRecordId (verplicht voor de eerste Liander-import), discipline, assetType, voltageClass, voltageKv optioneel, material optioneel, geometry, jobId |
-| QuarantineRecord | jobId, recordReference, reasonCode, field optioneel, veilige samenvatting |
-| DatasetSnapshot | operator, dataset, peildatum indien bekend, opgehaaldOp, gepubliceerdeJobId |
+| ImportJob | Guid, bronprofiel, operator, catalogusdataset, discipline, vastgelegde selectie, mappingVersion, status, actor-ID, UTC-tijden, cancelRequested, optionele tellingen, retryOf, veilige foutcode, lease en revisie |
+| Asset | Nieuwe Guid per poging, jobId, sourceDataset, sourceRecordId, mappingVersion, elektriciteit/kabel, LV/MV, optionele kV en materiaal, RD-MultiLineString/WKB en envelope |
+| QuarantineRecord | jobId, recordnummer, optionele sourceRecordId, reasonCode, veilige beperkte samenvatting |
+| DatasetSnapshot | Guid, jobId, bronprofiel/selectie-identiteit, mappingVersion, concrete sourceDataset(s), ophaaltijd, bekende peildatum of null |
+| PublishedDataset | Eén verwijzing naar de huidige snapshot per bronprofiel en vaste selectie |
+| JobAuditEvent | Eigen ID, jobId, UTC-tijd, actor, gebeurtenis, vorige/nieuwe status, trace-ID; geen tokens, stacktrace of volledig bronrecord |
+| WorkerSlot | Eén globale importsleuf, jobId, eigenaar, leaseUntil en revisie; ondersteunt het maximum van één actieve import |
+| Idempotency | Actor + key, requesthash en resulterend job-ID; atomair met aanmaken of retry |
 
-Onbekende kenmerken blijven expliciet onbekend. De connector leest het vastgestelde bron-CRS. De mapping normaliseert geometrie en geeft ongeldige invoer een foutcode. GeoJSON aan de API-grens gebruikt WGS84 met lengtegraad vóór breedtegraad. Voor lengtes en oppervlakken is een geschikte metrische projectie of geodetische berekening nodig. Herkenning tussen publicaties zonder betrouwbare bron-ID is nog een open ontwerpvraag.
+De catalogusdataset van Stedin is Stedin/Middenspanningsverbindingen. De concrete sourceDataset van assets bevat aanvullend de hash van de vijf broncomponenten. Die waarden mogen niet stilzwijgend als dezelfde identiteit worden behandeld.
 
-Verwerking gebruikt begrensde concurrency, annuleerbare workers en veilige aggregatie van aantallen. Elke poging krijgt een eigen job-ID en verwijst bij retry naar de vorige poging. Een complete succesvolle datasetversie wordt atomair gepubliceerd. De vorige gepubliceerde versie blijft beschikbaar als een poging faalt of wordt geannuleerd. Meerdere workers mogen dezelfde job niet dubbel claimen.
+Asset-ID's zijn niet stabiel over pogingen. De combinatie operator + concrete sourceDataset + sourceRecordId dient alleen voor herleidbaarheid binnen de vastgelegde bronversie. RetryOf verwijst naar de direct vorige poging; de vorige poging wordt nooit teruggezet naar Queued.
 
-[GeoJSON en WGS84 in ArcGIS](https://developers.arcgis.com/javascript/latest/display-projected-geometries/) · [Key Vault-referenties voor App Service](https://learn.microsoft.com/azure/app-service/app-service-key-vault-references)
+## Vaste bronprofielen
 
+| Profiel | Selectie | Mapping |
+| --- | --- | --- |
+| liander-lv-sample | Laag 112; RD [210650,467800,210850,468000]; intersects, volledige lijnen | liander-lv-v1 |
+| enexis-mv-sample | Provinciale laag 2; RD [252500,608250,252700,608450]; intersects, volledige lijnen | enexis-mv-v1 |
+| stedin-mv-sample | Eerste drie actieve fysieke records, zonder bbox; vijf gekoppelde bestanden | stedin-mv-v1 |
 
-## D02 — Mapping van de eerste import
+ArcGIS-antwoorden zijn maximaal 100 records; afgekapt antwoord wordt een jobfout, geen onvolledige succesvolle import. De huidige importscope wordt niet uitgebreid met willekeurige bronbboxen of automatische landelijke paginering. De publieke kaartbbox is een apart leesfilter.
 
-De gekozen Liander-LS-selectie, veldmapping, handmatige controles en quarantaine- en kwaliteitsregels staan in het [backenddatasheet](datasheet.md#d02--eerste-import-liander-laagspanning). Dit zijn huidige ontwerpkeuzes; de volledige ontwerpreview en implementatie zijn nog niet afgerond. Bij nieuwe inzichten kunnen de keuzes met onderbouwing worden herzien. Volledige kabelgeometrie wordt als MultiLineString gebruikt; onbekende spanning, materiaal en peildatum blijven expliciet onbekend.
+Voor Stedin worden verwijderde DBF-records overgeslagen, fysieke recordnummers behouden, PRJ/CPG gecontroleerd en de SHA-256-snapshot volgens B03 berekend. Bronbestanden blijven buiten Git. Geen automatische download of uitpakken door de huidige connector. De [B03-beschrijving](b03-drie-bronnen.md) blijft de bron voor exacte technische sleutels en hashes.
 
-RD New als intern CRS, MultiLineString, NetTopologySuite en mappingversie liander-lv-v1 zijn inmiddels gekozen voor de lokale Liander-proef. Voor de eerste visualisatieproef is een afzonderlijke ProjNET-transformer gebouwd. D03 omvat nog databaseopslag, verdere beoordeling van de transformatienauwkeurigheid en het publieke assets-endpoint, assetherkenning tussen publicaties, API-bbox-CRS, jobuitvoering en integratie met de frontend.
+## Claims, grenzen en herstel
 
+Startwaarden voor de applicatieconfiguratie:
 
-## Eerste bouwstap: lokale B01-proef
+| Instelling | Waarde |
+| --- | ---: |
+| Maximaal wachtende jobs, gedeeld over de database | 10 |
+| Maximaal actieve imports, gedeeld over de database | 1 |
+| Maximale uitvoeringstijd per poging | 120 seconden |
+| HTTP-brontimeout | 30 seconden |
+| Claimlease | 90 seconden |
+| Heartbeat bij actieve uitvoering | iedere 20 seconden |
+| Retry | handmatig; nieuwe poging, geen verborgen automatische herhaling |
 
-De lokale proef is gebouwd als één ASP.NET Core Web API-project op .NET 10 onder `backend/NetUnify.Api/`. Deze indeling houdt de eerste versie overzichtelijk en onafhankelijk van de frontend.
+Het repositoryprotocol voert claim en WorkerSlot-wijziging in één transactie uit, met een gecontroleerde revisie en uniek claimtoken. Providergebonden serialisatie/CAS moet in integratietests precies één winnaar opleveren. Een lokale lock alleen is onvoldoende.
 
-| Onderdeel | Rol in de proef |
-| --- | --- |
-| `JobsController` | Ontvangt GET /api/v1/jobs en geeft HTTP-status en antwoord terug |
-| `JobService` | Levert en sorteert vaste fictieve jobs |
-| DTO's onder `Contracts/` | Beschrijven de afgesproken JSON-velden; DTO betekent data transfer object |
+De worker wordt gewekt na duurzaam aanmaken. Het begrensde lokale kanaal is geen takenopslag: een vol kanaal betekent dat al een weksignaal klaarstaat. De worker zoekt na een weksignaal alle uitvoerbare wachtende jobs in vaste volgorde op. Bij startup volgt eveneens een herstelronde. Idle workers pollen de database niet voortdurend, zodat een gratis serverless database kan pauzeren.
 
-De klasse `JobsController` staat momenteel in `Controllers/JobController.cs`. `JobService` wordt in `Program.cs` via `AddScoped` geregistreerd. De DTO's staan in `Contracts/JobDto.cs` en `Contracts/JobsResponseDto.cs`.
+Een verlopen lease wordt als onderbroken poging Failed met foutcode WORKER_INTERRUPTED afgesloten. De vorige publicatie blijft staan. Alleen de actuele, niet-verlopen claim mag heartbeat, progress, afronding of publicatie schrijven. Een oud proces met een verlopen claim kan zijn resultaat niet alsnog publiceren. Herstel gebeurt bij opstart/wekken en, zolang actieve leases resteren, met een begrensde hersteltimer.
 
-Bijvoorbeeld: een GET-verzoek komt bij de controller binnen. De controller vraagt de service om jobs en retourneert het DTO-antwoord met HTTP 200. De controller bevat geen Liander-query, mapping of databasecode. Later kan de bron van jobgegevens veranderen zonder dat de antwoordvorm noodzakelijk hoeft te veranderen.
+De levensduur van een browserrequest is niet de levensduur van een job. Browserdisconnect mag een opgeslagen opdracht niet annuleren. Host-stop, expliciete annulering en jobtimeout worden onderscheiden. Time-out levert Failed/JOB_TIMEOUT op; shutdown wordt waar mogelijk Failed/WORKER_INTERRUPTED, anders wordt de verlopen lease hersteld.
 
-Deze proef bouwt nog geen connector, database, jobworker of rolbeveiliging. De rollen en verwerkingsarchitectuur in dit document blijven het beoogde vervolg. Ze zijn geen reeds aanwezige garanties. Details en gerichte controles staan in [B01: lokale jobsproef](b01-jobsproef.md).
+## Status, annulering en retry
 
-## Lokale B02-verwerking
+- Aanmaken: Queued; nog geen start-/eindtijd en counts null.
+- Claim: Queued naar Running met UTC-starttijd en claim.
+- Succes: alleen de actuele claim kan Running naar Succeeded publiceren.
+- Bronfout: Failed met veilige code; nooit als lege succesvolle selectie behandelen.
+- Annuleren tijdens wachten: Cancelled zonder StartedAt.
+- Annuleren tijdens uitvoering: eerst cancelRequested duurzaam vastleggen; pas na stoppen Cancelled.
+- Een annuleringsverzoek dat vóór de succestransactie is geaccepteerd wint van succes. Zodra Succeeded is vastgelegd is annuleren te laat (409).
+- Een herhaald annuleringsverzoek voor Cancelled is idempotent.
+- Failed/Cancelled mogen een nieuwe Queued-retry krijgen. Dubbele aanvragen met dezelfde idempotencykey verwijzen naar dezelfde nieuwe poging.
 
-De ontwikkelroute `/dev/liander/sample` in Program.cs is beschikbaar in Development. De route haalt via LianderConnector de vaste D02-selectie op, verwerkt deze via LianderImportProcessor en toont mappingversie, tellingen, balans, afkeurmeldingen, een coördinatenvoorbeeld en de GeoJSON-collectie. De HTTP-client is met AddHttpClient geregistreerd.
+Tijdens synchroon mappen moet de vervolgimplementatie tussentijdse cancellationchecks toevoegen. De huidige Liander-uitvoerder heeft alleen checks rond de processor. Dat is een bestaande beperking, geen reeds gerealiseerde snelle annulering.
 
-| Onderdeel | Huidige verantwoordelijkheid |
-| --- | --- |
-| Connectors/LianderConnector.cs | Vaste ArcGIS-query en controle op HTTP-/bronfout, afgekapt antwoord en CRS-metadata voor het uitlezen van features |
-| Mapping/LianderAssetMapper.cs | Bron-ID, vaste assetkenmerken en mappingversie liander-lv-v1 |
-| Mapping/LianderGeometryMapper.cs | Roept de gedeelde ArcGisGeometryMapper aan voor lijncontroles en RD-MultiLineString |
-| Services/LianderImportProcessor.cs | Alle dubbele ID's afkeuren, assets mappen en quarantaine verzamelen |
-| Models/Asset.cs | Uniform assetmodel in geheugen |
-| Models/ImportResult.cs | Resultaat met jobId, mappingVersion, read, assets en quarantaine |
-| NetUnify.Api.Tests/LianderConnectorTests.cs | 15 vaste HTTP-scenario's voor CRS-controle, afgekapt antwoord en bruikbaarheid van features; daarnaast 7 gevallen in LianderConnectorFailureTests |
-| NetUnify.Api.Tests/UnitTest1.cs | 15 vaste xUnit-scenario's voor mapping, afkeur, tellingen en geometriebehoud |
-| Mapping/RdToWgs84Transformer.cs | RD-naar-WGS84-uitvoerkopie met ProjNET 2.1.0, gebruikt door de Development-routes |
-| NetUnify.Api.Tests/RdToWgs84TransformerTests.cs | 3 tests voor referentiepunt, geometriebehoud, meerdere paden en verkeerd invoer-SRID |
-| Mapping/AssetGeoJsonMapper.cs | Bouwt een FeatureCollection met WGS84-MultiLineStrings, asset-ID en drie bronverwijzingsvelden |
-| NetUnify.Api.Tests/AssetGeoJsonMapperTest.cs | Klasse AssetGeoJsonMapperTests met 2 tests voor lege collectie en geserialiseerde featurestructuur |
+## Resultaat en publicatie
 
-De ontwikkelaar bevestigde de live verwerking van 23 records en 15 geslaagde automatische tests. Details, beperkingen en het NSGI-referentiepunt staan in het [datasheet](datasheet.md#b02--lokale-liander-verwerking-gecontroleerd-op-24-november-2026).
+Alle assets, quarantaine, kwaliteitscounters en snapshotmetadata worden bij de poging vastgelegd. In één succestransactie worden resultaat, definitieve tellingen, Succeeded, leasevrijgave, audit en de PublishedDataset-verwijzing geschreven. Ontbrekende jobverwijzingen, ongeldige aantallen, verkeerde mappingcontext of een verloren claim blokkeren publicatie.
 
-De interne geometrie gebruikt NetTopologySuite 2.6.0, MultiLineString en RD New. Voor kaartuitvoer is een getransformeerde kopie afgesproken, met ETRS89 gelijkgesteld aan WGS84 voor visualisatie. De afzonderlijke transformer gebruikt ProjNET 2.1.0 met een WKT-definitie en een zevenparameter-datumtransformatie naar WGS84. Deze benadering is geen volledige RDNAPTRANS-implementatie. De historische CRS-stap telde 34 tests; de actuele B03-suite telt 144 door de ontwikkelaar bevestigde geslaagde tests. Het NSGI-referentiepunt is gecontroleerd binnen een voorlopige tolerantie van 0.00001 graad per as. Verdere nauwkeurigheidscontrole en het publieke assets-endpoint volgen. `/dev/liander/sample` bevat de GeoJSON-collectie in het samenvattingsantwoord. `/dev/liander/geojson` levert rechtstreeks dezelfde collectievorm met `application/geo+json`. Beide routes halen per aanroep opnieuw brondata op en gebruiken hetzelfde vaste voorbeeld-job-ID. De ontwikkelaar bevestigde HTTP 200 en 23 MultiLineString-features bij 23 geaccepteerde assets; de routes zelf hebben nog geen automatische HTTP-integratietests.
+Een mislukte of geannuleerde poging vervangt nooit de vorige gepubliceerde snapshot. In afgebroken pogingen kunnen voorlopige counters bestaan; die worden als voorlopig getoond en niet op een definitieve balans geforceerd.
 
-LianderConnector vereist spatialReference.wkid 28992. Als latestWkid aanwezig is, moet ook die 28992 zijn. Ontbrekende, ongeldige of afwijkende CRS-metadata stopt de volledige aanroep voor het uitlezen van features; dit is geen quarantaine per record. Na deze wijziging bevestigde de ontwikkelaar via /dev/liander/sample mappingVersion liander-lv-v1, 23 gelezen, 23 geaccepteerd, 0 in quarantaine, countsBalance true en errors []. Ook /dev/liander/geojson is na de wijziging opnieuw door de ontwikkelaar gecontroleerd: HTTP 200, application/geo+json, FeatureCollection en 23 features.
+De huidige TryComplete bewaart resultaat en status alleen binnen één geheugeninstantie. Het retourneert bestaande objectreferenties en is geen onveranderlijke snapshot, database-transactie of cloudpublicatie. De duurzame repository moet kopieën/DTO's teruggeven en objectmutatie buiten het repositoryprotocol voorkomen.
 
-De lokale proef gebruikt een vast fictief job-ID en genereert nieuwe asset-ID's per aanroep. Het fictieve jobs-endpoint blijft een afzonderlijke B01-proef. Duurzame jobs, opslag, herhaalbaarheid tussen pogingen, gepubliceerde datasetsnapshots, export en autorisatie vragen vervolgimplementatie. B03 voegt wel een bestandshash voor de lokale Stedin-bron toe. De volledige D03-review blijft open.
+## Geometrie en kwaliteit
 
-## B03 — Huidige drie bronpaden
+Intern RD New, MultiLineString, volledige paden en puntvolgorde. GeoJSON gebruikt een aparte WGS84-kopie, longitude vóór latitude, zonder crs-member. De bestaande ProjNET-benadering en voorlopige tolerantie blijven expliciet: geen volledige RDNAPTRANS en slechts één onafhankelijk referentiepunt gecontroleerd.
 
-Liander, Enexis en Stedin zijn aangesloten via zes Development-routes in Program.cs. Iedere bron gebruikt een eigen connector, assetmapper en importprocessor. Liander en Enexis delen ArcGisGeometryMapper. Stedin leest lokale shapefiles via NetTopologySuite.IO.Esri.Shapefile 1.2.0, valideert PRJ/CPG en gebruikt een eigen geometriemapper. Alle paden leveren hetzelfde Asset- en ImportResult-model in geheugen.
+Kwaliteitscounters worden gemeten bij bronvalidatie en opgeslagen. Meet ID-volledigheid, extra dubbele ID-voorkomens, aantal wegens duplicaat afgekeurde records, geometrische bruikbaarheid en bekende spanning/materiaal afzonderlijk. Afkeurprioriteit blijft ongewijzigd: alle dubbele technische ID's worden afgekeurd vóór de uiteindelijke geometriemapping. Een niet-uitgevoerde geometriecontrole mag niet als een gemeten fout of succes worden afgeleid uit alleen de quarantainecode.
 
-Enexis normaliseert spanningseenheden. Stedin combineert fysiek recordnummer en oorspronkelijke Id voor een technische sleutel binnen een met SHA-256 geïdentificeerde bestandsversie. Deze herleidbaarheid vervangt geen duurzame assetidentiteit of opgeslagen DatasetSnapshot. De source-specifieke processors keuren alle dubbele technische sleutels af vóór geometrievalidatie.
+Onbekende of niet gemeten waarden worden null met een verklaring; noemer nul geeft null. Dichtheid gebruikt alleen de lengte van een RD-geometriekopie binnen het expliciete analysegebied, gedeeld door de oppervlakte in km². Bewaarde geometrie en exports blijven volledig. Zonder geldig gebied is dichtheid null; Stedin heeft standaard geen bbox. De drie bronselecties worden niet als vergelijkbare volledige netten gerangschikt.
 
-De ontwikkelaar bevestigde 144 geslaagde tests en 23 Liander-, 18 Enexis- en 3 Stedin-assets met evenveel GeoJSON-features en sluitende tellingen. Selecties, mappings en grenzen staan in [B03](b03-drie-bronnen.md); actuele bestanden in de [bestandsschets](bestandsschets.md). De eerder beschreven worker, opslag, audit en rolcontrole blijven voorstellen voor vervolgwerk.
+## Security en observatie
+
+De API valideert Entra-tokenissuer, audience, scopes en rollen. Lezen vereist Analyst of Admin; muteren vereist Admin. Autorisatie gebeurt server-side. Development-auth mag alleen in een expliciet lokaal profiel en is buiten Development niet activeerbaar. Productie zonder geldige identityconfiguratie start niet met anonieme imports.
+
+Logging gebruikt trace-ID, job-ID en veilige foutcode. Audit wordt transactioneel vastgelegd. User secrets zijn lokaal; cloud gebruikt managed identity voor SQL/opslag en Key Vault waar geheimen nodig zijn. Deployment en keys/rollen worden pas na account- en kostcontrole ingericht.
+
+Externe docent-review, Azure-eligibility en vrijgave van bronherpublicatie blijven afzonderlijke oplevercontroles.
