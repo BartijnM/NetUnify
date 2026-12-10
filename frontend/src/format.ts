@@ -20,6 +20,17 @@ export function formatPercent(value: number | null | undefined, unknown = 'n.v.t
   return value === null || value === undefined ? unknown : `${decimal.format(value)}%`;
 }
 
+export function formatNumber(value: number | null | undefined, digits: number, unknown = 'onbekend'): string {
+  if (value === null || value === undefined) return unknown;
+  return new Intl.NumberFormat('nl-NL', { maximumFractionDigits: digits }).format(value);
+}
+
+/** Lengte in meters; vanaf 1 km in kilometers. */
+export function formatLength(meters: number | null | undefined, unknown = 'onbekend'): string {
+  if (meters === null || meters === undefined) return unknown;
+  return meters >= 1000 ? `${formatNumber(meters / 1000, 2)} km` : `${formatNumber(meters, 0)} m`;
+}
+
 export function formatSelection(selection: { kind: string; bbox: number[] | null; limit?: number; crs: string }): string {
   if (selection.kind === 'bbox' && selection.bbox) return `Vaste ${selection.crs}-bbox [${selection.bbox.join(', ')}]`;
   if (selection.kind === 'firstActiveRecords') return `Eerste ${selection.limit ?? '?'} actieve records, zonder bbox`;
