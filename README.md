@@ -1,25 +1,31 @@
 # NetUnify
 
-NetUnify zet open liggingsdata van Liander, Enexis en Stedin om naar één assetmodel. De C# / ASP.NET Core-backend verwerkt lokaal drie beperkte bronselecties en levert GeoJSON voor kaartweergave. Jobs met opslag, kwaliteitsinzichten, beveiliging en frontendintegratie zijn vervolgwerk.
+NetUnify zet open liggingsdata van Liander, Enexis en Stedin om naar één assetmodel voor jobs, kwaliteitsinzichten, kaartweergave en exports.
 
-**Liggingsdata voor analyse en demonstratie. Geen KLIC en geen informatie voor graafveiligheid.** Deze grens geldt ook voor de UI.
+**Open liggingsdata voor analyse en demonstratie. Geen KLIC en geen informatie voor graafveiligheid.**
 
-## Stand op 7 december 2026
+## Actuele stand — 10 december 2026
 
-B02 en B03 zijn afgerond voor de beschreven lokale selecties: 23 Liander-, 18 Enexis- en 3 Stedin-assets. De ontwikkelaar bevestigde 144 geslaagde automatische tests en een live controle met sluitende tellingen en evenveel GeoJSON-features als geaccepteerde assets voor iedere bron. De precieze scope en het bewijs staan in [B03: drie bronnen](backend/docs/b03-drie-bronnen.md).
+De backend bevat drie beperkte bronpaden, een jobmodel, lokale job-/resultaatopslag, eenmalig lokaal claimen en een Liander-jobuitvoerder. De onderdelen vormen nog geen volledige duurzame uitvoeringsketen. Twee Development-jobroutes maken en lezen wachtende voorbeeldjobs; het publieke jobsoverzicht is nog fictief.
 
-Intern gebruiken alle bronnen RD New en MultiLineString. Zes Development-routes bieden per bron een samenvatting en GeoJSON met een WGS84-geometriekopie. Het jobs-endpoint toont afzonderlijke fictieve jobs. De volledige D03-review, frontendkoppeling, publieke assets-API, database, duurzame jobuitvoering en verdere transformatienauwkeurigheid blijven open.
+De assistent heeft op 10 december 2026 de bestaande suite uitgevoerd: **231 geslaagd, 0 mislukt, 0 overgeslagen**. Dit is een automatische controle met vaste bronantwoorden en fixtures, geen herhaalde live controle. De ontwikkelaar bevestigde eerder 23/18/3 geaccepteerde Liander-/Enexis-/Stedin-records met evenveel GeoJSON-features. Zie [B03](backend/docs/b03-drie-bronnen.md).
 
-## Repo-indeling
+De ontwikkelaar heeft opdracht gegeven backend én frontend te laten afbouwen, per featurebranch. Deze D03-branch legt het bouwontwerp vast; productie-implementatie, docent-review en Azure-accountcontroles volgen nog. Frontendcode is nog niet gebouwd. Er zijn geen Azure-resources aangemaakt.
 
-| Locatie | Inhoud |
+## Wegwijzer
+
+| Document | Inhoud |
 | --- | --- |
-| [Backend](backend/README.md) | Starten, tests, routes en documentatie |
-| [Backend-TODO](backend/TODO.md) | Taken en acceptatiecriteria |
-| [Datasheet](backend/docs/datasheet.md) | Bronfeiten, mappings, controles en open vragen |
-| [Architectuur](backend/docs/architectuur.md) | Backendarchitectuur en infoschema |
-| `frontend/` | Bestemd voor de afzonderlijke frontendwerkstroom; nog geen frontendimplementatie toegevoegd |
-| [API-contract](docs/api-contract.md) | Gedeeld API-voorstel |
-| [Scope](docs/scope.md) | Gedeelde scope en integratieafspraken |
+| [Scope](docs/scope.md) | Opdracht, grenzen en verantwoordelijkheden |
+| [Technische opzet](docs/technische-opzet.md) | Samenhang frontend, API, worker en opslag |
+| [API-contract](docs/api-contract.md) | Doelcontract en afzonderlijk de huidige routes |
+| [Afrondingsplan](docs/afrondingsplan.md) | Featurebranches en acceptatiecriteria |
+| [Azure-deployment](docs/azure-deployment.md) | Gratis demoprofiel, accountvoorwaarden en deploymentstappen |
+| [Backend](backend/README.md) | Starten en huidige Development-routes |
+| [Backend-TODO](backend/TODO.md) | Gecontroleerde en open backendtaken |
+| [Architectuur](backend/docs/architectuur.md) | Gegevensmodel, claims, herstel en publicatie |
+| [Datasheet](backend/docs/datasheet.md) | Bronfeiten, mappings en open bronvragen |
+| [Frontend](frontend/README.md) | Gekozen frontendopzet en schermen |
+| [Frontend-TODO](frontend/TODO.md) | Frontendtaken en controles |
 
-Ontwerpvoorstellen zijn geen geïmplementeerde garanties. Bronselecties verschillen in gebied en spanningsklasse; de lokale controles bewijzen geen landelijke dekking of onderlinge netvergelijkbaarheid.
+Een ontwerpafspraak beschrijft te bouwen gedrag. Alleen een vastgelegde uitgevoerde controle bewijst dat gedrag.
