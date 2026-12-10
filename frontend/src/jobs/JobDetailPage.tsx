@@ -7,6 +7,7 @@ import { Empty, ErrorMessage, Loading } from '../components/Status';
 import { formatCount, formatDateTime, formatSelection } from '../format';
 import { hasRole, useSession } from '../session/SessionContext';
 import { usePaged } from '../usePaged';
+import { JobExports } from './Exports';
 import { StatusBadge } from './JobsPage';
 import { describeEvent, describeJobError, describeReason, isActive, statusLabels } from './labels';
 import { timing } from './timing';
@@ -73,6 +74,7 @@ function JobDetail({ jobId }: { jobId: string }) {
       {pollError !== null && <ErrorMessage error={pollError} onRetry={reload} />}
       <JobFacts job={job} />
       <JobActions job={job} onChanged={reload} />
+      <JobExports job={job} />
       <h2>Quarantaine</h2>
       <QuarantineList job={job} />
       <h2>Auditlog</h2>

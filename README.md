@@ -14,9 +14,9 @@ De doel-API is beschermd: Analyst/Admin lezen, Admin muteren, met CSRF op mutati
 
 B05 voegt GET /api/v1/assets (versievast gepagineerde GeoJSON met bbox-/bron-/spannings-/materiaalfilters) en GET /api/v1/insights (importkwaliteit, selectiemix en gebiedsgebonden dichtheid) toe. Na B05 voerde de assistent de volledige suite uit: **458 geslaagd, 0 mislukt, 1 overgeslagen**, met tijdelijke databases en fixtures; zie [B05](backend/docs/b05-inzichten.md).
 
-De frontendbasis (React/TypeScript/Vite) staat in [frontend](frontend/README.md): layout, navigatie, API-client, sessiestatus en een overzicht met echte broncatalogus. De assistent controleerde 20 frontendtests, typecheck/build en een rooktest achter de Vite-proxy. Daarna zijn jobslijst, jobdetail (polling, voorlopige tellingen, quarantaine, audit) en starten/annuleren/retry voor Admin gebouwd; in totaal 38 frontendtests slagen. Daarna kwamen de ArcGIS-kaart (drie bronlagen, filters, gebied, popups, bronversies) en de kwaliteitsinzichten; in totaal 54 frontendtests slagen, plus een visuele controle met een tijdelijke harness.
+De frontendbasis (React/TypeScript/Vite) staat in [frontend](frontend/README.md): layout, navigatie, API-client, sessiestatus en een overzicht met echte broncatalogus. De assistent controleerde 20 frontendtests, typecheck/build en een rooktest achter de Vite-proxy. Daarna zijn jobslijst, jobdetail (polling, voorlopige tellingen, quarantaine, audit) en starten/annuleren/retry voor Admin gebouwd; in totaal 38 frontendtests slagen. Daarna kwamen de ArcGIS-kaart (drie bronlagen, filters, gebied, popups, bronversies) en de kwaliteitsinzichten; in totaal 54 frontendtests slagen, plus een visuele controle met een tijdelijke harness. Daarna kwamen GeoJSON- en quarantaine-CSV-exports met geblokkeerde acties en nette downloadfouten; in totaal 63 frontendtests slagen.
 
-Het opleverdoel blijft een lokale demo met backend én frontend. Een optioneel Azure-plan volstaat. Exportknoppen, lokale accounts, integratie, CI en docent-review volgen nog.
+Het opleverdoel blijft een lokale demo met backend én frontend. Een optioneel Azure-plan volstaat. Lokale accounts, integratie, CI en docent-review volgen nog.
 
 ## Wegwijzer
 
