@@ -5,10 +5,13 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 
 builder.Services.AddScoped<NetUnify.Api.Services.JobService>();
+builder.Services.AddScoped<NetUnify.Api.Services.ImportJobService>();
+builder.Services.AddScoped<NetUnify.Api.Services.LianderJobExecutor>();
 
 builder.Services.AddHttpClient<NetUnify.Api.Connectors.LianderConnector>();
 builder.Services.AddHttpClient<NetUnify.Api.Connectors.EnexisConnector>();
 builder.Services.AddScoped<NetUnify.Api.Connectors.StedinConnector>();
+builder.Services.AddSingleton<NetUnify.Api.Storage.InMemoryImportJobStore>();
 
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
@@ -221,7 +224,7 @@ if (app.Environment.IsDevelopment())
             }).ToArray()
         });
     });
-    
+
     app.MapGet("/dev/stedin/geojson", async (
         NetUnify.Api.Connectors.StedinConnector connector,
         IWebHostEnvironment environment,
@@ -254,6 +257,46 @@ if (app.Environment.IsDevelopment())
         return Results.Json(
             geoJson,
             contentType: "application/geo+json");
+    });
+    app.MapPost("/dev/jobs/sample", (
+        NetUnify.Api.Services.ImportJobService service) =>
+    {
+        var job = service.Create(
+            "Liander",
+            "Liander_Open_Data_Elektra/112",
+            DateTimeOffset.UtcNow);
+
+        return Results.Created(
+            $"/dev/jobs/{job.JobId}",
+            new
+            {
+                job.JobId,
+                status = job.Status.ToString().ToLowerInvariant()
+            });
+    });
+
+    app.MapGet("/dev/jobs/{jobId:guid}", (
+        Guid jobId,
+        NetUnify.Api.Services.ImportJobService service) =>
+    {
+        var job = service.GetById(jobId);
+
+        if (job is null)
+        {
+            return Results.NotFound();
+        }
+
+        return Results.Ok(new
+        {
+            job.JobId,
+            job.Operator,
+            job.Dataset,
+            status = job.Status.ToString().ToLowerInvariant(),
+            job.SubmittedAt,
+            job.StartedAt,
+            job.FinishedAt,
+            job.RetryOf
+        });
     });
 }
 

@@ -127,3 +127,107 @@ Enexis en Stedin zijn met eigen connectors, mappers en processors aangesloten op
 De ontwikkelaar bevestigde achtereenvolgens 60, 92, 116 en uiteindelijk 144 geslaagde tests. De eindcontrole gaf Liander 23/23/0, Enexis 18/18/0 en Stedin 3/3/0 (gelezen/geaccepteerd/quarantaine), met sluitende tellingen, respectievelijk 23/18/3 GeoJSON-features en de juiste operator. De afzonderlijke Enexis- en Stedin-GeoJSON-controles gaven HTTP 200, application/geo+json en MultiLineString. De Stedin-snapshot-ID was bij herhaling gelijk.
 
 B03 is afgevinkt voor deze beperkte selecties. Documentatie is bijgewerkt; deze documentatiestap voerde de tests of live queries niet opnieuw uit. B04, volledige D03-review, frontendintegratie, publieke assets-API, opslag en beveiliging blijven open. De [B03-afronding](docs/b03-drie-bronnen.md) bevat bewijs en grenzen. Geen KLIC en geen informatie voor graafveiligheid.
+
+## 8 december 2026 — Eerste B04-jobmodel gecontroleerd
+
+ImportJob en ImportJobStatus zijn toegevoegd. Nieuwe jobs krijgen een eigen ID en beginnen als Queued. Start registreert een UTC-starttijd en verandert de status naar Running. Een tweede start en een start vóór de aanmaaktijd worden geweigerd zonder de bestaande toestand te wijzigen. Deze bewaking betreft één jobobject; duurzame claims tussen workers zijn nog niet gebouwd.
+
+De ontwikkelaar bevestigde de build en 154 geslaagde tests, waaronder 10 nieuwe jobmodelgevallen. De assistent heeft het model en de testcode gelezen, maar de build en tests niet opnieuw uitgevoerd. Het fictieve jobs-endpoint en de bronroutes blijven onafhankelijk van dit model. Duurzame opslag, jobclaims, begrensde workers, annulering, retry, export en audit blijven vervolgwerk. B04 blijft als geheel open.
+
+Het eerste jobmodel is als afzonderlijke B04-subtaak afgevinkt. Bij deze documentatie-update zijn geen applicatiecode of tests gewijzigd en geen Git-commando's uitgevoerd. De ontwikkelaar meldde dat de B04-wijzigingen op develop zijn gemaakt en bestemd zijn voor features/b04; de branchwissel en commit zijn nog niet bevestigd.
+
+## 8 december 2026 — B04: succesvol afronden gecontroleerd
+
+ImportJob ondersteunt nu Succeeded en FinishedAt. Succeed staat alleen een overgang vanuit Running toe, rekent de eindtijd om naar UTC en weigert een eindtijd vóór de starttijd. Gelijke start- en eindtijd zijn toegestaan. Ongeldige acties behouden de bestaande toestand; een geslaagde job kan niet opnieuw worden gestart of afgerond.
+
+Vijf aanvullende tests controleren deze overgangen, UTC-opslag, tijdgrenzen en behoud van toestand na afkeur. De ontwikkelaar bevestigde geslaagde build en testuitvoering. De eerdere suite telde 154 bevestigde geslaagde tests; met deze vijf gevallen is het verwachte totaal 159, maar de exacte telling is bij deze bevestiging niet afzonderlijk teruggekoppeld. De assistent heeft code en tests gelezen en deze controles niet opnieuw uitgevoerd.
+
+De eerdere branchkwestie is opgelost: lokale metadata bevestigde features/b04 met de eerste jobmodelcommit 471eb30, terwijl develop op B03-commit c7f9e6c bleef. De commit van deze tweede subtaak is nog niet bevestigd. B04 blijft als geheel open. Deze update wijzigt uitsluitend documentatie; er zijn geen Git-commando's uitgevoerd.
+
+## 8 december 2026 — B04: mislukt afsluiten gecontroleerd
+
+ImportJob ondersteunt nu Failed. Fail sluit alleen een lopende job af, bewaart FinishedAt in UTC en weigert een eindtijd vóór de starttijd. Gelijke start- en eindtijd zijn toegestaan. Een wachtende of reeds afgesloten job kan niet als mislukt worden afgesloten; een mislukte job kan niet opnieuw starten of alsnog succesvol eindigen.
+
+Vijf aanvullende tests controleren de overgang, UTC-opslag, tijdgrenzen en behoud van toestand bij geweigerde acties. De ontwikkelaar bevestigde de build en 164 geslaagde tests voor de volledige suite. De assistent heeft model en testcode gelezen, maar de build en tests niet opnieuw uitgevoerd.
+
+Deze derde B04-subtaak is afzonderlijk afgevinkt. B04 blijft als geheel open: annulering, retry, begrensde uitvoering, duurzame opslag, export en audit volgen later. Het jobmodel voert nog geen bronverwerking uit. De commit van deze subtaak is nog niet bevestigd. Bij deze documentatie-update zijn geen applicatiecode of tests gewijzigd en geen Git-commando's uitgevoerd.
+
+## 8 december 2026 — B04: annulering in het jobmodel gecontroleerd
+
+ImportJob ondersteunt nu Cancelled. Cancel registreert voltooide annulering vanuit Queued of Running. FinishedAt wordt in UTC opgeslagen en mag niet vóór SubmittedAt respectievelijk StartedAt liggen. StartedAt blijft behouden, ook wanneer deze null is bij een nooit gestarte job. Afgesloten jobs weigeren verdere overgangen.
+
+Acht aanvullende testgevallen controleren beide toegestane beginstatussen, UTC, tijdgrenzen en behoud van toestand na afkeur. De ontwikkelaar bevestigde geslaagde build en testuitvoering. Na de eerder expliciet bevestigde 164 geslaagde tests is het verwachte totaal 172; de exacte telling is voor deze stap niet afzonderlijk teruggekoppeld. De assistent heeft de toegevoegde methode en testdeclaraties gelezen en geen build of tests uitgevoerd.
+
+Cancel onderbreekt zelf geen verwerking. Een toekomstige worker mag een lopende job pas Cancelled maken nadat de verwerking is gestopt. Een annuleringsverzoek, doorgifte van CancellationToken, begrensde uitvoering, duurzame claims en opslag, retry, export en audit blijven vervolgwerk. B04 blijft als geheel open. De commit van deze subtaak is nog niet bevestigd.
+
+Tussendoor bevestigde de ontwikkelaar dat het verwijderen van de reeds gemergede B01- en B03-branches op GitHub is gelukt. Deze opruiming is niet door de assistent uitgevoerd of live geverifieerd. Bij deze documentatie-update zijn geen applicatiecode of tests gewijzigd en geen Git-commando's uitgevoerd.
+
+## 8 december 2026 — B04: retry in het jobmodel gecontroleerd
+
+CreateRetry is toegevoegd met een alleen bij initialisatie instelbare RetryOf. Alleen Failed en Cancelled mogen een nieuwe poging opleveren. De nieuwe poging krijgt een eigen job-ID, begint als Queued en neemt operator en dataset over. SubmittedAt wordt UTC en mag niet vóór FinishedAt van de vorige poging liggen. Start- en eindtijd van de nieuwe poging zijn null. De vorige poging blijft ongewijzigd; RetryOf verwijst bij een keten naar de direct voorafgaande poging.
+
+Tien aanvullende testgevallen controleren toegestane en geweigerde statussen, annulering met en zonder start, UTC, tijdgrenzen, nieuwe ID's, brongegevens, behoud van de vorige poging en de retryketen. De ontwikkelaar bevestigde geslaagde build en testuitvoering. Het verwachte totaal na de eerdere 164 tests, acht annuleringsgevallen en tien retrygevallen is 182; de exacte telling is bij deze bevestiging niet afzonderlijk teruggekoppeld. De assistent heeft methode en testcode gelezen, maar de build en tests niet opnieuw uitgevoerd.
+
+Dit maakt een nieuw jobobject; inplanning, daadwerkelijke uitvoering, begrenzing, duurzame claims en opslag, bescherming tegen dubbele retry-aanvragen, export en audit blijven vervolgwerk. B04 blijft als geheel open. De commit van deze afzonderlijke subtaak is nog niet bevestigd. Alleen TODO en voortganglog zijn bij deze documentatiestap gewijzigd; geen applicatiecode, tests of Git-commando's.
+
+## 8 december 2026 — B04: lokale jobopslag gecontroleerd
+
+InMemoryImportJobStore is toegevoegd onder Storage. TryAdd weigert null en voegt een job alleen toe wanneer diens job-ID nog ontbreekt. GetById retourneert hetzelfde opgeslagen jobobject of null bij een onbekende ID. ConcurrentDictionary beschermt de verzameling bij gelijktijdig toevoegen en opzoeken; dit beschermt geen statuswijzigingen op de jobobjecten en implementeert geen workerclaims.
+
+Vijf tests controleren toevoegen en ophalen, dubbele toevoegingen, onbekende ID's, null-invoer, afzonderlijke jobs en 32 gelijktijdige toevoegingen van dezelfde job, waarvan precies één mag slagen. De ontwikkelaar bevestigde de build en expliciet 187 geslaagde tests voor de volledige suite. De assistent heeft opslagklasse en tests gelezen en deze controles niet opnieuw uitgevoerd.
+
+De opslag is nog niet geregistreerd of gekoppeld aan routes en services. Gegevens bestaan alleen zolang de opslaginstantie bestaat; deze stap biedt geen herstartbestendigheid, database, capaciteitsgrens of bescherming tegen dubbele verwerking door workers. Aansluiting op de applicatie en de verdere B04-onderdelen volgen later. B04 blijft als geheel open. De commit van deze afzonderlijke subtaak is nog niet bevestigd. Deze documentatiestap wijzigt alleen TODO en voortganglog; geen applicatiecode, tests of Git-commando's.
+
+## 8 december 2026 — B04: gedeelde jobopslag geregistreerd
+
+Program.cs registreert InMemoryImportJobStore met AddSingleton vóór builder.Build. Hierdoor kunnen toekomstige afnemers binnen dezelfde applicatie dezelfde opslaginstantie via dependency injection opvragen. De registratie is nog niet gekoppeld aan een jobservice, route of worker; daadwerkelijk gebruik volgt in een volgende stap.
+
+De ontwikkelaar bevestigde geslaagde build en testuitvoering na de registratie. Er zijn geen nieuwe testgevallen toegevoegd; het verwachte totaal blijft de eerder bevestigde 187 tests. De assistent heeft de registratieregel gelezen en build en tests niet opnieuw uitgevoerd. De singleton beschermt geen jobstatusovergangen, bewaart niets bij herstart en deelt geen gegevens tussen afzonderlijke processen of Azure-instanties.
+
+De registratie is als afzonderlijke B04-subtaak afgevinkt. B04 blijft als geheel open. De commit van deze subtaak is nog niet bevestigd. Bij deze documentatie-update zijn alleen TODO en voortganglog gewijzigd, zonder applicatiecode, tests of Git-commando's.
+
+## 8 december 2026 — B04: jobservice gecontroleerd
+
+ImportJobService is toegevoegd en met AddScoped geregistreerd in Program.cs. Create maakt een ImportJob aan, bewaart deze via InMemoryImportJobStore en retourneert de opgeslagen job. GetById retourneert de gevonden job of null. De singletonopslag kan door verschillende service-instanties worden gebruikt. Twee Create-aanroepen met dezelfde invoer leveren afzonderlijke jobs; bescherming tegen dubbele aanvragen is nog niet gebouwd.
+
+Zes servicetests controleren een ontbrekende opslagdependency, aanmaken en terugvinden, onbekende ID's, delen van een opslaginstantie tussen services, afzonderlijke aanvragen en behoud van een bestaande job na ongeldige invoer. De ontwikkelaar bevestigde geslaagde build en testuitvoering. Na de eerder bevestigde 187 tests is het verwachte totaal 193; de exacte telling is bij deze bevestiging niet afzonderlijk teruggekoppeld. De assistent heeft service, tests en registratie gelezen en deze controles niet opnieuw uitgevoerd. De tests construeren de services zelf en controleren de registratie in Program.cs niet afzonderlijk.
+
+Routes en workers gebruiken ImportJobService nog niet. De service plant geen verwerking in en biedt geen duurzame opslag, claims of uitvoeringsgaranties. B04 blijft als geheel open. De commit van deze afzonderlijke subtaak is nog niet bevestigd. Alleen TODO en voortganglog zijn bij deze documentatiestap gewijzigd; geen applicatiecode, tests of Git-commando's.
+
+## 8 december 2026 — B04: Development-jobroutes handmatig gecontroleerd
+
+Program.cs biedt binnen het Development-blok POST /dev/jobs/sample en GET /dev/jobs/{jobId:guid}. POST maakt via ImportJobService een Liander-job voor Liander_Open_Data_Elektra/112 aan met de huidige UTC-tijd en retourneert 201 Created, job-ID, status en een Location naar de ophaalroute. GET retourneert de gevonden jobgegevens of 404 voor een onbekend ID.
+
+De ontwikkelaar bevestigde de build en voerde de HTTP-proef uit. Aanmaken gaf 201 en een Location met hetzelfde job-ID. Ophalen in een volgend verzoek werkte: SameJobId true, status queued, operator Liander en de juiste dataset. SubmittedAt was 2026-12-08T13:05:38.1848642+00:00; StartedAt, FinishedAt en RetryOf waren null. Het onbekende nul-GUID gaf 404. Dit toont behoud van de job tussen deze verzoeken binnen het draaiende API-proces. De assistent heeft de routes gelezen en geen HTTP-aanroepen of tests uitgevoerd.
+
+Er zijn bij deze stap geen automatische HTTP-integratietests toegevoegd en geen nieuwe volledige testtelling gemeld. De proef start geen bronverwerking; de job blijft Queued. Het publieke fictieve jobs-overzicht is afzonderlijk. Duurzame opslag, workers, claims, begrenzing, herstel, export en audit blijven vervolgwerk. B04 blijft als geheel open. De commit van deze subtaak is nog niet bevestigd. Alleen TODO, voortganglog en backend-README zijn bij deze documentatie-update gewijzigd; geen applicatiecode, tests of Git-commando's.
+
+## 8 december 2026 — B04: eenmalig lokaal claimen gecontroleerd
+
+InMemoryImportJobStore heeft een _stateLock en TryStart. Onder hetzelfde slot worden bestaan en status Queued gecontroleerd en wordt job.Start aangeroepen. Alleen de eerste geldige claim via deze opslaginstantie geeft true; onbekende en niet-wachtende jobs geven false. Een ongeldige starttijd wordt door het model geweigerd voordat de toestand wijzigt. ImportJobService biedt TryStart aan via de gedeelde opslag.
+
+ImportJobClaimTests bevat negen testgevallen voor claimen, UTC-starttijd, onbekende ID, herhaalde claim, tijdafkeur met herstel, de drie eindstatussen, verschillende jobs en 32 claims via twee services met dezelfde opslag. Bij de parallelle test moet precies één claim slagen. De ontwikkelaar bevestigde geslaagde build en testuitvoering. Het verwachte totaal is 202; de exacte telling is voor deze stap niet afzonderlijk gemeld. De assistent heeft opslag, service en tests gelezen en build en tests niet opnieuw uitgevoerd.
+
+Deze claimbescherming geldt alleen voor TryStart-aanroepen via dezelfde opslaginstantie. Jobobjecten blijven rechtstreeks wijzigbaar; die wijzigingen vallen buiten dit slot. Er is nog geen worker, bronuitvoering, capaciteitsgrens, duurzame claim of bescherming tussen processen. De bestaande Development-routes maken en lezen alleen Queued-jobs. B04 blijft als geheel open. De commit van deze afzonderlijke subtaak is nog niet bevestigd. Alleen TODO en voortganglog zijn bij deze documentatie-update gewijzigd; geen applicatiecode, tests of Git-commando's.
+
+## 8 december 2026 — B04: Liander-jobuitvoerder gecontroleerd
+
+LianderJobExecutor is toegevoegd en scoped geregistreerd in Program.cs. ExecuteAsync accepteert alleen Liander / Liander_Open_Data_Elektra/112 en een job met status Running. De bestaande connector en processor worden gebruikt, met job.JobId als verwijzing in ImportResult, assets en quarantaine. De methode controleert de status; het eenmalige claimen moet de toekomstige aanroepende uitvoeringslaag via TryStart verzorgen.
+
+CancellationToken wordt doorgegeven aan de connector en gecontroleerd vóór het ophalen, na het ophalen en na verwerking. De processor is synchroon en merkt annulering tijdens verwerking pas na afloop op. De uitvoerder retourneert alleen het resultaat en bewaart of publiceert dit niet. Ook bij bronfouten en annulering sluit deze klasse de job niet zelf af; dat moet de uitvoeringslaag afhandelen.
+
+LianderJobExecutorTests bevat dertien vaste testgevallen voor ontbrekende dependencies en job, niet-ondersteunde bron, vier ongeldige statussen, job-ID en tellingen bij assets/quarantaine, lege selectie, HTTP-fout en annulering vóór en tijdens de bronaanroep. De testhandler doet geen live bronaanroepen. De ontwikkelaar bevestigde geslaagde build en testuitvoering. Het verwachte totaal is 215; de exacte telling is voor deze stap niet afzonderlijk teruggekoppeld. De assistent heeft uitvoerder, registratie en tests gelezen en deze controles niet opnieuw uitgevoerd.
+
+Routes en workers roepen de uitvoerder nog niet aan; de bestaande job-HTTP-proef levert nog Queued-jobs op. Resultaatopslag, het afsluiten van jobs vanuit de uitvoeringslaag en de overige B04-onderdelen blijven open. De commit van deze afzonderlijke subtaak is nog niet bevestigd. Alleen TODO en voortganglog zijn bij deze documentatie-update gewijzigd; geen applicatiecode, tests of Git-commando's.
+
+## 8 december 2026 — B04: resultaatopslag gecontroleerd en hervatpunt
+
+InMemoryImportJobStore bewaart ImportResult per job-ID. TryComplete vereist een bekende Running-job, niet-lege mappingversie, aanwezige lijsten, niet-negatieve en sluitende tellingen en passende job-ID's in assets en quarantaine. De methode roept Succeed aan en bewaart het resultaat onder hetzelfde _stateLock als TryStart. GetResult leest onder dit slot het opgeslagen resultaat of retourneert null. ImportJobService biedt beide methoden aan.
+
+Zestien nieuwe testgevallen controleren een resultaat met asset en quarantaine, lege verwerking, onbekende job, vier geweigerde statussen, drie ongeldige tellingen, verkeerde jobverwijzingen, tijdafkeur met herstel, dubbele afronding, 32 parallelle afrondingen en null-invoer. Bij parallel afronden mag precies één poging slagen en moet haar resultaat bewaard blijven. De ontwikkelaar bevestigde de build en expliciet 231 geslaagde tests voor de volledige suite. De assistent heeft opslag, service en tests gelezen en geen build of tests opnieuw uitgevoerd.
+
+Deze opslag gebruikt bestaande objectreferenties in geheugen. Rechtstreekse wijzigingen aan modelobjecten of resultaatinhoud vallen buiten de opslagbewaking. Het slot is lokaal aan één opslaginstantie en biedt geen database-transactie, herstartbestendigheid, claim tussen processen of atomaire publicatie van een datasetversie. Routes en workers verbinden de Liander-uitvoerder nog niet met claimen en resultaatopslag; de Development-jobproef blijft Queued-jobs maken en lezen. B04 blijft als geheel open.
+
+De ontwikkelaar wil deze subtaak zelf committen op features/b04 en daarna op 9 december 2026 verdergaan. De commit is nog niet bevestigd. Hervat eerst met kleine opslag-/servicemethoden om jobs bij falen en annulering onder hetzelfde slot af te sluiten. Verbind daarna in een kleine uitvoeringslaag TryStart, LianderJobExecutor en TryComplete, met gecontroleerde fout- en annuleringsafhandeling. Verdere workers, begrenzing, duurzame opslag, retry-inplanning, export en audit blijven open. Voer geen Git-commando's uit; de ontwikkelaar voert code en tests zelf in en uit.
+
+Bij deze documentatie-update zijn alleen backend/TODO.md, backend/voortganglog.md en backend/README.md gewijzigd; geen applicatiecode, tests of Git-commando's.

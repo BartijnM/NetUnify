@@ -2,6 +2,8 @@
 
 De backend van NetUnify verwerkt open elektriciteitskabeldata tot uniforme assets. B02 en B03 zijn lokaal gecontroleerd; de ontwikkelaar bevestigde op 7 december 2026 **144 geslaagde tests** en een gezamenlijke live controle van Liander, Enexis en Stedin. Zie [B03: drie bronnen](docs/b03-drie-bronnen.md) voor de afbakening en resultaten.
 
+B04 is op 8 december 2026 gestart met een intern jobmodel, lokale singletonopslag, jobservice, claimen, een Liander-uitvoerder en lokale resultaatopslag via TryComplete/GetResult. De ontwikkelaar bevestigde de build en **231 geslaagde tests**. De uitvoerder is nog niet gekoppeld aan een uitvoeringslaag of worker; de Development-jobroutes maken en lezen alleen wachtende jobs. De actuele stand en het hervatpunt staan in [TODO](TODO.md) en [voortganglog](voortganglog.md).
+
 ## Lokaal starten en testen
 
 Voer vanuit de reporoot uit met een .NET 10 SDK:
@@ -24,9 +26,22 @@ Voor Stedin moeten de vijf samenhangende bestanden `Middenspanningsverbindingen.
 | Enexis | `/dev/enexis/sample` | `/dev/enexis/geojson` | 18 |
 | Stedin | `/dev/stedin/sample` | `/dev/stedin/geojson` | 3 |
 
-Alle zes routes staan in `Program.cs` binnen de Development-controle. Samenvattingen bevatten mappingversie, tellingen, balans en afkeurmeldingen. Liander toont daarnaast `coordinateSamples` en `geoJson`; Enexis en Stedin tonen `assetSamples`, Stedin ook `snapshotId`. De GeoJSON-routes leveren een `FeatureCollection` met `application/geo+json`. Per geaccepteerde asset ontstaat één MultiLineString-feature met asset-ID en de properties `sourceRecordId`, `operator` en `sourceDataset`.
+Alle zes bronroutes staan in `Program.cs` binnen de Development-controle. Samenvattingen bevatten mappingversie, tellingen, balans en afkeurmeldingen. Liander toont daarnaast `coordinateSamples` en `geoJson`; Enexis en Stedin tonen `assetSamples`, Stedin ook `snapshotId`. De GeoJSON-routes leveren een `FeatureCollection` met `application/geo+json`. Per geaccepteerde asset ontstaat één MultiLineString-feature met asset-ID en de properties `sourceRecordId`, `operator` en `sourceDataset`.
 
 Liander en Enexis voeren per routeaanroep opnieuw een live query uit met een vaste bbox. Stedin leest per aanroep maximaal drie actieve records en berekent eerst de hash van alle vijf bestanden opnieuw; dat leest ongeveer 806 MB en kan langer duren. Er is geen hashcache. Assets krijgen per verwerking nieuwe GUID's, met een vast voorbeeld-job-ID per bron. Resultaten bestaan in geheugen.
+
+## Development-jobproef
+
+B04 biedt daarnaast twee routes voor het lokale jobmodel en de singletonopslag:
+
+| Methode en route | Gedrag |
+| --- | --- |
+| POST `/dev/jobs/sample` | Maakt een Queued-job aan voor Liander / Liander_Open_Data_Elektra/112; 201 met job-ID, status en Location |
+| GET `/dev/jobs/{jobId:guid}` | Geeft de gevonden jobgegevens terug, of 404 bij een onbekende ID |
+
+Beide routes staan uitsluitend binnen Development. De ontwikkelaar bevestigde op 8 december 2026 een geslaagde build en handmatig 201 met Location, terugvinden van dezelfde queued-job met de juiste brongegevens, UTC-aanmaaktijd en null voor starttijd, eindtijd en RetryOf. Een onbekend nul-GUID gaf 404. Automatische HTTP-integratietests zijn voor deze proef niet toegevoegd.
+
+Deze proef bewaart jobs alleen in het geheugen van één draaiend API-proces. Er wordt geen bronquery of verwerking gestart; de job blijft Queued. GET `/api/v1/jobs` blijft het afzonderlijke fictieve overzicht. Workers, begrensde uitvoering, duurzame opslag en claims, herstel, export en audit volgen later. Zie [TODO](TODO.md) en [voortganglog](voortganglog.md) voor de afzonderlijke B04-model- en servicestappen.
 
 ## GeoJSON controleren
 
