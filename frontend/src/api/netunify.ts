@@ -1,6 +1,7 @@
 import { ApiClient, withQuery, type RequestOptions, type ResponseWithLink } from './client';
 import type {
-  AssetFeatureCollection, AssetFilters, Insights, JobDetailDto, JobDto, JobStatus, Page,
+  AssetFeatureCollection, AssetFilters, CancelResult, Insights, JobAuditItem, JobDetailDto, JobDto,
+  JobErrorItem, JobStatus, Page,
   SessionUser, SourceCatalog,
 } from './types';
 
@@ -26,7 +27,29 @@ export class NetUnifyApi {
   }
 
   job(jobId: string, options?: RequestOptions): Promise<JobDetailDto> {
-    return this.client.get(`/api/v1/jobs/${encodeURIComponent(jobId)}`, options);
+    return this.client.get(jobPath(jobId), options);
+  }
+
+  /** Start een import. De sleutel hoort bij één bedoelde aanvraag en wordt bij herhaling hergebruikt. */
+  createJob(sourceProfile: string, mappingVersion: string, idempotencyKey: string,
+    options?: RequestOptions): Promise<JobDetailDto> {
+    return this.client.post('/api/v1/jobs', { sourceProfile, mappingVersion }, { ...options, idempotencyKey });
+  }
+
+  cancelJob(jobId: string, options?: RequestOptions): Promise<CancelResult> {
+    return this.client.post(`${jobPath(jobId)}/cancel`, undefined, options);
+  }
+
+  retryJob(jobId: string, idempotencyKey: string, options?: RequestOptions): Promise<JobDetailDto> {
+    return this.client.post(`${jobPath(jobId)}/retry`, undefined, { ...options, idempotencyKey });
+  }
+
+  jobErrors(jobId: string, cursor?: string, options?: RequestOptions): Promise<Page<JobErrorItem>> {
+    return this.client.get(withQuery(`${jobPath(jobId)}/errors`, { limit: 50, cursor }), options);
+  }
+
+  jobAudit(jobId: string, cursor?: string, options?: RequestOptions): Promise<Page<JobAuditItem>> {
+    return this.client.get(withQuery(`${jobPath(jobId)}/audit`, { limit: 50, cursor }), options);
   }
 
   /** Eerste assetpagina; vervolgpagina's via de geretourneerde next-link. */
@@ -42,6 +65,10 @@ export class NetUnifyApi {
   insights(filters: AssetFilters = {}, options?: RequestOptions): Promise<Insights> {
     return this.client.get(withQuery('/api/v1/insights', { ...filters }), options);
   }
+}
+
+function jobPath(jobId: string): string {
+  return `/api/v1/jobs/${encodeURIComponent(jobId)}`;
 }
 
 /** Nieuwe sleutel per bedoelde aanvraag; hergebruik hem bij een netwerkherhaling. */

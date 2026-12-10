@@ -92,6 +92,47 @@ main { flex: 1; width: 100%; max-width: 72rem; margin: 0 auto; padding: 1.5rem 1
 .facts dt { color: var(--muted); }
 .facts dd { margin: 0; overflow-wrap: anywhere; }
 
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+.block { display: block; }
+
+button {
+  font: inherit; padding: .45rem 1rem; border-radius: 4px; border: 1px solid var(--accent);
+  background: var(--accent); color: var(--accent-text); cursor: pointer;
+}
+button.secondary { background: var(--surface); color: var(--accent); }
+button.danger { background: var(--error-text); border-color: var(--error-text); }
+button:disabled { opacity: .6; cursor: not-allowed; }
+
+.panel { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 1rem; margin: 1rem 0; }
+.panel fieldset { border: 0; padding: 0; margin: 0 0 .75rem; }
+.panel legend { font-weight: 600; margin-bottom: .5rem; }
+.choice { display: flex; gap: .6rem; align-items: flex-start; padding: .5rem; border-radius: 4px; cursor: pointer; }
+.choice:hover { background: var(--bg); }
+.choice.disabled { color: var(--muted); cursor: not-allowed; }
+.choice input { margin-top: .3rem; }
+
+.filters { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; margin: 1rem 0; }
+.filters select { font: inherit; padding: .35rem .5rem; }
+
+.table-wrap { overflow-x: auto; margin: .5rem 0 1rem; }
+.data-table { width: 100%; border-collapse: collapse; background: var(--surface); }
+.data-table th, .data-table td { text-align: left; padding: .5rem .75rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+.data-table th { font-size: .9rem; color: var(--muted); }
+
+.status-queued { background: #e8eef7; color: #23415f; }
+.status-running { background: #dbe9fb; color: #0b3f7a; }
+.status-succeeded { background: var(--ok-bg); color: var(--ok-text); }
+.status-failed { background: var(--error-bg); color: var(--error-text); }
+.status-cancelled { background: #ececec; color: #3d3d3d; }
+
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: 1rem 0; }
+.actions .status { flex-basis: 100%; }
+.audit { padding-left: 1.25rem; }
+.audit li { margin-bottom: .3rem; }
+
 @media (max-width: 48rem) {
   .menu-toggle { display: inline-block; }
   .nav { display: none; width: 100%; order: 3; }
