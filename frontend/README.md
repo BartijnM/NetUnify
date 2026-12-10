@@ -1,12 +1,40 @@
 # Frontend NetUnify
 
-## Status en bouwkeuze — 10 december 2026
+## Status — 10 december 2026 (features/frontend-basis)
 
-De ontwikkelaar heeft ook de frontend aan deze werkstroom toegewezen. Er is nog geen frontendimplementatie; dit document beschrijft het bouwontwerp.
+De frontendbasis (F01) is gebouwd: React 19.3.1, TypeScript 7.0.2, Vite 8.4.2 en React Router 8.5.4, met exact vastgelegde versies en package-lock.json. Gecontroleerd met Node 24.21.0 en npm 12.2.2. ArcGIS Maps SDK volgt in features/frontend-kaart-inzichten.
 
-React + TypeScript + Vite vormen de frontend. ArcGIS Maps SDK for JavaScript verzorgt kaartweergave van de NetUnify-GeoJSON-API. Exacte versies en de pakketlock worden bij implementatie vastgelegd. Node 24.21.0 en npm 12.2.2 zijn op deze laptop aangetroffen.
+Aanwezig:
 
-De productiebouw wordt door ASP.NET Core vanaf dezelfde origin geserveerd. Tijdens ontwikkeling gebruikt Vite een expliciete API-proxy; er komt geen brede wildcard-CORS-configuratie.
+- Layout met skiplink, hoofdnavigatie (aria-current), focus naar de hoofdinhoud na navigatie, een Menu-knop met aria-expanded op smalle schermen en een **altijd zichtbare casusgrens** in kop en voet.
+- Herbruikbare API-client (src/api): cookies alleen op dezelfde origin, geen cache, CSRF-token uit /api/v1/auth/csrf voor mutaties (één vernieuwing bij CSRF_INVALID), Idempotency-Key, Problem Details als ApiError met veilige code en traceId, Retry-After, en Link-header-paginering die alleen relatieve /api/v1/-paden accepteert. Getypeerde DTO's voor jobs, bronnen, assets en inzichten.
+- Sessiestatus via GET /api/v1/auth/me: aangemeld (naam/rol), niet aangemeld (401) of **aanmelding nog niet beschikbaar** (404, tot I01). De UI kan zelf geen identiteit of rol kiezen; de server blijft leidend.
+- Overzicht met echte broncatalogus en huidige publicatie/kwaliteit uit GET /insights, met laad-, fout- (met trace-ID en opnieuw proberen), leeg- en 401-toestand. Onbekende waarden worden als onbekend/n.v.t. getoond, nooit als 0.
+- Jobs en Kaart zijn eerlijk gelabelde plekken voor de volgende branches, zonder fictieve gegevens. Een pagina met bronnen en beperkingen en een nette 404-pagina.
+
+De productiebouw wordt later door ASP.NET Core vanaf dezelfde origin geserveerd (b01-integratie/I02). Tijdens ontwikkeling gebruikt Vite een expliciete proxy voor alleen /api en /health naar http://localhost:5216 (aanpasbaar met NETUNIFY_API_ORIGIN); er is geen CORS-configuratie.
+
+## Starten en controleren
+
+Voer uit in **PowerShell** vanuit frontend/ (in Git Bash kan een afwijkende schijfletternotatie Vitest dubbel laden; dan meldt Vitest "failed to find the current suite"):
+
+~~~powershell
+npm ci
+npm test
+npm run build
+npm run dev
+~~~
+
+npm run build voert eerst de strikte typecheck uit en schrijft naar frontend/dist (buiten Git). npm run dev start http://localhost:5173; start de API daarnaast met het http-profiel. Tot I01 toont de UI terecht "niet aangemeld" omdat de beveiligde API 401 geeft.
+
+## Uitgevoerde controles (assistent, 10 december 2026)
+
+- 20 geslaagde Vitest-tests (jsdom): API-client (querystring, Link-header, same-origin, Problem Details, ongeldige foutinhoud, netwerkfout, annulering, CSRF eenmalig en één vernieuwing, Idempotency-Key, Retry-After) en app (casusgrens, skiplink, toetsenbordnavigatie met focus, mobiel menu, 404, overzicht met beschikbaarheid/publicatie/null, lege catalogus, 401 met I01-uitleg, anonieme sessie, foutherstel, onbereikbare server).
+- Typecheck en productiebuild zonder fouten; npm audit: 0 bekende kwetsbaarheden.
+- Rooktest met een echte API (tijdelijke SQLite-database, worker uit, geen bronaanroepen) achter de Vite-proxy: pagina en SPA-route 200; /health/live en /ready 200; /api/v1/sources en /assets 401 als problem+json; /auth/me 404; CSRF-cookie gezet.
+- Headless Edge-screenshots op 1280 en 600 px: navigatie, Menu-knop, casusgrens en foutmelding passen zonder horizontale overflow. Headless Edge dwingt minimaal 496 px af; een echte telefoon is niet getest.
+
+De testidentiteit bestaat alleen als nep-fetch in src/test/fakeApi.ts; de app bevat geen authbypass.
 
 ## Schermen
 
