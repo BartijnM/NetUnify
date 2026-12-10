@@ -116,7 +116,8 @@ describe('jobslijst', () => {
 
   it('meldt een ontbrekende sessie bij de jobslijst', async () => {
     renderAt('/jobs', { ...analyst, 'GET /api/v1/jobs': () => problem(401, 'UNAUTHORIZED') });
-    expect(await screen.findByRole('alert')).toHaveTextContent('niet aangemeld');
+    expect(await screen.findByText('Uw sessie is verlopen of beëindigd. Meld u opnieuw aan.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Aanmelden' })).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 
@@ -186,8 +187,8 @@ describe('import starten (Admin)', () => {
     renderAt('/jobs', handlers(() => problem(401, 'UNAUTHORIZED')));
     await user.click(await screen.findByRole('radio', { name: /Liander/ }));
     await user.click(screen.getByRole('button', { name: 'Import starten' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('niet aangemeld');
-    expect(screen.getByRole('heading', { level: 1, name: 'Jobs' })).toBeInTheDocument();
+    expect(await screen.findByText('Uw sessie is verlopen of beëindigd. Meld u opnieuw aan.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Import starten' })).not.toBeInTheDocument();
   });
 
   it('meldt onvoldoende rechten veilig', async () => {

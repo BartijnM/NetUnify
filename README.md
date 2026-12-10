@@ -10,13 +10,13 @@ De backend bevat drie beperkte bronpaden en een duurzame uitvoeringsketen met SQ
 
 De assistent heeft op 10 december 2026 de volledige suite uitgevoerd: **419 geslaagd, 0 mislukt, 1 overgeslagen**. Dat zijn 52 nieuwe geslaagde HTTP-/cursor-/exportcontroles boven op 367. De optionele live SQL Server-test blijft overgeslagen zonder testserver. Vaste HTTP-antwoorden en tijdelijke shapefiles zijn gebruikt; dit is geen herhaalde live broncontrole. Historisch bevestigde de ontwikkelaar 23/18/3 geaccepteerde bronrecords; zie [B03](backend/docs/b03-drie-bronnen.md).
 
-De doel-API is beschermd: Analyst/Admin lezen, Admin muteren, met CSRF op mutaties. **Lokale aanmelding wordt pas in I01 gebouwd.** Tot die tijd geeft de gewone app zonder geldige sessie 401; de integratietests gebruiken een uitsluitend in de testhost geregistreerde identiteit. De Development-jobproef blijft lokaal beschikbaar. Health en CSRF-bootstrap zijn anoniem bereikbaar.
+De doel-API is beschermd: Analyst/Admin lezen, Admin muteren, met CSRF op mutaties. **Sinds I01 zijn er lokale accounts met aanmelden en afmelden**, zonder standaardaccount: maak eigen demoaccounts aan met de beheeropdracht in [backend/README](backend/README.md#lokale-accounts). Zonder geldige sessie geeft de app 401 en toont de frontend het aanmeldformulier. De integratietests gebruiken daarnaast een uitsluitend in de testhost geregistreerde identiteit. Health en CSRF-bootstrap zijn anoniem bereikbaar. Na I01 voerde de assistent de volledige backendsuite uit: **489 geslaagd, 0 mislukt, 1 overgeslagen**, plus 71 frontendtests en een echte aanmeldrooktest in headless Edge met een tijdelijke database.
 
 B05 voegt GET /api/v1/assets (versievast gepagineerde GeoJSON met bbox-/bron-/spannings-/materiaalfilters) en GET /api/v1/insights (importkwaliteit, selectiemix en gebiedsgebonden dichtheid) toe. Na B05 voerde de assistent de volledige suite uit: **458 geslaagd, 0 mislukt, 1 overgeslagen**, met tijdelijke databases en fixtures; zie [B05](backend/docs/b05-inzichten.md).
 
 De frontendbasis (React/TypeScript/Vite) staat in [frontend](frontend/README.md): layout, navigatie, API-client, sessiestatus en een overzicht met echte broncatalogus. De assistent controleerde 20 frontendtests, typecheck/build en een rooktest achter de Vite-proxy. Daarna zijn jobslijst, jobdetail (polling, voorlopige tellingen, quarantaine, audit) en starten/annuleren/retry voor Admin gebouwd; in totaal 38 frontendtests slagen. Daarna kwamen de ArcGIS-kaart (drie bronlagen, filters, gebied, popups, bronversies) en de kwaliteitsinzichten; in totaal 54 frontendtests slagen, plus een visuele controle met een tijdelijke harness. Daarna kwamen GeoJSON- en quarantaine-CSV-exports met geblokkeerde acties en nette downloadfouten; in totaal 63 frontendtests slagen.
 
-Het opleverdoel blijft een lokale demo met backend én frontend. Een optioneel Azure-plan volstaat. Lokale accounts, integratie, CI en docent-review volgen nog.
+Het opleverdoel blijft een lokale demo met backend én frontend. Een optioneel Azure-plan volstaat. Integratie met echte imports, CI, de opleverhandleiding en docent-review volgen nog.
 
 ## Wegwijzer
 

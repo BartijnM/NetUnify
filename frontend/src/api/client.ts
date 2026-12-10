@@ -86,6 +86,15 @@ type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 export class ApiClient {
   private readonly fetchImpl: FetchLike;
   private csrfToken: Promise<string> | null = null;
+  private unauthorizedHandler: (() => void) | null = null;
+
+  /**
+   * Wordt aangeroepen als een gegevensverzoek 401 geeft (sessie verlopen of beëindigd).
+   * Aanmeldroutes zelf tellen niet mee: daar is 401 een gewoon antwoord.
+   */
+  onUnauthorized(handler: (() => void) | null): void {
+    this.unauthorizedHandler = handler;
+  }
 
   constructor(fetchImpl?: FetchLike) {
     this.fetchImpl = fetchImpl ?? ((input, init) => globalThis.fetch(input, init));
@@ -109,7 +118,9 @@ export class ApiClient {
       try {
         const init: RequestInit = { method: 'POST', headers };
         if (body !== undefined) init.body = JSON.stringify(body);
-        return await readJson<T>(await this.send(path, init, options));
+        const response = await this.send(path, init, options);
+        if (response.status === 204) return undefined as T;
+        return await readJson<T>(response);
       } catch (error) {
         if (attempt === 0 && error instanceof ApiError && error.code === 'CSRF_INVALID') {
           this.resetCsrf();
@@ -175,7 +186,10 @@ export class ApiClient {
       if (isAbort(error)) throw error;
       throw new ApiError(0, 'NETWORK_ERROR');
     }
-    if (!response.ok) throw await toApiError(response);
+    if (!response.ok) {
+      if (response.status === 401 && !path.startsWith('/api/v1/auth/')) this.unauthorizedHandler?.();
+      throw await toApiError(response);
+    }
     return response;
   }
 }

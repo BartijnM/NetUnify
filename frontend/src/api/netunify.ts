@@ -17,6 +17,27 @@ export class NetUnifyApi {
     return this.client.get('/api/v1/auth/me', options);
   }
 
+  /**
+   * Meldt aan met een lokaal account. Het CSRF-token hoort bij de identiteit: daarom wordt het
+   * na aanmelden vergeten en bij de volgende mutatie opnieuw opgehaald.
+   */
+  async login(userName: string, password: string, options?: RequestOptions): Promise<SessionUser> {
+    try {
+      return await this.client.post<SessionUser>('/api/v1/auth/login', { userName, password }, options);
+    } finally {
+      this.client.resetCsrf();
+    }
+  }
+
+  /** Beëindigt de sessie op de server (alle sessies van dit account). */
+  async logout(options?: RequestOptions): Promise<void> {
+    try {
+      await this.client.post<void>('/api/v1/auth/logout', undefined, options);
+    } finally {
+      this.client.resetCsrf();
+    }
+  }
+
   sources(options?: RequestOptions): Promise<SourceCatalog> {
     return this.client.get('/api/v1/sources', options);
   }

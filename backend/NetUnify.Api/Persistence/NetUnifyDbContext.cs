@@ -12,6 +12,7 @@ public class NetUnifyDbContext(DbContextOptions options) : DbContext(options)
     public DbSet<AssetEntity> Assets => Set<AssetEntity>();
     public DbSet<QuarantineEntity> Quarantine => Set<QuarantineEntity>();
     public DbSet<AuditEntity> Audit => Set<AuditEntity>();
+    public DbSet<LocalUserEntity> LocalUsers => Set<LocalUserEntity>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -113,6 +114,17 @@ public class NetUnifyDbContext(DbContextOptions options) : DbContext(options)
         audit.HasIndex(x => new { x.JobId, x.AtUtcTicks, x.Id });
         audit.HasOne<JobEntity>().WithMany().HasForeignKey(x => x.JobId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        var user = model.Entity<LocalUserEntity>();
+        user.ToTable("LocalUsers");
+        user.HasKey(x => x.Id);
+        user.Property(x => x.UserName).HasMaxLength(64)
+            .UseCollation(Database.IsSqlServer() ? "Latin1_General_100_BIN2" : "BINARY").IsRequired();
+        user.Property(x => x.PasswordHash).HasMaxLength(256).IsUnicode(false).IsRequired();
+        user.Property(x => x.Role).HasMaxLength(16).IsRequired();
+        user.Property(x => x.SecurityStamp).HasMaxLength(64).IsUnicode(false).IsRequired();
+        user.Property(x => x.Revision).IsConcurrencyToken();
+        user.HasIndex(x => x.UserName).IsUnique();
     }
 }
 

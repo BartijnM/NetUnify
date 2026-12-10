@@ -271,7 +271,7 @@ describe('kaart: filters en gebied', () => {
 
   it('meldt een ontbrekende sessie', async () => {
     renderMap('/kaart', { 'GET /api/v1/assets': () => problem(401, 'UNAUTHORIZED') });
-    expect(await screen.findByRole('alert')).toHaveTextContent('niet aangemeld');
+    expect(await screen.findByText('Uw sessie is verlopen of beëindigd. Meld u opnieuw aan.')).toBeInTheDocument();
   });
 
   it('meldt een publicatiewissel tussen kaart en inzichten', async () => {
