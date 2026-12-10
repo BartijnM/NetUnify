@@ -44,6 +44,29 @@ export interface JobDetailDto extends JobDto {
   resultAvailable: boolean;
 }
 
+export interface JobErrorItem {
+  recordNumber: number;
+  sourceRecordId: string | null;
+  reasonCode: string;
+}
+
+export interface JobAuditItem {
+  eventId: string;
+  at: string;
+  eventType: string;
+  actorId: string;
+  fromStatus: JobStatus | null;
+  toStatus: JobStatus;
+  errorCode: string | null;
+  traceId: string | null;
+}
+
+export interface CancelResult {
+  jobId: string;
+  status: JobStatus;
+  cancelRequested: boolean;
+}
+
 export interface SourceItem {
   sourceProfile: string;
   operator: string;
