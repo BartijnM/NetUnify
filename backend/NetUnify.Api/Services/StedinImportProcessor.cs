@@ -9,7 +9,8 @@ public static class StedinImportProcessor
     public static ImportResult Process(
         IReadOnlyList<(int RecordNumber, IFeature Feature)> records,
         string snapshotId,
-        Guid jobId)
+        Guid jobId,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(records);
 
@@ -22,6 +23,7 @@ public static class StedinImportProcessor
                 nameof(snapshotId));
         }
 
+        cancellationToken.ThrowIfCancellationRequested();
         var assets = new List<Asset>();
         var quarantine = new List<QuarantineRecord>();
 
@@ -32,6 +34,7 @@ public static class StedinImportProcessor
 
         foreach (var record in records)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             try
             {
                 var sourceId = StedinAssetMapper.GetSourceRecordId(
@@ -60,6 +63,7 @@ public static class StedinImportProcessor
 
         foreach (var candidate in candidates)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             if (duplicateIds.Contains(candidate.SourceRecordId))
             {
                 quarantine.Add(new QuarantineRecord(
@@ -77,7 +81,7 @@ public static class StedinImportProcessor
                     candidate.Feature,
                     candidate.RecordNumber,
                     snapshotId,
-                    jobId);
+                    jobId, cancellationToken);
 
                 assets.Add(asset);
             }
@@ -91,6 +95,7 @@ public static class StedinImportProcessor
             }
         }
 
+        cancellationToken.ThrowIfCancellationRequested();
         return new ImportResult(
             jobId,
             MappingVersion: StedinAssetMapper.MappingVersion,

@@ -260,3 +260,18 @@ Aanvullend door de assistent gecontroleerd: herhaalde SQLite-migratie, terugleze
 Build/test zonder compiler-/analyzerwaarschuwingen. Een kwetsbare transitieve Pkcs-versie is expliciet opgehoogd naar 10.0.13; de daaropvolgende NuGet-audit rapporteerde geen bekende kwetsbare projectafhankelijkheden. Dit is geen algemene veiligheidsgarantie.
 
 [B04-opslag](docs/b04-opslag.md) bevat details en concrete beheercommando's. B04 als geheel blijft open: volgende branch features/b04-uitvoering verbindt de duurzame opslag met de uitvoerders/worker; daarna volgen publieke API, exports, inzichten en frontend. De assistent heeft geen Git-commando's, commits, pushes of merges uitgevoerd.
+
+
+## 10 december 2026 — B04-uitvoering
+
+Op features/b04-uitvoering heeft de assistent de duurzame repository aangesloten op DurableJobService, ImportWorker, ImportAttemptRunner en één bronuitvoerder voor de drie vastgelegde profielen. De Development-jobproef bewaart/leest nu echte SQLite-jobs en wekt de worker. GET /api/v1/jobs blijft voorlopig fictief. De bestaande bronselecties en B03-identiteiten zijn behouden.
+
+Uitvoering krijgt een jobtime-out van 120 seconden, bron-HTTP-time-out van 30 seconden, heartbeat iedere 20 seconden en controle op opgeslagen annulering iedere seconde. Processors en geometriemapping geven annulering door. De runner wacht op gestopte bronuitvoering voordat de sleuf vrijkomt; time-outs zijn coöperatief. Startup en een lokale herstelronde iedere 30 seconden herstellen verlopen claims en gemiste weksignalen. Die sweep is een bewuste aanscherping van het eerdere uitsluitend-signaalontwerp.
+
+De assistent heeft de volledige suite uitgevoerd: **367 geslaagd, 0 mislukt, 1 overgeslagen (368 totaal)**, zonder compiler-/analyzerwaarschuwingen. De 305 bestaande geslaagde tests blijven slagen; 62 nieuwe uitvoeringsgevallen slagen. De optionele live SQL Server-test is zonder testserver overgeslagen. Testbronnen zijn vaste HTTP-antwoorden en tijdelijke shapefiles; geen live bronaanroepen en geen cloudacties.
+
+Aanvullend bewijs in de suite: twee hosts op dezelfde SQLite-database, annulering vóór/tijdens uitvoering, job-/brontime-out, heartbeat, verlopen token, behoud vorige publicatie bij falen, startup zonder signaal, gemist weksignaal en nieuwe idempotente retry. Echte aparte API-processen controleren herstel van een verlopen claim, duurzame Development-GET na herstart, POST 201/Location, onbekend 404 en routes in Production 404. Bij HTTP-aanmaak stond de worker uit om geen echte Liander-aanroep te doen.
+
+De vijf echte Stedin-componenten zijn nog niet in data/stedin geplaatst. Fixtures bewijzen de uitvoeringsketen, geen opnieuw bevestigde echte 3-recordselectie. De bronnen blijven begrensd en uitsluitend voor analyse/demo; geen KLIC of graafveiligheid.
+
+[B04-uitvoering](docs/b04-uitvoering.md) beschrijft startcommando's, configuratie, garanties en beperkingen. B04 blijft open tot publieke API, exports en auditweergave zijn aangesloten. Volgende branch: features/b04-api-export-audit. De assistent heeft geen Git-commando's, commits, pushes of merges uitgevoerd.

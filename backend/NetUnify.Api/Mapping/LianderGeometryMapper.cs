@@ -5,8 +5,9 @@ namespace NetUnify.Api.Mapping;
 
 public static class LianderGeometryMapper
 {
-    public static MultiLineString Map(JsonElement geometry)
+    public static MultiLineString Map(JsonElement geometry,
+        CancellationToken cancellationToken = default)
     {
-        return ArcGisGeometryMapper.Map(geometry);
+        return ArcGisGeometryMapper.Map(geometry, cancellationToken);
     }
 }

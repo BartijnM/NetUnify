@@ -41,7 +41,7 @@ public sealed class LianderJobExecutor
         cancellationToken.ThrowIfCancellationRequested();
 
         var result = LianderImportProcessor.Process(
-            features, job.JobId);
+            features, job.JobId, cancellationToken);
 
         cancellationToken.ThrowIfCancellationRequested();
 

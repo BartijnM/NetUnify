@@ -1,4 +1,5 @@
 using NetUnify.Api.Persistence;
+using NetUnify.Api.Execution;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -10,17 +11,16 @@ builder.Services.AddScoped<NetUnify.Api.Services.JobService>();
 builder.Services.AddScoped<NetUnify.Api.Services.ImportJobService>();
 builder.Services.AddScoped<NetUnify.Api.Services.LianderJobExecutor>();
 
-builder.Services.AddHttpClient<NetUnify.Api.Connectors.LianderConnector>();
-builder.Services.AddHttpClient<NetUnify.Api.Connectors.EnexisConnector>();
-builder.Services.AddScoped<NetUnify.Api.Connectors.StedinConnector>();
 builder.Services.AddSingleton<NetUnify.Api.Storage.InMemoryImportJobStore>();
 builder.Services.AddJobPersistence(builder.Configuration,
     builder.Environment.ContentRootPath, builder.Environment.IsDevelopment());
+builder.Services.AddImportExecution(builder.Configuration, builder.Environment.ContentRootPath);
 
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
+_ = app.Services.GetRequiredService<ImportExecutionRegistration.WorkerConfigurationChecked>();
 
 if (await StorageMaintenance.HandleAsync(app, builder.Configuration["storage-action"]))
 {
@@ -268,44 +268,34 @@ if (app.Environment.IsDevelopment())
             geoJson,
             contentType: "application/geo+json");
     });
-    app.MapPost("/dev/jobs/sample", (
-        NetUnify.Api.Services.ImportJobService service) =>
+    app.MapPost("/dev/jobs/sample", async (
+        DurableJobService service, CancellationToken cancellationToken) =>
     {
-        var job = service.Create(
-            "Liander",
-            "Liander_Open_Data_Elektra/112",
-            DateTimeOffset.UtcNow);
-
-        return Results.Created(
-            $"/dev/jobs/{job.JobId}",
-            new
-            {
-                job.JobId,
-                status = job.Status.ToString().ToLowerInvariant()
-            });
+        var submission = await service.SubmitAsync(new JobSubmission(
+            "liander-lv-sample", "development", Guid.NewGuid().ToString("N")),
+            cancellationToken);
+        var job = submission.Job;
+        return Results.Created($"/dev/jobs/{job.JobId}", new
+        {
+            job.JobId, status = job.Status.ToString().ToLowerInvariant()
+        });
     });
 
-    app.MapGet("/dev/jobs/{jobId:guid}", (
-        Guid jobId,
-        NetUnify.Api.Services.ImportJobService service) =>
+    app.MapGet("/dev/jobs/{jobId:guid}", async (
+        Guid jobId, DurableJobService service, CancellationToken cancellationToken) =>
     {
-        var job = service.GetById(jobId);
-
-        if (job is null)
-        {
-            return Results.NotFound();
-        }
-
+        var job = await service.GetAsync(jobId, cancellationToken);
+        if (job is null) return Results.NotFound();
         return Results.Ok(new
         {
-            job.JobId,
-            job.Operator,
-            job.Dataset,
+            job.JobId, job.Operator, job.Dataset, job.SourceProfile,
             status = job.Status.ToString().ToLowerInvariant(),
-            job.SubmittedAt,
-            job.StartedAt,
-            job.FinishedAt,
-            job.RetryOf
+            job.SubmittedAt, job.StartedAt, job.FinishedAt, job.RetryOf,
+            job.CancelRequested, job.ErrorCode, job.CountsAreFinal,
+            counts = job.Read is null ? null : new
+            {
+                read = job.Read, accepted = job.Accepted, quarantined = job.Quarantined
+            }
         });
     });
 }

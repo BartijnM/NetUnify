@@ -47,7 +47,8 @@ public static class StedinAssetMapper
         IFeature feature,
         int recordNumber,
         string snapshotId,
-        Guid jobId)
+        Guid jobId,
+        CancellationToken cancellationToken = default)
     {
         if (snapshotId is null
             || snapshotId.Length != 64
@@ -61,7 +62,7 @@ public static class StedinAssetMapper
         var sourceRecordId = GetSourceRecordId(
             feature, recordNumber);
 
-        var geometry = StedinGeometryMapper.Map(feature.Geometry);
+        var geometry = StedinGeometryMapper.Map(feature.Geometry, cancellationToken);
 
         return new Asset(
             AssetId: Guid.NewGuid(),

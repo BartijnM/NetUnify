@@ -28,11 +28,12 @@ public static class LianderAssetMapper
         return objectId.ToString(CultureInfo.InvariantCulture);
     }
 
-    public static Asset Map(JsonElement feature, Guid jobId)
+    public static Asset Map(JsonElement feature, Guid jobId,
+        CancellationToken cancellationToken = default)
     {
         var sourceRecordId = GetSourceRecordId(feature);
         feature.TryGetProperty("geometry", out var sourceGeometry);
-        var geometry = LianderGeometryMapper.Map(sourceGeometry);
+        var geometry = LianderGeometryMapper.Map(sourceGeometry, cancellationToken);
 
         return new Asset(
             AssetId: Guid.NewGuid(),

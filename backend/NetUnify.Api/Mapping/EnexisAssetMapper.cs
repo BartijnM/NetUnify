@@ -28,13 +28,14 @@ public static class EnexisAssetMapper
         return objectId.ToString(CultureInfo.InvariantCulture);
     }
 
-    public static Asset Map(JsonElement feature, Guid jobId)
+    public static Asset Map(JsonElement feature, Guid jobId,
+        CancellationToken cancellationToken = default)
     {
         var sourceRecordId = GetSourceRecordId(feature);
         var attributes = feature.GetProperty("attributes");
 
         feature.TryGetProperty("geometry", out var sourceGeometry);
-        var geometry = ArcGisGeometryMapper.Map(sourceGeometry);
+        var geometry = ArcGisGeometryMapper.Map(sourceGeometry, cancellationToken);
 
         return new Asset(
             AssetId: Guid.NewGuid(),

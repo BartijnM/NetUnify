@@ -5,8 +5,10 @@ namespace NetUnify.Api.Mapping;
 
 public static class ArcGisGeometryMapper
 {
-    public static MultiLineString Map(JsonElement geometry)
+    public static MultiLineString Map(JsonElement geometry,
+        CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         if (geometry.ValueKind != JsonValueKind.Object
             || !geometry.TryGetProperty("paths", out var paths)
             || paths.ValueKind != JsonValueKind.Array
@@ -21,6 +23,7 @@ public static class ArcGisGeometryMapper
 
         foreach (var path in paths.EnumerateArray())
         {
+            cancellationToken.ThrowIfCancellationRequested();
             if (path.ValueKind != JsonValueKind.Array
                 || path.GetArrayLength() < 2)
             {
@@ -31,6 +34,7 @@ public static class ArcGisGeometryMapper
 
             foreach (var point in path.EnumerateArray())
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 if (point.ValueKind != JsonValueKind.Array
                     || point.GetArrayLength() < 2
                     || point[0].ValueKind != JsonValueKind.Number

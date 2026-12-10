@@ -27,15 +27,15 @@ Dezelfde applicatie serveert de gebouwde frontend en de API. Een SPA-fallback ma
 
 | Onderdeel | Aanwezig | Nog te bouwen |
 | --- | --- | --- |
-| Bronnen | Connectors, processors, RD-mapping, WGS84-GeoJSON | Opdrachtgestuurde uitvoering voor alle drie profielen |
-| Opslag | EF Core, SQLite-migraties, duurzame jobs, claims, idempotentie, snapshots, quarantaine, audit en publicatie | Aansluiten op uitvoeringsketen en doelroutes |
-| Jobs | Bestaande geheugenadapter, model en Liander-uitvoerder | Worker, bronuitvoerders, time-outs en herstelintegratie |
+| Bronnen | Connectors, annuleerbare processors, RD-mapping, WGS84-GeoJSON en uitvoerders voor drie profielen | Broncatalogus via publieke API |
+| Opslag | EF Core, SQLite-migraties, duurzame jobs, claims, idempotentie, snapshots, quarantaine, audit en publicatie; worker gekoppeld | Publieke doelroutes, exports en leesfilters |
+| Jobs | Worker, drie bronuitvoerders, time-outs, heartbeat, cancel/retry-service en herstel | Publieke HTTP-flows |
 | HTTP | Fictief GET /api/v1/jobs en acht Development-routes | Publieke doelroutes en beveiliging |
 | Frontend | Bouwontwerp | Applicatie, kaart, schermen, aanmelden en integratie |
 | Beveiliging | Rolontwerp | Lokale accounts, wachtwoordhashing, cookies, CSRF en serverpolicies |
 | Azure | Optioneel plan en voorbereide SQL Server-provider | Geen cloudimplementatie vereist voor lokale oplevering |
 
-De assistent heeft na de opslagimplementatie **305 geslaagde tests, 0 mislukt en 1 overgeslagen** uitgevoerd. De optionele live SQL Server-test is niet uitgevoerd; beide migratiemodellen en het SQL-script zijn wel offline gecontroleerd. De eerdere 231 tests vormen de historische baseline.
+De assistent heeft na de uitvoeringsimplementatie **367 geslaagde tests, 0 mislukt en 1 overgeslagen** uitgevoerd. De optionele live SQL Server-test is niet uitgevoerd; beide migratiemodellen en het SQL-script zijn wel offline gecontroleerd. De eerdere 231 tests vormen de historische baseline.
 
 ## Verantwoordelijkheden
 
@@ -46,11 +46,11 @@ De assistent heeft na de opslagimplementatie **305 geslaagde tests, 0 mislukt en
 - De worker claimt, voert uit en laat status/resultaat/publicatie transactioneel afsluiten.
 - De frontend vraagt uitsluitend de NetUnify-API om assets en bronmetadata; hij importeert zelf geen shapefiles of ArcGIS-bronrecords.
 
-De oude geheugenadapter blijft voorlopig bij de proefroutes. Zie [B04-opslag](../backend/docs/b04-opslag.md) voor de werkelijk gebouwde opslag en beheercommando's.
+De Development-jobproef gebruikt nu de duurzame service en worker; de oude geheugenadapter blijft eerdere model-/testcode. Zie [B04-opslag](../backend/docs/b04-opslag.md) voor de werkelijk gebouwde opslag en beheercommando's.
 
 ## Lokale hosting en aanmelding
 
-SQLite staat privé onder data/ en buiten Git/wwwroot. Migratie is een expliciete beheeractie. De lokale host moet draaien om jobs uit te voeren. Een job wordt vóór acceptatie opgeslagen; het weksignaal vervangt de database niet. Workerstartup moet wachtende jobs en verlopen claims herstellen.
+SQLite staat privé onder data/ en buiten Git/wwwroot. Migratie is een expliciete beheeractie. De lokale host moet draaien om jobs uit te voeren. Een job wordt vóór acceptatie opgeslagen; het weksignaal vervangt de database niet. Workerstartup verwerkt wachtende jobs en herstelt verlopen claims. Een herstelronde iedere 30 seconden vangt verloren weksignalen op.
 
 Lokale accounts krijgen gehashte wachtwoorden en server-side Analyst/Admin-rollen. Het doel is een HttpOnly-cookie met passende SameSite-/Secure-configuratie, beperkte sessieduur en CSRF-controle op mutaties. Geen hardcoded demowachtwoorden of willekeurige roleheaders. Een volledige lokale release moet ook buiten Development werken; proefroutes blijven daar afwezig.
 
