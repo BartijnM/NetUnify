@@ -40,13 +40,7 @@ public static class RdToWgs84Transformer
                 nameof(geometry));
         }
 
-        var coordinateSystemFactory = new CoordinateSystemFactory();
-        var rd = coordinateSystemFactory.CreateFromWkt(RdDefinition);
-
-        var transformation = new CoordinateTransformationFactory()
-            .CreateFromCoordinateSystems(
-                rd, GeographicCoordinateSystem.WGS84)
-            .MathTransform;
+        var transformation = CreateRdToWgs84();
 
         var factory = NetTopologySuite.NtsGeometryServices.Instance
             .CreateGeometryFactory(srid: 4326);
@@ -88,5 +82,55 @@ public static class RdToWgs84Transformer
         }
 
         return factory.CreateMultiLineString(lines);
+    }
+
+    /// <summary>
+    /// Zet een gevalideerde WGS84-leesbbox (lengtegraad/breedtegraad) om naar een RD-polygoon.
+    /// De randen worden verdicht omdat een rechte WGS84-rand in RD licht gekromd is.
+    /// Dit is dezelfde benadering als <see cref="ToWgs84"/>, in omgekeerde richting.
+    /// </summary>
+    public static Polygon Wgs84BoxToRd(double west, double south, double east, double north,
+        int segmentsPerSide = 16)
+    {
+        if (!double.IsFinite(west) || !double.IsFinite(south)
+            || !double.IsFinite(east) || !double.IsFinite(north)
+            || west >= east || south >= north)
+            throw new ArgumentException("De bbox moet eindig zijn met west < oost en zuid < noord.");
+        if (segmentsPerSide is < 1 or > 256)
+            throw new ArgumentOutOfRangeException(nameof(segmentsPerSide));
+
+        var inverse = CreateRdToWgs84().Inverse();
+        var ring = new List<Coordinate>(segmentsPerSide * 4 + 1);
+
+        void Edge(double x0, double y0, double x1, double y1)
+        {
+            for (var i = 0; i < segmentsPerSide; i++)
+            {
+                var t = (double)i / segmentsPerSide;
+                var target = inverse.Transform(new[] { x0 + (x1 - x0) * t, y0 + (y1 - y0) * t });
+                if (!double.IsFinite(target[0]) || !double.IsFinite(target[1]))
+                    throw new InvalidOperationException(
+                        "De transformatie levert geen eindige coördinaat op.");
+                ring.Add(new Coordinate(target[0], target[1]));
+            }
+        }
+
+        Edge(west, south, east, south);
+        Edge(east, south, east, north);
+        Edge(east, north, west, north);
+        Edge(west, north, west, south);
+        ring.Add(ring[0].Copy());
+
+        return NetTopologySuite.NtsGeometryServices.Instance
+            .CreateGeometryFactory(srid: 28992)
+            .CreatePolygon(ring.ToArray());
+    }
+
+    private static ProjNet.CoordinateSystems.Transformations.MathTransform CreateRdToWgs84()
+    {
+        var rd = new CoordinateSystemFactory().CreateFromWkt(RdDefinition);
+        return new CoordinateTransformationFactory()
+            .CreateFromCoordinateSystems(rd, GeographicCoordinateSystem.WGS84)
+            .MathTransform;
     }
 }

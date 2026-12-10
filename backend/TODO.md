@@ -16,7 +16,9 @@ B03 is afgerond voor de beperkte lokale selecties; de ontwikkelaar bevestigde op
 
 Op 10 december 2026 heeft de assistent na de API-implementatie **419 geslaagde tests, 0 mislukt en 1 overgeslagen** uitgevoerd. De oorspronkelijke baseline telde 231. De overgeslagen live SQL Server-test is optioneel; SQLite is het doel voor de lokale demo. Clouddeployment en een Azure-account zijn niet meer vereist; een optioneel migratieplan volstaat.
 
-De duurzame keten is gekoppeld aan de echte jobs-API, broncatalogus, cancel/retry, errors/audit en exports. B04 is afgerond voor de beperkte lokale profielen met SQLite. Analyst/Admin-policies en CSRF zijn aangesloten; lokale accounts/login volgen in I01. Zonder sessie geeft de gewone doel-API 401. De volgende branch is features/b05-inzichten, daarna volgen frontend, lokale aanmelding, integratie, CI en demo volgens het [afrondingsplan](../docs/afrondingsplan.md).
+De duurzame keten is gekoppeld aan de echte jobs-API, broncatalogus, cancel/retry, errors/audit en exports. B04 is afgerond voor de beperkte lokale profielen met SQLite. Analyst/Admin-policies en CSRF zijn aangesloten; lokale accounts/login volgen in I01. Zonder sessie geeft de gewone doel-API 401.
+
+Op 10 december 2026 is B05 op features/b05-inzichten gebouwd: assets- en inzichten-API. De assistent voerde de volledige suite uit: **458 geslaagd, 0 mislukt, 1 overgeslagen**. De volgende branch is features/frontend-basis, daarna frontend, lokale aanmelding, integratie, CI en demo volgens het [afrondingsplan](../docs/afrondingsplan.md).
 
 ## Backendimplementatie
 
@@ -49,7 +51,8 @@ De duurzame keten is gekoppeld aan de echte jobs-API, broncatalogus, cancel/retr
   - [ ] Alleen bij toekomstige SQL Server/cloudmigratie: voer het gedeelde providercontract op een eigen testdatabase uit. Offline migratiemodellen/scripts zijn gecontroleerd; live SQL Server is niet bewezen. Geen blokkade voor lokale SQLite-oplevering.
   - [x] Duurzame uitvoering: worker met één databaseclaim, scope per poging, drie bronuitvoerders, bron-/jobtime-out, heartbeat, annulering, veilig falen en herstel. Processors en geometriechecks geven annulering door. Development-POST/GET gebruiken DurableJobService; op dat meetmoment was de publieke jobs-API nog fictief. De volgende stap heeft die vervangen. De assistent bevestigde 367 geslaagde tests, 0 mislukt en 1 optionele SQL-test overgeslagen; 62 nieuwe uitvoeringsgevallen, inclusief echte proces-/HTTP-controles. Geen live broncontrole. Zie [B04-uitvoering](docs/b04-uitvoering.md).
   - [x] Publieke jobs-/broncatalogus-/cancel-/retryroutes, veilige errors/auditweergave en GeoJSON-/CSV-exports aangesloten. 52 nieuwe HTTP-/cursor-/exportcontroles slagen; de volledige suite telt 419 geslaagd, 0 mislukt en 1 optionele SQL-test overgeslagen. Inclusief 202/400/401/403/404/409/429, idempotentie, paginering, echte workerflow, WGS84-kopie, CSV-formulebeveiliging, health en cursors na een nieuwe appinstantie. Zie [B04-API](docs/b04-api-export-audit.md).
-- [ ] B05. Lever kwaliteit, materiaal-/spanningsmix en dichtheid of vergelijking via de API. Test lege selecties, nulnoemers en onbekende waarden.
+- [x] B05. Lever kwaliteit, materiaal-/spanningsmix en dichtheid of vergelijking via de API. Test lege selecties, nulnoemers en onbekende waarden. Gebouwd en gecontroleerd voor de beperkte lokale profielen met SQLite: GET /assets met versievaste snapshotcursor en gevalideerde WGS84-bbox, GET /insights met volledige importkwaliteit, gefilterde selectiemix en dichtheid binnen een expliciet RD-analysegebied. Bewijs: 458 geslaagde tests door de assistent (39 nieuw), 0 mislukt, 1 optionele SQL-test overgeslagen; geen live bronaanroepen. Zie [B05](docs/b05-inzichten.md).
+  - [ ] Maak de bestaande B04-test RealConnectorsAndProcessorsPublishTheirProfile minder timinggevoelig: hij faalde één keer in vier volledige runs onder belasting (fixture met bron-HTTP-time-out van 1 seconde).
 
 ## Beveiliging, CI en lokale oplevering
 

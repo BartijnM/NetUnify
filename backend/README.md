@@ -4,6 +4,10 @@ De backend van NetUnify verwerkt open elektriciteitskabeldata tot uniforme asset
 
 B04 is op 8 december 2026 gestart met een intern jobmodel, lokale singletonopslag, jobservice, claimen, een Liander-uitvoerder en lokale resultaatopslag via TryComplete/GetResult. De ontwikkelaar bevestigde de build en **231 geslaagde tests**. Op dat meetmoment was de uitvoerder nog niet gekoppeld aan een worker en maakten de Development-jobroutes alleen geheugenjobs. Dat is inmiddels vervangen door de duurzame keten hieronder. De actuele stand en het hervatpunt staan in [TODO](TODO.md) en [voortganglog](voortganglog.md).
 
+## B05-inzichten op 10 december 2026
+
+GET /api/v1/assets levert begrensde, versievast gepagineerde GeoJSON van gepubliceerde snapshots met filters op operator, spanningsklasse, materiaal, WGS84-bbox en historische jobId. GET /api/v1/insights levert de kwaliteit van de volledige import, de mix van de gefilterde selectie en dichtheid binnen een expliciet RD-analysegebied. Beide vereisen Analyst/Admin. De assistent voerde de volledige suite uit: **458 geslaagd, 0 mislukt, 1 overgeslagen**; geen live bronaanroepen. Zie [B05](docs/b05-inzichten.md).
+
 ## B04-API op 10 december 2026
 
 De assistent heeft de volledige suite uitgevoerd: **419 geslaagd, 0 mislukt, 1 overgeslagen**. De optionele live SQL Server-providercontracttest blijft zonder testserver overgeslagen. De 52 nieuwe API-controles gebruiken SQLite en vaste fixtures; geen live broncontrole.
@@ -12,7 +16,7 @@ Worker, drie bronuitvoerders en DurableJobService zijn gekoppeld aan EF Core/SQL
 
 De API vereist Analyst/Admin voor lezen en Admin plus CSRF voor mutaties. Cookie-authenticatie en serverpolicies zijn aangesloten; lokale accounts en login volgen in I01. Zonder geldige sessie geeft de gewone app dus 401. Alleen de testhost voegt testidentiteiten toe; de app accepteert geen roleheaders als aanmelding.
 
-De lokale Development-jobproef blijft beschikbaar; het vroegere fictieve overzicht is vervangen. GET /health/live en /health/ready zijn anoniem bereikbaar. De volgende branch is features/b05-inzichten.
+De lokale Development-jobproef blijft beschikbaar; het vroegere fictieve overzicht is vervangen. GET /health/live en /health/ready zijn anoniem bereikbaar. B05 is daarna gebouwd; de volgende branch is features/frontend-basis.
 
 Het doel blijft een lokale demo; [Azure](../docs/azure-deployment.md) is alleen een optioneel plan. [B04-uitvoering](docs/b04-uitvoering.md) en [B04-opslag](docs/b04-opslag.md) bewaren de eerdere bouwstappen.
 
@@ -101,12 +105,13 @@ De ontwikkelaar bevestigde voor alle drie de bronnen HTTP 200 en GeoJSON-uitvoer
 
 Intern: RD New (`EPSG:28992`), NetTopologySuite 2.6.0 en MultiLineString. Voor GeoJSON maakt ProjNET 2.1.0 een afzonderlijke geometriekopie met SRID 4326, lengtegraad vóór breedtegraad. De zevenparameterbenadering is geen volledige RDNAPTRANS. Eén NSGI-referentiepunt is gecontroleerd binnen een voorlopige tolerantie van 0.00001 graad per as; nauwkeurigheid over het hele gebied is niet aangetoond.
 
-B04 levert duurzame jobuitvoering, retry, export en audit. Databaseopslag, worker en de echte jobs-API met paginering, HTTP-cancel/retry, exports en auditweergave zijn gebouwd. Assets-/inzichten-API, lokale accounts/login, pipeline, frontend en externe D03-review blijven open. De serverpolicies en CSRF-grens bestaan al; de gebruikersvoorziening volgt later. Azure App Service en Azure SQL zijn alleen optionele migratievoorstellen. De Stedin-bestandshash identificeert de exacte bestandsversie; alleen een geslaagde jobpublicatie levert een opgeslagen dataset-snapshot op.
+B04 levert duurzame jobuitvoering, retry, export en audit. Databaseopslag, worker en de echte jobs-API met paginering, HTTP-cancel/retry, exports en auditweergave zijn gebouwd. B05 voegt de assets-/inzichten-API toe. Lokale accounts/login, pipeline, frontend en externe D03-review blijven open. De serverpolicies en CSRF-grens bestaan al; de gebruikersvoorziening volgt later. Azure App Service en Azure SQL zijn alleen optionele migratievoorstellen. De Stedin-bestandshash identificeert de exacte bestandsversie; alleen een geslaagde jobpublicatie levert een opgeslagen dataset-snapshot op.
 
 ## Documentatie
 
 - [TODO](TODO.md) en [voortganglog](voortganglog.md).
 - [B01: jobsproef](docs/b01-jobsproef.md), [B02-afronding](docs/b02-afronding.md) en [B03: drie bronnen](docs/b03-drie-bronnen.md).
+- [B04-opslag](docs/b04-opslag.md), [B04-uitvoering](docs/b04-uitvoering.md), [B04-API](docs/b04-api-export-audit.md) en [B05-inzichten](docs/b05-inzichten.md).
 - [Datasheet](docs/datasheet.md), [architectuur](docs/architectuur.md), [bestandsschets](docs/bestandsschets.md) en [gegevensoverzicht](docs/gegevensoverzicht.md).
 - [Gedeeld API-contract](../docs/api-contract.md) en [scope](../docs/scope.md).
 

@@ -29,7 +29,7 @@ Iedere rij is een afzonderlijke featurebranch met code, relevante controles en d
 | 13. features/i03-documentatie | Starten, beheer, accounts, API, bronnen, beperkingen en optioneel Azure-plan | Een nieuwe gebruiker kan de lokale demo volgens de handleiding starten |
 | 14. features/i04-demo | Bewijs en demonstratie van 5–8 minuten | Drie bronnen, kwaliteit, foutpad, cancel/retry, export en rollen aantoonbaar |
 
-B04 is afgerond voor de beperkte lokale profielen en SQLite: opslag, uitvoering, jobs-API, cancel/retry, quarantaine, exports en audit zijn aangesloten en gecontroleerd. Lokale accounts en login horen nog bij I01; B05 en frontend volgen eerst. D03 blijft als totale review open zolang de externe docent-review niet is bevestigd. Optionele cloudvoorzieningen worden niet als gebouwd afgevinkt.
+B04 is afgerond voor de beperkte lokale profielen en SQLite: opslag, uitvoering, jobs-API, cancel/retry, quarantaine, exports en audit zijn aangesloten en gecontroleerd. B05 (assets-/inzichten-API) is gebouwd en gecontroleerd: 458 geslaagde tests door de assistent, 0 mislukt, 1 optionele SQL-test overgeslagen. Lokale accounts en login horen nog bij I01; de frontend volgt eerst. D03 blijft als totale review open zolang de externe docent-review niet is bevestigd. Optionele cloudvoorzieningen worden niet als gebouwd afgevinkt.
 
 ## Branch openen
 

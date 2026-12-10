@@ -290,3 +290,14 @@ De assistent voerde de volledige suite uit: **419 geslaagd, 0 mislukt, 1 overges
 B04 is afgevinkt voor de beperkte lokale profielen met SQLite. B05-inzichten, frontend en lokale login blijven open. De echte Stedin-bestanden ontbreken nog in data/stedin; fixtures zijn geen opnieuw bevestigde echte selectie. De volgende branch is features/b05-inzichten. De assistent heeft geen Git-commando's, commits, pushes of merges uitgevoerd.
 
 Zie [B04-API](docs/b04-api-export-audit.md), het actuele [API-contract](../docs/api-contract.md) en [afrondingsplan](../docs/afrondingsplan.md).
+
+
+## 10 december 2026 — B05 assets- en inzichten-API
+
+De assistent heeft op features/b05-inzichten GET /api/v1/assets en GET /api/v1/insights gebouwd. Assets zijn versievast gepagineerd: de eerste pagina legt de gepubliceerde snapshot-ID's vast in de beschermde cursor, gebonden aan actor, limiet, filters en die versievector. Filters: operator, voltageClass, material, WGS84-bbox (gevalideerd, maximaal 0,1 graad per as) en een historische geslaagde jobId. De bbox selecteert volledige opgeslagen lijnen met intersects; alleen een RD-kopie wordt voor dichtheid geknipt.
+
+Inzichten scheiden de kwaliteit van de volledige import (inclusief quarantaine per reden en duplicaatcounters) van aantallen en mix binnen de gefilterde selectie. Onbekend en niet gemeten blijft null met een verklaringscode; noemer nul geeft null. Geometrische bruikbaarheid blijft NOT_MEASURED. Dichtheid gebruikt de vaste RD-bronselectie, met een kaartbbox de doorsnede daarmee; Stedin heeft geen analysegebied en meerdere bronnen krijgen geen gezamenlijke dichtheid.
+
+De assistent voerde de volledige suite uit: **458 geslaagd, 0 mislukt, 1 overgeslagen (459 totaal)**. De 419 bestaande geslaagde tests blijven slagen; 39 nieuwe B05-controles slagen, waaronder een publicatiewissel tussen pagina's, cursorbinding, bbox-grenzen, lege selecties, null/noemer nul en behoud van de opgeslagen RD-geometrie. Build zonder waarschuwingen; NuGet-audit zonder bekende kwetsbare pakketten. In één van vier volledige runs faalde de bestaande B04-test RealConnectorsAndProcessorsPublishTheirProfile (Enexis) in een trage run; dit staat als open punt in de TODO.
+
+Geen live bronaanroepen, geen wijziging van de demodatabase en geen cloudacties. De echte Stedin-bestanden staan nog niet in data/stedin. Zie [B05](docs/b05-inzichten.md). Volgende branch: features/frontend-basis. De assistent heeft geen Git-commando's, commits, pushes of merges uitgevoerd.
