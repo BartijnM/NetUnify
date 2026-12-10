@@ -12,6 +12,9 @@ coverage/
 # Webtools
 node_modules/
 dist/
+*.tsbuildinfo
+test-results/
+playwright-report/
 
 # Lokale data en uitvoer
 /data/

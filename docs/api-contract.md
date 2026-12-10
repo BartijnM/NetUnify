@@ -8,6 +8,8 @@ Dit document legt het **te implementeren** contract vast voor backend en fronten
 
 Cookie-authenticatie, Analyst/Admin-policies en CSRF zijn aangesloten. **Sinds I01 zijn lokale accounts en login/me/logout gebouwd**; zonder geldige sessie geeft de app 401. Na I01 voerde de assistent de volledige suite uit: 489 geslaagd, 0 mislukt, 1 overgeslagen. Tests registreren uitsluitend binnen de testhost een identiteit; de app zelf accepteert die niet.
 
+**Sinds b01-integratie** serveert de API ook de gebouwde frontend vanaf dezelfde origin. Dat verandert het contract niet: onder /api en /health blijven onbekende routes 404 als Problem Details en krijgen nooit index.html. Iedere response draagt beveiligingskoppen en een CSP (zie [backend/README](../backend/README.md#frontend-op-dezelfde-origin)). De frontend is met browsertests tegen deze echte API gecontroleerd; na b01 voerde de assistent de volledige suite uit: 508 geslaagd, 0 mislukt, 1 overgeslagen.
+
 ## Algemene regels
 
 - Basisroute /api/v1; JSON gebruikt camelCase. ID's zijn GUID-strings; tijdstempels ISO 8601 in UTC.

@@ -17,7 +17,7 @@ backend/NetUnify.Api/
 └── Program.cs                    controller- en serviceregistratie
 ```
 
-De standaard WeatherForecast-controller en het bijbehorende model zijn nog aanwezig.
+De standaard WeatherForecast-controller en het bijbehorende model waren toen nog aanwezig. Ze zijn op 10 december 2026 in features/b01-integratie verwijderd; de frontendkoppeling staat in de [backend-TODO](../TODO.md) onder B01.
 
 Een controller ontvangt een HTTP-verzoek en levert het HTTP-antwoord. De service levert de gegevens en sortering. De DTO's beschrijven de uitwisselingsvelden. Bij GET `/api/v1/jobs` roept `JobsController` de `JobService` aan en geeft `JobsResponseDto` via `Ok(...)` terug. De service is met `AddScoped` geregistreerd.
 

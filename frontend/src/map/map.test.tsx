@@ -181,7 +181,7 @@ describe('kaart: bronlagen en metadata', () => {
     const row = screen.getByRole('cell', { name: 'rec-f2' }).closest('tr')!;
     expect(row).toHaveTextContent('Laagspanning (LS)');
     expect(within(screen.getByRole('cell', { name: 'rec-f1' }).closest('tr')!).getByText('onbekend')).toBeInTheDocument();
-    await user.click(within(row).getByRole('button', { name: 'Toon Liander rec-f2 op de kaart' }));
+    await user.click(within(row).getByRole('button', { name: 'Toon op kaart: Liander rec-f2' }));
     expect(screen.getByText('focus: feature:f2')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Zoom naar alle lagen' }));
     expect(screen.getByText('focus: all')).toBeInTheDocument();

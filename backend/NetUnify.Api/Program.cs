@@ -50,8 +50,13 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
+// Gebouwde frontend op dezelfde origin (Frontend:DistPath; in Development frontend/dist als die bestaat).
+var frontendDist = FrontendHosting.ResolveDistPath(builder.Configuration, app.Environment);
+
+app.UseSecurityHeaders();
 app.UseApiErrors();
 app.UseHttpsRedirection();
+app.UseFrontendFiles(frontendDist);
 app.UseAuthentication();
 
 app.UseAuthorization();
@@ -335,6 +340,8 @@ if (app.Environment.IsDevelopment())
         });
     });
 }
+
+app.MapFrontendFallback(frontendDist);
 
 app.Run();
 
