@@ -2,7 +2,7 @@
 
 ## Status — 10 december 2026
 
-Dit document legt het **te implementeren** contract vast voor backend en frontend in dezelfde afrondingsopdracht. Het is geen OpenAPI-uitvoer van de huidige applicatie. De technische keuzes vervangen de open voorstellen uit de eerdere conceptversie; een externe docent-review is hiermee niet automatisch afgerond.
+Dit document was de bouwbasis voor backend en frontend en beschrijft nu het **gebouwde** contract; afwijkingen en strengere invullingen staan bij het betreffende onderdeel. Het is geen OpenAPI-uitvoer (die bestaat alleen in Development). Een praktische inleiding met een PowerShell-voorbeeld staat in de [handleiding](handleiding.md#api). De technische keuzes vervangen de open voorstellen uit de eerdere conceptversie; een externe docent-review is hiermee niet automatisch afgerond.
 
 **Gebouwd:** duurzame jobs-/bronnencatalogus-API, detail, cancel/retry, errors/audit, GeoJSON-/CSV-exports, health, CSRF-bootstrap en (B05) GET /assets en GET /insights. GET /api/v1/jobs geeft echte gegevens. De acht Development-proefroutes blijven afzonderlijk lokaal beschikbaar. Na B05 voerde de assistent de volledige suite uit: 458 geslaagd, 0 mislukt en 1 optionele live SQL Server-test overgeslagen. Zie [B05](../backend/docs/b05-inzichten.md).
 
@@ -148,7 +148,7 @@ Gebouwde invulling (B05), bewust strenger: met bbox is het analysegebied per bro
 
 INVALID_REQUEST, INVALID_BBOX, INVALID_CURSOR, SOURCE_UNAVAILABLE, SOURCE_FILES_MISSING, MAPPING_VERSION_UNSUPPORTED, QUEUE_FULL, IDEMPOTENCY_CONFLICT, INVALID_JOB_STATE, CANCEL_TOO_LATE, RESULT_NOT_AVAILABLE, SOURCE_HTTP_ERROR, SOURCE_INVALID_RESPONSE, JOB_TIMEOUT en WORKER_INTERRUPTED.
 
-De UI toont veilige uitleg en traceId; geen ongefilterde exceptiontekst. De jobs-/bronnen-/export-/audit- en assets-/inzichtenroutes zijn gebouwd en met HTTP-integratietests gecontroleerd. OpenAPI wordt in Development gegenereerd. Lokale login is nog een doelonderdeel.
+De UI toont veilige uitleg en traceId; geen ongefilterde exceptiontekst. De jobs-/bronnen-/export-/audit-, assets-/inzichten- en aanmeldroutes zijn gebouwd en met HTTP-integratietests gecontroleerd. OpenAPI wordt alleen in Development gegenereerd. Buiten Development (het releaseartifact) geven /dev en /openapi 404.
 
 
 ## Praktische status van beschikbaarheid en exports

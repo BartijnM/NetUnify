@@ -4,6 +4,8 @@ NetUnify zet open liggingsdata van Liander, Enexis en Stedin om naar één asset
 
 **Open liggingsdata voor analyse en demonstratie. Geen KLIC en geen informatie voor graafveiligheid.**
 
+**Starten:** volg de [handleiding](docs/handleiding.md): releaseartifact bouwen of downloaden, database migreren, eigen accounts aanmaken en starten op https://localhost:7443. Daar staan ook beheer, configuratie, API, bronvermelding, beperkingen en probleemoplossing.
+
 ## Actuele stand — 10 december 2026
 
 De backend bevat drie beperkte bronpaden en een duurzame uitvoeringsketen met SQLite, claims, worker, annulering, retry en herstel. De publieke jobs-API leest nu echte opgeslagen jobs en biedt broncatalogus, detail, errors/audit, annuleren/retry en GeoJSON-/CSV-exports. De fictieve JobService wordt niet meer door de API gebruikt. B04 is afgerond voor deze lokale, begrensde profielen.
@@ -18,14 +20,17 @@ De frontendbasis (React/TypeScript/Vite) staat in [frontend](frontend/README.md)
 
 **Integratie (b01-integratie):** de API serveert de gebouwde frontend vanaf dezelfde origin; na npm run build in frontend/ en de API met het http-profiel staat de app op http://localhost:5216. Browsertests (npm run e2e in frontend/) draaien met Playwright in Edge tegen de echte API in Production met lokale accounts en echte imports via de UI; de bronnen zijn daarin vaste testantwoorden, **geen live broncontrole**. De assistent voerde vier volledige browserruns geslaagd uit, plus 508 backendtests (0 mislukt, 1 overgeslagen) en 71 Vitest-tests. Zie [frontend/README](frontend/README.md#integratie-en-browsertests-featuresb01-integratie-f08).
 
-**CI en release (i02-ci-demo):** .github/workflows/ci.yml bouwt en test backend en frontend, draait de browsertests en bouwt het releaseartifact. scripts\release.ps1 maakt lokaal artifacts\netunify-&lt;versie&gt; met de gepubliceerde API, de gebouwde frontend en netunify.ps1 (migrate, check, account, start in Production over HTTPS met een eigen datamap). De assistent controleerde twee builds met identieke bestandshashes en een rooktest uit het artifact met migratie, eigen accounts en herstart. De eerste groene run op GitHub is nog niet bevestigd. Zie [backend/README](backend/README.md#releaseartifact-en-startprofiel).
+**CI en release (i02-ci-demo):** .github/workflows/ci.yml bouwt en test backend en frontend, draait de browsertests en bouwt het releaseartifact. scripts\release.ps1 maakt lokaal artifacts\netunify-&lt;versie&gt; met de gepubliceerde API, de gebouwde frontend en netunify.ps1 (migrate, check, account, start in Production over HTTPS met een eigen datamap). De assistent controleerde twee builds met identieke bestandshashes en een rooktest uit het artifact met migratie, eigen accounts en herstart. De ontwikkelaar bevestigde de eerste groene run op GitHub (run #1, 10 december 2026). Zie [backend/README](backend/README.md#releaseartifact-en-startprofiel).
 
-Het opleverdoel blijft een lokale demo met backend én frontend. Een optioneel Azure-plan volstaat. De opleverhandleiding, de demo en de docent-review volgen nog.
+**Documentatie (i03-documentatie):** de [handleiding](docs/handleiding.md) is door de assistent stap voor stap gevolgd vanuit een uitgepakt artifact met een lege datamap, inclusief browsercontrole in Edge, het API-voorbeeld, accountbeheer, back-up en configuratie. API-contract en Azure-plan zijn bijgewerkt en de app toont de bronvermelding op de pagina Bronnen en beperkingen.
+
+Het opleverdoel blijft een lokale demo met backend én frontend. Een optioneel Azure-plan volstaat. De demo en de docent-review volgen nog.
 
 ## Wegwijzer
 
 | Document | Inhoud |
 | --- | --- |
+| [Handleiding](docs/handleiding.md) | Lokale demo starten, gebruiken en beheren; API, bronvermelding, beperkingen en problemen oplossen |
 | [Scope](docs/scope.md) | Opdracht, grenzen en verantwoordelijkheden |
 | [Technische opzet](docs/technische-opzet.md) | Samenhang frontend, API, worker en opslag |
 | [API-contract](docs/api-contract.md) | Doelcontract en afzonderlijk de huidige routes |

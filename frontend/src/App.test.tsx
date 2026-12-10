@@ -130,6 +130,12 @@ describe('overzicht', () => {
     renderApp({ 'GET /api/v1/auth/me': () => problem(401, 'UNAUTHORIZED') }, '/over');
     expect(await screen.findByRole('heading', { level: 1, name: 'Bronnen en beperkingen' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Aanmelden' })).not.toBeInTheDocument();
+    // Bronvermelding is ook zonder aanmelding zichtbaar, met links naar de bronnen en OSM.
+    expect(screen.getByRole('heading', { level: 2, name: 'Bronvermelding' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Liander open data' })).toHaveAttribute('href', 'https://www.liander.nl/over-ons/open-data');
+    expect(screen.getByRole('link', { name: 'provincie Groningen' })).toHaveAttribute('href', expect.stringContaining('provinciegroningen.nl'));
+    expect(screen.getByRole('link', { name: 'open liggingsdata' })).toHaveAttribute('href', expect.stringContaining('stedin.net'));
+    expect(screen.getByRole('link', { name: 'OpenStreetMap-bijdragers' })).toHaveAttribute('href', 'https://www.openstreetmap.org/copyright');
   });
 
   it('toont een veilige fout met trace-ID en kan opnieuw laden', async () => {

@@ -4,7 +4,7 @@
 
 **De oplevering is een lokale demo. Azure-deployment is niet vereist.** Dit bestand beschrijft hoe NetUnify later naar Azure zou kunnen worden verplaatst. De ontwikkelaar heeft geen bevestigd abonnementstype. Er zijn geen cloudresources aangemaakt, geen accounts geregistreerd en geen betaalde voorzieningen aangezet.
 
-De beoogde lokale applicatie gebruikt SQLite, lokale gebruikersrollen en één ASP.NET Core-host voor frontend/API/worker. SQLite-opslag en worker zijn gebouwd en gekoppeld; frontend en lokale aanmelding volgen nog. Zie [B04-uitvoering](../backend/docs/b04-uitvoering.md). De optionele SQL Server-provider en migraties zijn voorbereid. Die voorbereiding en gegenereerde scripts bewijzen geen werkende SQL Server- of Azure-installatie; de live providercontracttest blijft optioneel en expliciet overgeslagen zolang geen testserver is ingesteld.
+De lokale applicatie gebruikt SQLite, lokale accounts met Analyst/Admin en één ASP.NET Core-host voor frontend, API en worker. Dat is allemaal gebouwd; het releaseartifact en de lokale werking staan in de [handleiding](handleiding.md). Dit plan gaat uit van dat artifact. De optionele SQL Server-provider en migraties zijn voorbereid. Die voorbereiding en gegenereerde scripts bewijzen geen werkende SQL Server- of Azure-installatie; de live providercontracttest blijft optioneel en expliciet overgeslagen zolang geen testserver is ingesteld.
 
 ## Mogelijke doelarchitectuur
 
@@ -16,7 +16,11 @@ De beoogde lokale applicatie gebruikt SQLite, lokale gebruikersrollen en één A
 | Private Stedin-bestanden | Private opslag, eventueel Blob Storage met managed identity |
 | Lokale accounts, cookies en rollen | Entra ID-aanmelding met dezelfde server-side Analyst/Admin-policies |
 | Lokale configuratie/geheimen | Managed identity en waar nodig Key Vault |
-| Lokaal releaseartifact / CI | Na review een pipeline met deployment en controle vanaf main |
+| Lokaal releaseartifact en CI (GitHub Actions, gebouwd) | Hetzelfde artifact (app\ en frontend\) als deploymentpakket; een extra deploystap met federatieve aanmelding (OIDC) vanaf main, na review |
+| Data Protection-sleutels in datamap\keys | Gedeelde sleutelopslag (bijvoorbeeld Blob Storage) beschermd met Key Vault, nodig zodra er meer dan één instantie of een herstart op andere hardware is |
+| HTTPS met ontwikkel- of eigen certificaat in Kestrel | TLS door App Service met een beheerd certificaat; de app blijft cookies als Secure markeren |
+
+Aandachtspunten bij het artifact: de publicatie is framework-dependent (.NET 10) en bevat al een web.config voor IIS/App Service. netunify.ps1 is een Windows-hulpscript; in Azure komen dezelfde instellingen (Storage, Api:KeyRingPath of de vervangende sleutelopslag, Frontend:DistPath, Worker) uit App Settings. SQLite op een gedeelde App Service-schijf is niet geschikt voor meer dan één instantie; daarom de SQL Server-provider. Migratie en accountbeheer blijven expliciete beheeracties en horen niet in de gewone start.
 
 Een providerconfiguratie omzetten kopieert geen gegevens. Een echte migratie vereist export/import van jobs, historie, RD-WKB, snapshots en publicatieverwijzingen, gevolgd door tellingen, hashes/roundtrip en integriteitscontrole. Maak eerst een backup; vervang nooit ongemerkt de lokale demodatabase.
 
@@ -47,10 +51,10 @@ Key Vault, opslag, logging, netwerk en andere resources kunnen eigen quota, loop
 11. Controleer de voorwaarden vóór externe bronherpublicatie. De lokale demo is daarvoor geen vrijgave.
 12. Leg stop-/backup-/verwijderstappen, werkelijk resourcegebruik en eventuele kosten vast.
 
-Exacte CLI-/portalcommando's horen bij het dan beschikbare abonnement en de uiteindelijke release. Een infrastructuurtemplate of echte pipeline die nog niet bestaat wordt hier niet als uitvoerbaar gepresenteerd.
+Exacte CLI-/portalcommando's horen bij het dan beschikbare abonnement en de uiteindelijke release. De bestaande CI bouwt en test alleen; een infrastructuurtemplate of deploystap bestaat niet en wordt hier niet als uitvoerbaar gepresenteerd.
 
 ## Wat is nu wel en niet bewezen?
 
-Bewezen op deze laptop: SQLite-migraties, repositorygedrag, claims, rollback, resultaten en teruglezen vanuit een nieuw proces; zie [B04-opslag](../backend/docs/b04-opslag.md).
+Lokaal bewezen: SQLite-migraties, repositorygedrag, claims, rollback en teruglezen vanuit een nieuw proces ([B04-opslag](../backend/docs/b04-opslag.md)); lokale accounts, rollen en CSRF; de frontend op dezelfde origin met browsertests; een groene CI-run op GitHub; en start, migratie en herstart vanuit het releaseartifact in Production.
 
-Niet bewezen: cloudkosten/eligibility, live SQL Server, Entra, managed identity, Key Vault, externe bronvrijgave en een Azure-deployment. Dit zijn **geen blokkades voor de lokale demo**, en ook geen reeds afgevinkte cloudresultaten.
+Niet bewezen: cloudkosten/eligibility, live SQL Server, Entra, managed identity, Key Vault, gedeelde sleutelopslag, externe bronvrijgave en een Azure-deployment. Dit zijn **geen blokkades voor de lokale demo**, en ook geen reeds afgevinkte cloudresultaten.

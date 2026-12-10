@@ -36,6 +36,10 @@ Open daarna https://localhost:7443 en meld aan. Er is geen standaardaccount en g
 
 .\netunify.ps1 account -DataDir D:\NetUnifyData -AccountAction gevolgd door create of set-role (met -User en -Role), set-password, disable, enable of unlock (met -User), of list. Wachtwoorden worden nooit als argument meegegeven. Bij een pipe geldt de eerste regel van de invoer.
 
+## Meer uitleg
+
+De volledige handleiding (gebruik, configuratie, API, bronvermelding, beperkingen en problemen oplossen) staat in de repository in docs/handleiding.md. Een mislukte Liander- of Enexis-import met SOURCE_HTTP_ERROR betekent meestal dat de live bron niet of te traag antwoordde; probeer het later opnieuw. De vorige publicatie blijft staan.
+
 ## Inhoud en controle
 
 release-manifest.json noemt versie, bronrevisie, SDK-/Node-versie en de SHA-256 van ieder bestand. Naast de zip staat een .sha256-bestand.
