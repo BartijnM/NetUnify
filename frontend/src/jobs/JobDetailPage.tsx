@@ -107,6 +107,9 @@ function JobFacts({ job }: { job: JobDetailDto }) {
             : 'nog geen tellingen'}
         </dd>
         <dt>Resultaat</dt><dd>{job.resultAvailable ? 'Opgeslagen en gepubliceerd' : 'Geen beschikbaar resultaat'}</dd>
+        {job.resultAvailable && (
+          <><dt>Kaart</dt><dd><Link to={`/kaart?jobId=${encodeURIComponent(job.jobId)}`}>Bekijk deze poging op de kaart</Link></dd></>
+        )}
       </dl>
     </>
   );

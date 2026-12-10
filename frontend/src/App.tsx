@@ -4,8 +4,9 @@ import type { NetUnifyApi } from './api/netunify';
 import { Layout } from './components/Layout';
 import { JobDetailPage } from './jobs/JobDetailPage';
 import { JobsPage } from './jobs/JobsPage';
+import { MapPage } from './map/MapPage';
 import { OverviewPage } from './pages/OverviewPage';
-import { AboutPage, NotFoundPage, PlannedPage } from './pages/StaticPages';
+import { AboutPage, NotFoundPage } from './pages/StaticPages';
 import { SessionProvider } from './session/SessionContext';
 
 export const routes: RouteObject[] = [
@@ -15,14 +16,7 @@ export const routes: RouteObject[] = [
       { index: true, element: <OverviewPage /> },
       { path: 'jobs', element: <JobsPage /> },
       { path: 'jobs/:jobId', element: <JobDetailPage /> },
-      {
-        path: 'kaart',
-        element: (
-          <PlannedPage title="Kaart en inzichten" branch="features/frontend-kaart-inzichten">
-            <p>De ArcGIS-kaart met bronlagen, filters en kwaliteitsinzichten volgt in deze branch.</p>
-          </PlannedPage>
-        ),
-      },
+      { path: 'kaart', element: <MapPage /> },
       { path: 'over', element: <AboutPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],

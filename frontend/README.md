@@ -10,7 +10,7 @@ Aanwezig:
 - Herbruikbare API-client (src/api): cookies alleen op dezelfde origin, geen cache, CSRF-token uit /api/v1/auth/csrf voor mutaties (één vernieuwing bij CSRF_INVALID), Idempotency-Key, Problem Details als ApiError met veilige code en traceId, Retry-After, en Link-header-paginering die alleen relatieve /api/v1/-paden accepteert. Getypeerde DTO's voor jobs, bronnen, assets en inzichten.
 - Sessiestatus via GET /api/v1/auth/me: aangemeld (naam/rol), niet aangemeld (401) of **aanmelding nog niet beschikbaar** (404, tot I01). De UI kan zelf geen identiteit of rol kiezen; de server blijft leidend.
 - Overzicht met echte broncatalogus en huidige publicatie/kwaliteit uit GET /insights, met laad-, fout- (met trace-ID en opnieuw proberen), leeg- en 401-toestand. Onbekende waarden worden als onbekend/n.v.t. getoond, nooit als 0.
-- Kaart is een eerlijk gelabelde plek voor de volgende branch, zonder fictieve gegevens. Een pagina met bronnen en beperkingen en een nette 404-pagina.
+- Een pagina met bronnen en beperkingen en een nette 404-pagina.
 
 ## Jobs (features/frontend-jobs, F03 en F04)
 
@@ -20,6 +20,20 @@ Aanwezig:
 - **Annuleren en retry** (alleen Admin): annuleren vraagt eerst om bevestiging en toont daarna de serverstatus (geannuleerd, of een verzoek terwijl de job nog loopt); CANCEL_TOO_LATE en INVALID_JOB_STATE leiden tot een melding en het opnieuw lezen van de job. Retry maakt een nieuwe job met een eigen Idempotency-Key per bronjob en opent die; de nieuwe job linkt naar de vorige poging.
 
 Pollintervallen staan in src/jobs/timing.ts; tests verkorten ze.
+
+## Kaart en inzichten (features/frontend-kaart-inzichten, F05 en F06)
+
+/kaart gebruikt **ArcGIS Maps SDK for JavaScript 5.2.13** (@arcgis/core, exact vastgelegd). De kaart is een aparte, lui geladen chunk; de rest van de app blijft even groot.
+
+- **Geen Esri-CDN of -sleutel.** De ArcGIS-assets (workers, vertalingen) worden door Vite zelf geserveerd onder /arcgis-assets (in dev uit node_modules, alleen bestanden binnen die map) en bij de build naar dist/arcgis-assets gekopieerd (ca. 49 MB, buiten Git). Er wordt geen API-sleutel gebruikt en geen betaalde Esri-dienst aangeroepen. Bij npm install blokkeert npm het postinstall-script van @vaadin/vaadin-usage-statistics (een ArcGIS-afhankelijkheid met gebruiksstatistiek); dat is zo gelaten.
+- **Achtergrond:** OpenStreetMap-tegels via https://tile.openstreetmap.org met zichtbare attributie; best-effort, geen bulk- of offline-download. Is de tegelserver onbereikbaar, dan meldt de pagina dat en blijven de eigen lagen zichtbaar.
+- **Bronlagen:** Liander, Enexis en Stedin als aparte lagen met verschillende kleur én lijnstijl, aan/uit te zetten, met aantal en zoomknop. De selecties zijn ca. 200 × 200 m en liggen ver uit elkaar; uitgezoomd toont iedere bron een marker (cirkel/vierkant/ruit) zodat hij vindbaar blijft.
+- **Gegevens:** GET /assets in pagina's van 200 via de Link-header, maximaal 10 pagina's; daarboven meldt de pagina dat de kaart is afgekapt. GET /insights met dezelfde filters. Lezen kaart en inzichten verschillende snapshots (publicatiewissel tijdens laden), dan volgt een melding met opnieuw laden.
+- **Filters** (in de URL, alleen geldige waarden): bron, spanningsklasse, materiaal (exacte waarde uit de gezien mix), gebied en jobId. "Gebruik huidige kaartuitsnede" maakt van de kaartuitsnede een WGS84-bbox met zes decimalen, naar binnen afgerond; een uitsnede groter dan 0,1 graad of buiten Nederland wordt geweigerd met uitleg, niet stil verkleind. Het gekozen gebied staat als stippellijn op de kaart.
+- **Popup** per lijn met bronrecord, netbeheerder, dataset, type, spanningsklasse, kV, materiaal, mappingversie en importjob; onbekend blijft "onbekend". Inhoud wordt als DOM-tekst gebouwd, niet als HTML uit brondata.
+- **Toegankelijk alternatief:** een uitklapbare tabel met de zichtbare assets en per regel "Toon op kaart" (zoomt en opent de popup). Kan de kaart niet laden (bijvoorbeeld geen WebGL2), dan blijven tabel, bronnen en inzichten werken.
+- **Bronnen en versies:** per gekozen snapshot de dataset, spanningsklasse, selectie, mappingversie, ophaal-, bron- en publicatiedatum (ontbrekende brondatum = onbekend), huidig of historisch, importjob en bronattributie. Vanuit een geslaagde job opent "Bekijk deze poging op de kaart" /kaart?jobId=….
+- **Inzichten:** selectie (aantal, volledige lijnlengte, mix per netbeheerder, spanningsklasse, exacte kV en materiaal, onbekend apart), dichtheid per bron en gezamenlijk met analysegebied, en importkwaliteit per import. Ieder null-getal toont de reden (niet gemeten, noemer nul, geen analysegebied, gebied buiten bronselectie, meerdere bronnen). Het scherm zegt expliciet dat importkwaliteit de volledige import betreft en dat selecties niet als volledige netten vergelijkbaar zijn.
 
 De productiebouw wordt later door ASP.NET Core vanaf dezelfde origin geserveerd (b01-integratie/I02). Tijdens ontwikkeling gebruikt Vite een expliciete proxy voor alleen /api en /health naar http://localhost:5216 (aanpasbaar met NETUNIFY_API_ORIGIN); er is geen CORS-configuratie.
 
@@ -49,6 +63,14 @@ Aanvullend op features/frontend-jobs (assistent, 10 december 2026):
 - Typecheck en productiebuild zonder fouten; npm audit: 0 bekende kwetsbaarheden.
 - Niet uitgevoerd: een browserflow met echte jobs. Zonder aanmelding (I01) geeft de API terecht 401, en de UI kiest zelf geen rol. Dit volgt in b01-integratie (F08).
 
+Aanvullend op features/frontend-kaart-inzichten (assistent, 10 december 2026):
+
+- 54 geslaagde Vitest-tests in totaal (16 nieuw in src/map/map.test.tsx), drie keer achter elkaar. jsdom heeft geen WebGL; de tests vervangen alleen de ArcGIS-component door een nepkaart met hetzelfde contract en gebruiken vaste nep-API-antwoorden.
+- Typecheck en productiebuild zonder fouten; npm audit: 0 bekende kwetsbaarheden.
+- Visuele controle met een **tijdelijke harness** (vaste fixturelijnen, nep-API, daarna verwijderd) in headless Edge met softwarematige WebGL: lijnen, overzichtsmarkers, popup met markering, OSM-achtergrond met attributie en de lay-out op 1280 en 600 px. Het netwerklog bevatte alleen localhost en tile.openstreetmap.org (naast Edge's eigen achtergrondverkeer), geen Esri-servers. Path traversal op /arcgis-assets geeft 403. Dit is geen controle met echte brondata.
+- Daarbij gevonden en opgelost: de Menu-knop op smalle schermen was sinds frontend-jobs onleesbaar (witte tekst op wit door de algemene knopstijl).
+- Niet uitgevoerd: de kaart met echte gepubliceerde imports via de API; dat vraagt aanmelding (I01) en volgt in F08.
+
 De testidentiteit bestaat alleen als nep-fetch in src/test/fakeApi.ts; de app bevat geen authbypass.
 
 ## Schermen
@@ -71,7 +93,7 @@ De jobsschermen tonen uitsluitend jobs uit de API. Nepantwoorden bestaan alleen 
 
 ## Kaart en presentatie
 
-Gebruik de eigen GeoJSON-lagen in WGS84 en bronattributie. De ArcGIS SDK ondersteunt een [OpenStreetMapLayer](https://developers.arcgis.com/javascript/latest/references/core/layers/OpenStreetMapLayer/). Een OSM-achtergrond is een keuze onder de voorwaarden van de tegelprovider, geen onbeperkte gratis tegelgarantie. Geen offline/bulk-tegeldownloads. Als een achtergrond niet beschikbaar is blijven eigen lagen en een foutmelding beschikbaar; betaalde ArcGIS-diensten worden niet stilzwijgend ingeschakeld.
+Gebouwd zoals hierboven beschreven (F05). Achtergrond van de keuze: eigen GeoJSON-lagen in WGS84 en bronattributie. De ArcGIS SDK ondersteunt een [OpenStreetMapLayer](https://developers.arcgis.com/javascript/latest/references/core/layers/OpenStreetMapLayer/). Een OSM-achtergrond is een keuze onder de voorwaarden van de tegelprovider, geen onbeperkte gratis tegelgarantie. Geen offline/bulk-tegeldownloads. Als een achtergrond niet beschikbaar is blijven eigen lagen en een foutmelding beschikbaar; betaalde ArcGIS-diensten worden niet stilzwijgend ingeschakeld.
 
 Materialen en exacte spanningen die onbekend zijn worden als onbekend getoond. Verschillende brongebieden of spanningsklassen krijgen geen misleidende ranglijst.
 
