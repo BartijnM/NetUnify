@@ -1,6 +1,6 @@
 # Handleiding lokale demo
 
-Deze handleiding is voor iemand die NetUnify voor het eerst lokaal wil starten, gebruiken en beheren. Ontwerp en bouwbewijs staan in de [technische opzet](technische-opzet.md), het [API-contract](api-contract.md) en [backend/README](../backend/README.md).
+Deze handleiding is voor iemand die NetUnify voor het eerst lokaal wil starten, gebruiken en beheren. Wil je de app aan anderen laten zien, gebruik dan het [demodraaiboek](demo.md). Ontwerp en bouwbewijs staan in de [technische opzet](technische-opzet.md), het [API-contract](api-contract.md) en [backend/README](../backend/README.md).
 
 **Open liggingsdata voor analyse en demonstratie. Geen KLIC en geen informatie voor graafveiligheid.** Voor graafwerkzaamheden is altijd een KLIC-melding nodig.
 

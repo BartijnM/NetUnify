@@ -24,13 +24,16 @@ De frontendbasis (React/TypeScript/Vite) staat in [frontend](frontend/README.md)
 
 **Documentatie (i03-documentatie):** de [handleiding](docs/handleiding.md) is door de assistent stap voor stap gevolgd vanuit een uitgepakt artifact met een lege datamap, inclusief browsercontrole in Edge, het API-voorbeeld, accountbeheer, back-up en configuratie. API-contract en Azure-plan zijn bijgewerkt en de app toont de bronvermelding op de pagina Bronnen en beperkingen.
 
-Het opleverdoel blijft een lokale demo met backend én frontend. Een optioneel Azure-plan volstaat. De demo en de docent-review volgen nog.
+**Demo (i04-demo):** het [demodraaiboek](docs/demo.md) beschrijft een demo van 5–8 minuten met terugvalopties en een overzicht van het bewijs per onderdeel. scripts\demo-voorbereiden.ps1 maakt vanuit het artifact een nieuwe demodatamap met een echte mislukte, een geslaagde en een geannuleerde import, en met live Liander- en Enexis-gegevens. Het script controleert rollen, exports en mappingversies en schrijft een verslag. De assistent voerde het script op 11 december 2026 uit (40 controles, beide live bronnen bereikbaar) en speelde het draaiboek na in headless Edge.
+
+Het opleverdoel blijft een lokale demo met backend én frontend. Een optioneel Azure-plan volstaat. De demonstratie zelf en de docent-review volgen nog.
 
 ## Wegwijzer
 
 | Document | Inhoud |
 | --- | --- |
 | [Handleiding](docs/handleiding.md) | Lokale demo starten, gebruiken en beheren; API, bronvermelding, beperkingen en problemen oplossen |
+| [Demo](docs/demo.md) | Draaiboek van 5–8 minuten, voorbereiding, terugvalopties en bewijs per onderdeel |
 | [Scope](docs/scope.md) | Opdracht, grenzen en verantwoordelijkheden |
 | [Technische opzet](docs/technische-opzet.md) | Samenhang frontend, API, worker en opslag |
 | [API-contract](docs/api-contract.md) | Doelcontract en afzonderlijk de huidige routes |

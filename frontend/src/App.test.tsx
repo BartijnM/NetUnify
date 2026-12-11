@@ -104,7 +104,7 @@ describe('overzicht', () => {
 
     const stedinCard = screen.getByRole('article', { name: 'Stedin' });
     expect(within(stedinCard).getByText('Niet beschikbaar')).toBeInTheDocument();
-    expect(within(stedinCard).getByText(/bronbestanden ontbreken in data\/stedin/)).toBeInTheDocument();
+    expect(within(stedinCard).getByText(/Stedin-bestanden ontbreken \(map stedin in de datamap/)).toBeInTheDocument();
     expect(within(stedinCard).getByText('Nog geen geslaagde import gepubliceerd')).toBeInTheDocument();
     expect(within(stedinCard).getByText('Eerste 3 actieve records, zonder bbox')).toBeInTheDocument();
     expect(screen.getByText(/niet onderling vergelijkbaar/)).toBeInTheDocument();

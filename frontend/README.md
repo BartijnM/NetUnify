@@ -157,6 +157,8 @@ Controles door de assistent (10 december 2026):
 
 **Bronvermelding (features/i03-documentatie).** De openbare pagina Bronnen en beperkingen (/over) noemt nu ook de bronvermelding met links: Liander (CC BY 4.0), Enexis via de provincie Groningen, Stedin met de disclaimer dat de gegevens geen KLIC-melding vervangen, OpenStreetMap-bijdragers en de ArcGIS Maps SDK. Gedekt door een uitgebreide componenttest (71 Vitest-tests) en door axe in de browsertests. Gebruikersuitleg staat in de [handleiding](../docs/handleiding.md).
 
+**Demo (features/i04-demo).** Het [demodraaiboek](../docs/demo.md) loopt door de schermen: rollen, foutpad, opnieuw proberen, annuleren, export, kaart en inzichten. De assistent speelde het op 11 december 2026 na in headless Edge vanuit het artifact, op een datamap met echte Liander- en Enexis-gegevens, zonder paginafouten. De melding over ontbrekende Stedin-bestanden op het overzicht verwijst nu naar de map stedin in de datamap; de componenttest is daarop aangepast (71 Vitest-tests, e2e 13/13).
+
 ## Schermen
 
 | Scherm | Gedrag |
