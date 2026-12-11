@@ -52,9 +52,12 @@ export class NetUnifyApi {
   }
 
   /** Start een import. De sleutel hoort bij één bedoelde aanvraag en wordt bij herhaling hergebruikt. */
+  /** bbox (WGS84 west, zuid, oost, noord) alleen bij een gebiedsprofiel. */
   createJob(sourceProfile: string, mappingVersion: string, idempotencyKey: string,
-    options?: RequestOptions): Promise<JobDetailDto> {
-    return this.client.post('/api/v1/jobs', { sourceProfile, mappingVersion }, { ...options, idempotencyKey });
+    options?: RequestOptions & { bbox?: readonly number[] }): Promise<JobDetailDto> {
+    const { bbox, ...rest } = options ?? {};
+    const body = bbox ? { sourceProfile, mappingVersion, bbox: [...bbox] } : { sourceProfile, mappingVersion };
+    return this.client.post('/api/v1/jobs', body, { ...rest, idempotencyKey });
   }
 
   cancelJob(jobId: string, options?: RequestOptions): Promise<CancelResult> {

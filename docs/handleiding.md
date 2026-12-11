@@ -77,12 +77,13 @@ Open **https://localhost:7443** in Edge of Chrome en meld aan met een van de acc
 | Overzicht | Per bron de laatste publicatie en datakwaliteit, ontbrekende bronnen en bekende beperkingen |
 | Jobs | Alle imports met status, tijden en tellingen; filteren op bron en status. Admin ziet hier Import starten: kies een bronprofiel, bekijk de vaste selectie en mappingversie en klik Import starten |
 | Jobdetail | Voortgang (de pagina ververst zelf), tellingen gelezen/geaccepteerd/quarantaine, quarantaineregels met reden, auditlog en de exports Download GeoJSON en Download CSV. Admin kan een lopende import annuleren (Import annuleren, daarna bevestigen) of een mislukte/geannuleerde import herhalen (Opnieuw proberen (nieuwe poging)) |
-| Kaart en inzichten | De gepubliceerde assets van de drie bronnen op een OpenStreetMap-achtergrond, filters op bron, spanningsklasse en materiaal, Gebruik huidige kaartuitsnede voor een gebied, popups, een tabel met Toon op kaart, kwaliteitsinzichten en per bronversie een GeoJSON-export |
+| Kaart en inzichten | De gepubliceerde assets van de drie bronnen op een OpenStreetMap-achtergrond, filters op bron, spanningsklasse en materiaal, Gebruik huidige kaartuitsnede voor een gebied, popups, een tabel met Toon op kaart, kwaliteitsinzichten en per bronversie een GeoJSON-export. Admin ziet hier ook Importeer dit gebied (zie hieronder) |
 | Bronnen en beperkingen | Bronvermelding en de grenzen van de demo |
 
 Goed om te weten:
 
-- Een import haalt de **vaste selectie** van dat bronprofiel op: Liander laagspanning en Enexis middenspanning binnen een klein vast gebied, Stedin de eerste drie actieve middenspanningsrecords. Niet heel Nederland.
+- Een import vanaf de pagina Jobs haalt de **vaste selectie** van dat bronprofiel op: Liander laagspanning en Enexis middenspanning binnen een klein vast gebied, Stedin de eerste drie actieve middenspanningsrecords. Niet heel Nederland.
+- **Eigen gebied importeren (Admin):** open Kaart en inzichten en zoom in op het gebied. Het paneel Importeer dit gebied toont de geschatte oppervlakte van de uitsnede. Klik Importeer Liander, Importeer Enexis of Importeer Stedin; je komt op de jobdetailpagina. De grens is 25 km² en 5000 lijnen per import. Is de uitsnede te groot, dan blijven de knoppen uit. Bevat het gebied meer dan 5000 lijnen, dan mislukt de import met een melding en wordt niets gepubliceerd. In een stad is dat vaak al bij enkele km² het geval: zoom dan verder in. Liander dekt vooral Gelderland, Noord-Holland, Flevoland en Friesland, Enexis (via de provincie Groningen) alleen de provincie Groningen en Stedin onder meer Utrecht en Rotterdam. Buiten het gebied van een bron levert een import 0 lijnen op. Per bron blijft één gebied gepubliceerd naast de vaste selectie: een nieuw gebied vervangt het vorige. Overlappen de vaste selectie en het gebied, dan meldt de pagina dat lijnen dubbel kunnen meetellen.
 - Er draait één import tegelijk; maximaal tien wachten in de rij. Een import duurt hooguit 120 seconden, met 30 seconden per bronaanroep.
 - Een mislukte of geannuleerde import verandert de vorige publicatie niet. Opnieuw proberen maakt een nieuwe poging, gekoppeld aan de vorige; die kan andere live gegevens opleveren.
 - De Stedin-import leest alle vijf bestanden om de exacte bestandsversie vast te leggen. Dat duurt even.
@@ -179,7 +180,7 @@ De app toont de bronvermelding in de broncatalogus, op het overzicht en op de pa
 ## Beperkingen
 
 - **Geen KLIC, geen graafveiligheid**, geen volledige of actuele netinformatie.
-- Kleine vaste selecties: geen landelijke dekking. Laagspanning (Liander) en middenspanning (Enexis, Stedin) in verschillende gebieden zijn niet onderling vergelijkbaar; de app maakt daarom geen ranglijst.
+- Kleine vaste selecties en gebieden tot 25 km² en 5000 lijnen: geen landelijke dekking. Laagspanning (Liander) en middenspanning (Enexis, Stedin) in verschillende gebieden zijn niet onderling vergelijkbaar; de app maakt daarom geen ranglijst.
 - Peildata van de bronnen zijn onbekend; NetUnify legt alleen het ophaalmoment vast. Bron-ID's zijn niet aantoonbaar stabiel tussen publicaties.
 - Live bronnen kunnen traag of onbereikbaar zijn. Op 10 december 2026 antwoordde de Enexis-dienst van de provincie Groningen tijdens een test niet binnen 120 seconden, ook niet op een metadata-aanvraag; de import eindigde zoals bedoeld als mislukt met SOURCE_HTTP_ERROR en de vorige publicatie bleef staan.
 - Een herhaalde import kan andere gegevens opleveren dan de vorige; bitidentieke herhaling is niet beloofd.

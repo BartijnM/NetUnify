@@ -40,8 +40,11 @@ GET /sources retourneert items met sourceProfile, operator, dataset, discipline,
 | liander-lv-sample | Liander / Liander_Open_Data_Elektra/112 | RD-bbox [210650,467800,210850,468000] |
 | enexis-mv-sample | Enexis / ProvincieGroningen/EnergieEnexis/2 | RD-bbox [252500,608250,252700,608450] |
 | stedin-mv-sample | Stedin / Stedin/Middenspanningsverbindingen | firstActiveRecords, limit 3, bbox null |
+| liander-lv-gebied | Liander / Liander_Open_Data_Elektra/112 | area: gekozen gebied, max. 25 km² en 5000 lijnen |
+| enexis-mv-gebied | Enexis / ProvincieGroningen/EnergieEnexis/2 | area: gekozen gebied, max. 25 km² en 5000 lijnen |
+| stedin-mv-gebied | Stedin / Stedin/Middenspanningsverbindingen | area: gekozen gebied, max. 25 km² en 5000 lijnen |
 
-selection beschrijft het CRS en de vaste selectie; preservesFullGeometry is daarnaast true. De concrete Stedin-sourceDataset wordt na lezen met de vijfcomponentenhash vastgelegd. Ontbrekende bestanden zetten available op false met SOURCE_FILES_MISSING; de catalogus als geheel blijft leesbaar.
+selection beschrijft het CRS en de vaste selectie; preservesFullGeometry is daarnaast true. Sinds B06 hebben items ook areaSelection (true bij een gebiedsprofiel) en areaLimits ({"maxAreaKm2": 25, "maxRecords": 5000}, null bij een vast profiel). Een gebiedsprofiel heeft in de catalogus het sjabloon {"kind": "area", "crs": "EPSG:28992", "maxAreaKm2": 25, "maxRecords": 5000}; de job krijgt de concrete selectie. De concrete Stedin-sourceDataset wordt na lezen met de vijfcomponentenhash vastgelegd. Ontbrekende bestanden zetten available op false met SOURCE_FILES_MISSING; de catalogus als geheel blijft leesbaar.
 
 POST /jobs ontvangt:
 
@@ -53,6 +56,20 @@ POST /jobs ontvangt:
 ~~~
 
 sourceProfile is verplicht. mappingVersion is optioneel als controle tegen een verouderde catalogus; een niet-ondersteunde versie geeft 409/MAPPING_VERSION_UNSUPPORTED. De server bewaart zijn volledige gekozen broncontext bij de job. Onbekende invoervelden worden afgekeurd. Het eerdere concept met vrij aangeleverde operator/dataset/discipline/bbox wordt hiermee vervangen: er zijn nog geen clients van dat POST-contract gebouwd en de vaste profielscope voorkomt een onbedoelde landelijke import.
+
+Gebiedsimport (B06, gebouwd): een gebiedsprofiel vereist daarnaast bbox, een WGS84-kader [west, zuid, oost, noord]:
+
+~~~json
+{
+  "sourceProfile": "liander-lv-gebied",
+  "mappingVersion": "liander-lv-v1",
+  "bbox": [5.89, 51.975, 5.919, 51.993]
+}
+~~~
+
+De vier waarden zijn eindig, west < oost en zuid < noord, longitude tussen 3 en 8 en latitude tussen 50 en 54; anders 400/INVALID_BBOX. De server zet het kader om naar het omsluitende RD-kader (EPSG:28992, naar buiten afgerond op hele meters). Dat kader is de opgeslagen selectie ({"kind": "bbox", "crs": "EPSG:28992", "bbox": [...]}) en de invoer voor de idempotentiehash; het hashalgoritme is ongewijzigd. Groter dan 25 km² geeft 400/AREA_TOO_LARGE. Een gebiedsprofiel zonder bbox geeft 400/AREA_REQUIRED, een vast profiel met bbox 400/AREA_NOT_ALLOWED. Retry hergebruikt het opgeslagen gebied.
+
+Uitvoering: Liander en Enexis tellen eerst met returnCountOnly. Meer dan 5000 lijnen geeft direct een mislukte job met SELECTION_TOO_LARGE, zonder features op te halen. Daarna volgen pagina's van 1000 op OBJECTID-volgorde (resultOffset), elk met een eigen time-out van 30 seconden. Komen er toch meer dan 5000 binnen, dan mislukt de job ook met SELECTION_TOO_LARGE. Stedin leest het lokale bestand sequentieel en selecteert lijnen die het kader raken, met hun echte recordnummer als bron-ID. Er wordt niets gepubliceerd bij een weigering. Per profiel is er één huidige publicatie: een nieuw gebied vervangt het vorige gebied van dat profiel, niet de sample.
 
 ## Routes en uitkomsten
 
@@ -120,7 +137,7 @@ Een verlopen workerlease geeft WORKER_INTERRUPTED; time-out geeft JOB_TIMEOUT. B
 
 Jobs, errors en audit gebruiken items/nextCursor. limit is standaard 50, maximaal 200; ongeldig bereik geeft 400. Jobs sorteren submittedAt aflopend en jobId oplopend. Jobsfilters: operator en status, met gevalideerde waarden. Errors sorteren op recordNumber en daarna event-ID; audit op UTC-tijd en daarna event-ID. GUID-tiebreakers gebruiken de lowercase canonieke tekst met binaire databasecollation. Jobs, errors en audit gebruiken keysetpaginering en zijn live lijsten: statussen of nieuwe auditgebeurtenissen kunnen tijdens bladeren veranderen; zij claimen geen historische momentopname.
 
-GET /assets gebruikt limit standaard 100, maximaal 200, en filters operator, voltageClass, material, optioneel bbox en optioneel een Succeeded-jobId voor een historische poging. Zonder jobId worden bij het eerste verzoek de gepubliceerde snapshots van de gekozen bronprofielen vastgelegd. De server retourneert die snapshot-ID's in metadata; iedere volgende pagina blijft aan dezelfde versievector gebonden, ook als ondertussen een nieuwe import slaagt. Alle filters en de sorteersleutel zijn aan de cursor gebonden.
+GET /assets gebruikt limit standaard 100, maximaal 1000 (sinds B06; was 200), en filters operator, voltageClass, material, optioneel bbox en optioneel een Succeeded-jobId voor een historische poging. Zonder jobId worden bij het eerste verzoek de gepubliceerde snapshots van de gekozen bronprofielen vastgelegd. De server retourneert die snapshot-ID's in metadata; iedere volgende pagina blijft aan dezelfde versievector gebonden, ook als ondertussen een nieuwe import slaagt. Alle filters en de sorteersleutel zijn aan de cursor gebonden.
 
 Gebouwde invulling (B05): operator en voltageClass zijn profielkenmerken en beperken de snapshotkeuze; material is een exacte, hoofdlettergevoelige waarde. Een onbekende jobId geeft 404/JOB_NOT_FOUND, een niet-geslaagde 409/RESULT_NOT_AVAILABLE. Sortering op lowercase asset-GUID met binaire collation. metadata bevat crs, geometry=full, bboxMode, limit, returned, nextCursor, filters en snapshots (met current-vlag).
 
@@ -142,11 +159,11 @@ GET /insights gebruikt dezelfde gepubliceerde snapshotkeuze en leesfilters. Het 
 
 Een kaartbbox mag niet worden gebruikt om de volledige importkwaliteit als gebiedsgebonden kwaliteit voor te stellen. Percentages met noemer nul en niet gemeten waarden zijn null met een verklaring. Zonder bbox kan een afzonderlijk Liander-/Enexis-profiel zijn vaste RD-selectie gebruiken; Stedin heeft standaard geen analysegebied. Bij meerdere verschillende gebieden zonder expliciete bbox is gezamenlijke dichtheid null.
 
-Gebouwde invulling (B05), bewust strenger: met bbox is het analysegebied per bron de doorsnede van bbox en vaste RD-bronselectie, zodat gebied buiten de import de dichtheid niet verdunt. density.bySource geeft per snapshot de uitkomst; density.combined is alleen gevuld bij precies één gekozen snapshot, anders null/MULTIPLE_SOURCE_AREAS. Verklaringen staan als codes in notes en nullReason: NOT_MEASURED, ZERO_DENOMINATOR, NO_SNAPSHOT, NO_ANALYSIS_AREA, AREA_OUTSIDE_SOURCE_SELECTION, MULTIPLE_SOURCE_AREAS, SELECTIONS_NOT_COMPARABLE, IMPORT_QUALITY_COVERS_FULL_IMPORT en MATERIAL_FILTER_EXCLUDES_UNKNOWN. GET /insights kiest per verzoek opnieuw de publicatie (of jobId) en geeft de gekozen snapshots terug. Zie [B05](../backend/docs/b05-inzichten.md) voor velden en grenzen.
+Gebouwde invulling (B05), bewust strenger: met bbox is het analysegebied per bron de doorsnede van bbox en vaste RD-bronselectie, zodat gebied buiten de import de dichtheid niet verdunt. density.bySource geeft per snapshot de uitkomst; density.combined is alleen gevuld bij precies één gekozen snapshot, anders null/MULTIPLE_SOURCE_AREAS. Verklaringen staan als codes in notes en nullReason: NOT_MEASURED, ZERO_DENOMINATOR, NO_SNAPSHOT, NO_ANALYSIS_AREA, AREA_OUTSIDE_SOURCE_SELECTION, MULTIPLE_SOURCE_AREAS, SELECTIONS_NOT_COMPARABLE, IMPORT_QUALITY_COVERS_FULL_IMPORT en MATERIAL_FILTER_EXCLUDES_UNKNOWN. Sinds B06 meldt SELECTIONS_MAY_OVERLAP dat voor één netbeheerder meer dan één snapshot gekozen is (sample en gebied): die kunnen overlappen, zodat dezelfde lijn dubbel kan meetellen. Een gebiedssnapshot gebruikt zijn RD-kader als vaste bronselectie voor de dichtheid. GET /insights kiest per verzoek opnieuw de publicatie (of jobId) en geeft de gekozen snapshots terug. Zie [B05](../backend/docs/b05-inzichten.md) voor velden en grenzen.
 
 ## Belangrijke foutcodes
 
-INVALID_REQUEST, INVALID_BBOX, INVALID_CURSOR, SOURCE_UNAVAILABLE, SOURCE_FILES_MISSING, MAPPING_VERSION_UNSUPPORTED, QUEUE_FULL, IDEMPOTENCY_CONFLICT, INVALID_JOB_STATE, CANCEL_TOO_LATE, RESULT_NOT_AVAILABLE, SOURCE_HTTP_ERROR, SOURCE_INVALID_RESPONSE, JOB_TIMEOUT en WORKER_INTERRUPTED.
+INVALID_REQUEST, INVALID_BBOX, AREA_TOO_LARGE, AREA_REQUIRED, AREA_NOT_ALLOWED, SELECTION_TOO_LARGE, INVALID_CURSOR, SOURCE_UNAVAILABLE, SOURCE_FILES_MISSING, MAPPING_VERSION_UNSUPPORTED, QUEUE_FULL, IDEMPOTENCY_CONFLICT, INVALID_JOB_STATE, CANCEL_TOO_LATE, RESULT_NOT_AVAILABLE, SOURCE_HTTP_ERROR, SOURCE_INVALID_RESPONSE, JOB_TIMEOUT en WORKER_INTERRUPTED.
 
 De UI toont veilige uitleg en traceId; geen ongefilterde exceptiontekst. De jobs-/bronnen-/export-/audit-, assets-/inzichten- en aanmeldroutes zijn gebouwd en met HTTP-integratietests gecontroleerd. OpenAPI wordt alleen in Development gegenereerd. Buiten Development (het releaseartifact) geven /dev en /openapi 404.
 

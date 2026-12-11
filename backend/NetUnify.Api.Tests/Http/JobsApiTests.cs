@@ -158,7 +158,7 @@ public sealed class JobsApiTests
     [Theory]
     [InlineData("{}")]
     [InlineData("{\"sourceProfile\":null}")]
-    [InlineData("{\"sourceProfile\":\"liander-lv-sample\",\"bbox\":[0,0,1,1]}")]
+    [InlineData("{\"sourceProfile\":\"liander-lv-sample\",\"selection\":{\"bbox\":[0,0,1,1]}}")]
     [InlineData("broken json")]
     public async Task InvalidInputIsSafeProblemDetails(string input)
     {
@@ -219,13 +219,24 @@ public sealed class JobsApiTests
         using var client = await app.ClientAsync("Analyst");
         var catalog = await client.GetFromJsonAsync<JsonElement>("/api/v1/sources");
         var items = catalog.GetProperty("items").EnumerateArray().ToArray();
-        Assert.Equal(3, items.Length);
-        Assert.Equal(new[] { "Liander", "Enexis", "Stedin" },
+        Assert.Equal(6, items.Length);
+        Assert.Equal(new[] { "Liander", "Enexis", "Stedin", "Liander", "Enexis", "Stedin" },
             items.Select(item => item.GetProperty("operator").GetString()));
         Assert.False(items[2].GetProperty("available").GetBoolean());
         Assert.Equal("SOURCE_FILES_MISSING", items[2].GetProperty("unavailableReason").GetString());
         Assert.Equal(3, items[2].GetProperty("selection").GetProperty("limit").GetInt32());
         Assert.True(items[0].GetProperty("preservesFullGeometry").GetBoolean());
+        Assert.All(items[..3], item => Assert.False(item.GetProperty("areaSelection").GetBoolean()));
+        Assert.All(items[3..], item =>
+        {
+            Assert.True(item.GetProperty("areaSelection").GetBoolean());
+            Assert.Equal(25, item.GetProperty("areaLimits").GetProperty("maxAreaKm2").GetDouble());
+            Assert.Equal(5000, item.GetProperty("areaLimits").GetProperty("maxRecords").GetInt32());
+            Assert.Equal("area", item.GetProperty("selection").GetProperty("kind").GetString());
+        });
+        Assert.False(items[5].GetProperty("available").GetBoolean());
+        Assert.Equal(items[0].GetProperty("mappingVersion").GetString(),
+            items[3].GetProperty("mappingVersion").GetString());
     }
 
     [Fact]

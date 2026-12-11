@@ -10,7 +10,25 @@ namespace NetUnify.Api.Http;
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record CreateJobRequest(
     [Required, MaxLength(64)] string SourceProfile,
-    [MaxLength(64)] string? MappingVersion = null);
+    [MaxLength(64)] string? MappingVersion = null,
+    double[]? Bbox = null)
+{
+    /// <summary>
+    /// Alleen voor gebiedsprofielen: WGS84 west,zuid,oost,noord (zoals het kaartfilter). De server rekent om
+    /// naar het kleinste RD-gebied in hele meters dat deze bbox bevat en valideert dat (max. 25 km²).
+    /// </summary>
+    public RdArea? Area()
+    {
+        if (Bbox is null) return null;
+        if (Bbox.Length != 4 || Bbox.Any(v => !double.IsFinite(v))) throw new ApiException(400, "INVALID_BBOX");
+        double west = Bbox[0], south = Bbox[1], east = Bbox[2], north = Bbox[3];
+        if (west >= east || south >= north
+            || west < Wgs84Bbox.MinLongitude || east > Wgs84Bbox.MaxLongitude
+            || south < Wgs84Bbox.MinLatitude || north > Wgs84Bbox.MaxLatitude)
+            throw new ApiException(400, "INVALID_BBOX");
+        return RdArea.Covering(Mapping.RdToWgs84Transformer.Wgs84BoxToRd(west, south, east, north).EnvelopeInternal);
+    }
+}
 
 public sealed record ApiPage<T>(IReadOnlyList<T> Items, string? NextCursor);
 public sealed record JobDetailDto(

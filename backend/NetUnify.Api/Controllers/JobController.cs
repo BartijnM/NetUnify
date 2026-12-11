@@ -35,7 +35,7 @@ public sealed class JobsController(
     public async Task<IActionResult> Create([FromBody] CreateJobRequest request, CancellationToken ct)
     {
         var accepted = await jobs.SubmitAsync(new JobSubmission(request.SourceProfile, Actor,
-            Key(), request.MappingVersion, Trace()), ct);
+            Key(), request.MappingVersion, Trace(), request.Area()), ct);
         return Accepted("/api/v1/jobs/" + accepted.Job.JobId, JobResponses.Detail(accepted.Job));
     }
 

@@ -182,6 +182,18 @@ describe('import starten (Admin)', () => {
     expect(new Set(keys).size).toBe(1);
   });
 
+  it('toont gebiedsprofielen niet als keuze maar verwijst naar de kaart', async () => {
+    const area = { ...liander, sourceProfile: 'liander-lv-gebied', areaSelection: true,
+      areaLimits: { maxAreaKm2: 25, maxRecords: 5000 }, selection: { kind: 'area', crs: 'EPSG:28992', maxAreaKm2: 25, maxRecords: 5000 } };
+    renderAt('/jobs', { ...handlers(() => json(job('queued'), 202)), 'GET /api/v1/sources': () => json({ items: [liander, stedin, area] }) });
+    const form = await screen.findByRole('group', { name: 'Kies een vast bronprofiel' });
+    expect(within(form).getAllByRole('radio')).toHaveLength(2);
+    const hint = screen.getByText(/Een eigen gebied importeren/);
+    expect(hint).toHaveTextContent('(Liander) start u vanaf de kaart');
+    expect(hint).toHaveTextContent('Maximaal 25 km² en 5000 lijnen per import.');
+    expect(within(hint).getByRole('link', { name: 'kaart' })).toHaveAttribute('href', '/kaart');
+  });
+
   it('meldt een verlopen sessie bij starten', async () => {
     const user = userEvent.setup();
     renderAt('/jobs', handlers(() => problem(401, 'UNAUTHORIZED')));

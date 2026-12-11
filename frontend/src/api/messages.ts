@@ -12,7 +12,10 @@ export function describeError(error: unknown): string {
       return 'Aanmelden is niet gelukt. Controleer gebruikersnaam en wachtwoord. Na herhaalde mislukte pogingen wordt het account tijdelijk geblokkeerd.';
     case 'TOO_MANY_ATTEMPTS':
       return `Te veel aanmeldpogingen vanaf dit adres. Probeer het over ${error.retryAfterSeconds ?? 60} seconden opnieuw.`;
-    case 'INVALID_BBOX': return 'Het kaartgebied is ongeldig of groter dan 0,1 graad per zijde.';
+    case 'INVALID_BBOX': return 'Het kaartgebied is ongeldig, te groot of ligt buiten Nederland.';
+    case 'AREA_TOO_LARGE': return 'Het gebied is groter dan 25 km². Zoom verder in en probeer het opnieuw.';
+    case 'AREA_REQUIRED': return 'Dit bronprofiel heeft een gebied nodig. Start de import vanaf de kaart.';
+    case 'AREA_NOT_ALLOWED': return 'Dit vaste bronprofiel accepteert geen eigen gebied.';
     case 'INVALID_CURSOR': return 'De paginering is verlopen of gewijzigd. Laad de lijst opnieuw.';
     case 'QUEUE_FULL':
       return `De wachtrij is vol. Probeer het over ${error.retryAfterSeconds ?? 10} seconden opnieuw.`;

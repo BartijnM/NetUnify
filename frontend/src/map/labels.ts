@@ -26,6 +26,8 @@ const notes: Record<string, string> = {
   IMPORT_QUALITY_COVERS_FULL_IMPORT:
     'Importkwaliteit geldt voor de volledige import, niet voor het gekozen gebied of materiaal.',
   MATERIAL_FILTER_EXCLUDES_UNKNOWN: 'Het materiaalfilter laat assets met onbekend materiaal weg.',
+  SELECTIONS_MAY_OVERLAP:
+    'Voor een bron zijn meerdere imports gepubliceerd (vaste selectie en gekozen gebieden). Die kunnen overlappen; een lijn kan dan dubbel meetellen.',
 };
 
 export function describeNote(code: string): string {

@@ -67,6 +67,8 @@ public static class InsightCalculator
         var notes = new List<string>();
         if (snapshots.Count == 0) notes.Add("NO_PUBLISHED_SNAPSHOT");
         if (snapshots.Count > 1) notes.Add("SELECTIONS_NOT_COMPARABLE");
+        // Een vaste selectie en een gebied van dezelfde netbeheerder kunnen dezelfde kabels bevatten.
+        if (snapshots.GroupBy(s => s.Operator).Any(g => g.Count() > 1)) notes.Add("SELECTIONS_MAY_OVERLAP");
         if (filters.Bbox is not null || filters.Material is not null)
             notes.Add("IMPORT_QUALITY_COVERS_FULL_IMPORT");
 

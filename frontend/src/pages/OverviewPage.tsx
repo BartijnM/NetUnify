@@ -19,7 +19,8 @@ export function OverviewPage() {
     <section aria-labelledby="overview-title">
       <h1 id="overview-title">Overzicht</h1>
       <p className="lead">
-        Per bronprofiel: vaste importselectie, beschikbaarheid en de huidige gepubliceerde versie met de kwaliteit van die volledige import.
+        Per bronprofiel: importselectie, beschikbaarheid en de huidige gepubliceerde versie met de kwaliteit van die volledige import.
+        Een gebiedsprofiel importeert het gebied dat de Admin op de kaart kiest.
       </p>
       {state.status === 'loading' && <Loading />}
       {state.status === 'error' && <ErrorMessage error={state.error} onRetry={reload} />}
@@ -28,7 +29,7 @@ export function OverviewPage() {
         : (
           <>
             <p className="notice">
-              De drie selecties verschillen in gebied en spanningsniveau (LS tegenover MS). Ze zijn niet onderling vergelijkbaar als volledige netten.
+              De selecties verschillen in gebied en spanningsniveau (LS tegenover MS). Ze zijn niet onderling vergelijkbaar als volledige netten.
             </p>
             <ul className="card-grid">
               {state.data.catalog.items.map((source) => {
@@ -55,7 +56,7 @@ function SourceCard({ source, snapshot, quality }: {
   const titleId = `source-${source.sourceProfile}`;
   return (
     <article className="card" aria-labelledby={titleId}>
-      <h2 id={titleId}>{source.operator}</h2>
+      <h2 id={titleId}>{source.areaSelection ? `${source.operator} (gebied)` : source.operator}</h2>
       <p className="muted">{source.sourceProfile} · mapping {source.mappingVersion}</p>
       <p className={source.available ? 'badge badge-ok' : 'badge badge-warn'}>
         {source.available ? 'Beschikbaar' : 'Niet beschikbaar'}
@@ -65,7 +66,7 @@ function SourceCard({ source, snapshot, quality }: {
       )}
       <dl className="facts">
         <dt>Dataset</dt><dd>{source.dataset}</dd>
-        <dt>Selectie</dt><dd>{formatSelection(source.selection)}</dd>
+        <dt>Selectie</dt><dd>{formatSelection(snapshot?.selection ?? source.selection, source.sourceProfile)}</dd>
         <dt>Huidige publicatie</dt>
         <dd>{snapshot ? formatDateTime(snapshot.publishedAt) : 'Nog geen geslaagde import gepubliceerd'}</dd>
         {snapshot && quality && (

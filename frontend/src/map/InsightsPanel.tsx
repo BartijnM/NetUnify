@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import type { CountItem, DensityValue, ImportQuality, InsightNote, Insights, SnapshotInfo } from '../api/types';
-import { formatCount, formatLength, formatNumber, formatPercent } from '../format';
+import { formatCount, formatLength, formatNumber, formatPercent, isAreaProfile } from '../format';
 import { describeReason } from '../jobs/labels';
 import { areaKinds, describeField, describeFieldNote, describeNote, describeNullReason } from './labels';
 import { voltageClassLabels } from './model';
@@ -112,7 +112,7 @@ function DensityTable({ values, snapshots }: { values: DensityValue[]; snapshots
             const snapshot = snapshots.find((s) => s.snapshotId === value.snapshotId);
             return (
               <tr key={value.snapshotId ?? index}>
-                <th scope="row">{snapshot?.operator ?? value.sourceProfile ?? 'onbekend'}</th>
+                <th scope="row">{snapshot ? (isAreaProfile(snapshot.sourceProfile) ? `${snapshot.operator} (gebied)` : snapshot.operator) : value.sourceProfile ?? 'onbekend'}</th>
                 <td>{densityText(value)}</td>
                 <td>{formatLength(value.clippedLengthMeters, 'n.v.t.')}</td>
                 <td>{value.areaKm2 === null ? 'n.v.t.' : `${formatNumber(value.areaKm2, 4)} km²`}</td>
@@ -139,7 +139,7 @@ function QualityCard({ quality: q }: { quality: ImportQuality }) {
     value === null ? describeNullReason(q.notes.find((n) => n.field === field)?.code ?? null) : formatPercent(value);
   return (
     <article className="card" aria-labelledby={titleId}>
-      <h4 id={titleId}>{q.operator}</h4>
+      <h4 id={titleId}>{isAreaProfile(q.sourceProfile) ? `${q.operator} (gebied)` : q.operator}</h4>
       <p className="muted small">{q.sourceProfile} · <Link to={`/jobs/${q.jobId}`}>importjob</Link></p>
       <dl className="facts">
         <dt>Gelezen / geaccepteerd / quarantaine</dt>

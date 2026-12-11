@@ -97,7 +97,7 @@ function JobFacts({ job }: { job: JobDetailDto }) {
         {job.retryOf && <><dt>Herhaling van</dt><dd><Link to={`/jobs/${job.retryOf}`}>vorige poging</Link></dd></>}
         <dt>Bronprofiel</dt><dd>{job.sourceProfile} · mapping {job.mappingVersion}</dd>
         <dt>Dataset</dt><dd>{job.dataset}</dd>
-        <dt>Selectie</dt><dd>{formatSelection(job.selection)}</dd>
+        <dt>Selectie</dt><dd>{formatSelection(job.selection, job.sourceProfile)}</dd>
         <dt>Aangevraagd</dt><dd>{formatDateTime(job.submittedAt)}</dd>
         <dt>Gestart</dt><dd>{job.startedAt ? formatDateTime(job.startedAt) : 'nog niet gestart'}</dd>
         <dt>Afgerond</dt><dd>{job.finishedAt ? formatDateTime(job.finishedAt) : '—'}</dd>

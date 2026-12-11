@@ -30,7 +30,7 @@ public sealed record AssetPageResult(object FeatureCollection, string? NextCurso
 public sealed class AssetQueries(JobDbContextFactory factory, ApiCursor cursor)
 {
     public const int DefaultLimit = 100;
-    private const int MaxLimit = 200;
+    private const int MaxLimit = 1000;
     private const int ScanBatch = 256;
 
     public async Task<AssetPageResult> AssetsAsync(string actor, int limit, string? token,

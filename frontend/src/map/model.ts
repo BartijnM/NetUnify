@@ -58,6 +58,37 @@ export function toApiBbox(extent: Bbox): BboxCheck {
   return { ok: true, bbox };
 }
 
+/** Geschatte oppervlakte van een WGS84-kader in km² (lokale benadering, ruim genoeg voor de NL-demo). */
+export function approxAreaKm2([w, s, e, n]: Bbox): number {
+  const midLat = ((s + n) / 2) * (Math.PI / 180);
+  return ((e - w) * 111.32 * Math.cos(midLat)) * ((n - s) * 110.574);
+}
+
+// De server rekent het gebied om naar een RD-kader dat het WGS84-kader omsluit; dat is iets groter.
+const AREA_MARGIN = 1.03;
+
+export type AreaCheck =
+  | { ok: true; bbox: Bbox; km2: number }
+  | { ok: false; reason: 'TOO_LARGE' | 'OUTSIDE' | 'INVALID'; km2: number | null };
+
+/**
+ * Kaartuitsnede als importgebied (B06): naar binnen afgerond op zes decimalen, binnen NL en
+ * (met marge) niet groter dan maxKm2. De server controleert de echte RD-oppervlakte opnieuw.
+ */
+export function toImportArea(extent: Bbox, maxKm2: number): AreaCheck {
+  const [w, s, e, n] = extent;
+  if (![w, s, e, n].every(Number.isFinite) || w >= e || s >= n) return { ok: false, reason: 'INVALID', km2: null };
+  const bbox: Bbox = [ceil6(w), ceil6(s), floor6(e), floor6(n)];
+  if (bbox[0] >= bbox[2] || bbox[1] >= bbox[3]) return { ok: false, reason: 'INVALID', km2: null };
+  // Eerst de grootte: uitgezoomd is 'zoom verder in' het nuttige advies, ook als de rand buiten NL valt.
+  const km2 = approxAreaKm2(bbox);
+  if (km2 * AREA_MARGIN > maxKm2) return { ok: false, reason: 'TOO_LARGE', km2 };
+  if (bbox[0] < LIMITS.minLon || bbox[2] > LIMITS.maxLon || bbox[1] < LIMITS.minLat || bbox[3] > LIMITS.maxLat) {
+    return { ok: false, reason: 'OUTSIDE', km2: null };
+  }
+  return { ok: true, bbox, km2 };
+}
+
 const ceil6 = (v: number) => Math.ceil(v * 1e6) / 1e6;
 const floor6 = (v: number) => Math.floor(v * 1e6) / 1e6;
 

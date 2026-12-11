@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { ApiError } from '../api/client';
 import { newIdempotencyKey } from '../api/netunify';
 import type { SourceItem } from '../api/types';
@@ -52,7 +52,9 @@ export function StartImport() {
     }
   };
 
-  const items = catalog.state.status === 'success' ? catalog.state.data.items : [];
+  const all = catalog.state.status === 'success' ? catalog.state.data.items : [];
+  const items = all.filter((s) => !s.areaSelection);
+  const areaItems = all.filter((s) => s.areaSelection);
   const selected = items.find((s) => s.sourceProfile === profile);
 
   return (
@@ -79,6 +81,14 @@ export function StartImport() {
               </label>
             ))}
           </fieldset>
+          {areaItems.length > 0 && (
+            <p className="muted small">
+              Een eigen gebied importeren ({areaItems.map((s) => s.operator).join(', ')}) start u vanaf
+              de <Link to="/kaart">kaart</Link>: zoom in en kies &lsquo;Importeer dit gebied&rsquo;.
+              {areaItems[0]?.areaLimits && ` Maximaal ${areaItems[0].areaLimits.maxAreaKm2} km² en ${
+                areaItems[0].areaLimits.maxRecords} lijnen per import.`}
+            </p>
+          )}
           {selected && (
             <p className="notice">
               Dit start een echte bronaanroep voor <strong>{selected.operator}</strong> met de vaste selectie

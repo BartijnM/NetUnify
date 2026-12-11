@@ -26,6 +26,8 @@ De frontendbasis (React/TypeScript/Vite) staat in [frontend](frontend/README.md)
 
 **Demo (i04-demo):** het [demodraaiboek](docs/demo.md) beschrijft een demo van 5–8 minuten met terugvalopties en een overzicht van het bewijs per onderdeel. scripts\demo-voorbereiden.ps1 maakt vanuit het artifact een nieuwe demodatamap met een echte mislukte, een geslaagde en een geannuleerde import, en met live Liander- en Enexis-gegevens. Het script controleert rollen, exports en mappingversies en schrijft een verslag. De assistent voerde het script op 11 december 2026 uit (40 controles, beide live bronnen bereikbaar) en speelde het draaiboek na in headless Edge.
 
+**Gebiedsimport met echte data (b06-gebiedsimport, 11 december 2026):** de Admin kiest op de kaart een vrij gebied en importeert daar de echte lijnen van één bron. De grens is 25 km² en 5000 lijnen per import; daarboven mislukt de import zonder publicatie. De vaste samples blijven bestaan. De assistent controleerde de backendsuite (**549 geslaagd, 0 mislukt, 1 overgeslagen**), 78 Vitest-tests en e2e 14/14 met vaste testantwoorden. Daarnaast een live import per bron vanuit het artifact: Liander 2660, Enexis 2315 en Stedin 3919 lijnen op ongeveer 4 km². Zie het [API-contract](docs/api-contract.md#broncatalogus-en-importinvoer) en de [handleiding](docs/handleiding.md#de-demo-gebruiken).
+
 Het opleverdoel blijft een lokale demo met backend én frontend. Een optioneel Azure-plan volstaat. De demonstratie zelf en de docent-review volgen nog.
 
 ## Wegwijzer

@@ -27,11 +27,19 @@ public sealed class JobStorageException(string code, string message) : Exception
     public string Code { get; } = code;
 }
 
+/// <summary>
+/// Toegestaan bronprofiel. Vaste profielen (-sample) hebben één vaste selectie. Gebiedsprofielen (-gebied)
+/// krijgen per job een vrij gekozen RD-gebied (<see cref="RdArea"/>); hun SelectionJson beschrijft hier
+/// alleen de grenzen. Beide soorten gebruiken dezelfde mappers en mappingversies per bron.
+/// </summary>
 public sealed record ImportSourceProfile(
     string Key, string Operator, string Dataset, string MappingVersion,
-    string SelectionJson, string VoltageClass, int RecordLimit)
+    string SelectionJson, string VoltageClass, int RecordLimit, bool AreaSelection = false)
 {
     public string Discipline => "electricity";
+
+    public const string AreaTemplateJson =
+        """{"kind":"area","crs":"EPSG:28992","maxAreaKm2":25,"maxRecords":5000}""";
 
     public static IReadOnlyList<ImportSourceProfile> All { get; } = Array.AsReadOnly(new[]
     {
@@ -43,7 +51,13 @@ public sealed record ImportSourceProfile(
             """{"kind":"bbox","crs":"EPSG:28992","bbox":[252500,608250,252700,608450]}""", "MV", 100),
         new ImportSourceProfile("stedin-mv-sample", "Stedin",
             "Stedin/Middenspanningsverbindingen", "stedin-mv-v1",
-            """{"kind":"firstActiveRecords","crs":"EPSG:28992","limit":3,"bbox":null}""", "MV", 3)
+            """{"kind":"firstActiveRecords","crs":"EPSG:28992","limit":3,"bbox":null}""", "MV", 3),
+        new ImportSourceProfile("liander-lv-gebied", "Liander",
+            "Liander_Open_Data_Elektra/112", "liander-lv-v1", AreaTemplateJson, "LV", RdArea.MaxRecords, true),
+        new ImportSourceProfile("enexis-mv-gebied", "Enexis",
+            "ProvincieGroningen/EnergieEnexis/2", "enexis-mv-v1", AreaTemplateJson, "MV", RdArea.MaxRecords, true),
+        new ImportSourceProfile("stedin-mv-gebied", "Stedin",
+            "Stedin/Middenspanningsverbindingen", "stedin-mv-v1", AreaTemplateJson, "MV", RdArea.MaxRecords, true)
     });
 
     public static ImportSourceProfile Get(string key) =>
@@ -53,7 +67,7 @@ public sealed record ImportSourceProfile(
 
 public sealed record JobSubmission(
     string SourceProfile, string ActorId, string IdempotencyKey,
-    string? MappingVersion = null, string? TraceId = null);
+    string? MappingVersion = null, string? TraceId = null, RdArea? Area = null);
 
 public sealed record StoredImportJob(
     Guid JobId, string SourceProfile, string Operator, string Dataset,

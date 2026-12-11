@@ -69,20 +69,24 @@ public sealed class PersistenceFixture : IAsyncDisposable
         }
     }
 
+    /// <summary>Standaardgebied voor gebiedsprofielen in tests: 1 × 2 km rond de testlijnen bij (100000, 450000).</summary>
+    public static readonly RdArea TestArea = RdArea.Create(99500, 449000, 100500, 451000);
+
     public Task<JobSubmissionResult> SubmitAsync(string? key = null,
-        string profile = "liander-lv-sample", DateTimeOffset? at = null) =>
-        Repository.SubmitAsync(new JobSubmission(profile, Actor, key ?? Guid.NewGuid().ToString("N")), at ?? Now);
+        string profile = "liander-lv-sample", DateTimeOffset? at = null, RdArea? area = null) =>
+        Repository.SubmitAsync(new JobSubmission(profile, Actor, key ?? Guid.NewGuid().ToString("N"),
+            Area: area ?? (ImportSourceProfile.Get(profile).AreaSelection ? TestArea : null)), at ?? Now);
 
     public async Task<JobClaim> ClaimAsync(string profile = "liander-lv-sample",
-        DateTimeOffset? at = null)
+        DateTimeOffset? at = null, RdArea? area = null)
     {
-        var job = await SubmitAsync(profile: profile, at: at);
+        var job = await SubmitAsync(profile: profile, at: at, area: area);
         return (await Repository.TryClaimAsync(job.Job.JobId, "worker:test", at ?? Now))!;
     }
 
     public static DateTimeOffset FinishAt(JobClaim claim) => claim.Job.StartedAt!.Value.AddSeconds(2);
     public static string Dataset(JobClaim claim) => claim.Job.Dataset
-        + (claim.Job.SourceProfile == "stedin-mv-sample" ? "/" + new string('a', 64) : "");
+        + (claim.Job.Operator == "Stedin" ? "/" + new string('a', 64) : "");
 
     public static SnapshotMetadata Metadata(JobClaim claim, ImportQualityCounters? quality = null) =>
         new(Dataset(claim), claim.Job.StartedAt!.Value.AddSeconds(1), Quality: quality);

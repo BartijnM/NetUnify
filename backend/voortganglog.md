@@ -365,3 +365,50 @@ Live broncontrole op 11 december 2026: Liander en Enexis antwoordden, ook in een
 Daarna testte de ontwikkelaar de demo zelf: alles werkte, maar op het overzicht werden de waarden in de bronkaarten in een te smalle kolom afgebroken. De assistent paste de CSS van de feitenlijsten in kaarten aan (labelkolom hooguit 40%, geen woordbreuk tenzij nodig). Een eerste versie gaf op kleine schermen horizontale overflow op de kaartpagina, door de lange Stedin-datasetnaam. Dat vond npm run e2e; het is opgelost met minmax(0, 1fr). Daarna: screenshots van het overzicht op 1280, 1000 en 390 px zonder horizontale scroll, 71 Vitest-tests en e2e 13 van 13.
 
 Niet uitgevoerd: annuleren met menselijke reactietijd (in de browsercontrole na 0,1 s) en een demonstratie voor publiek. De live selecties gaven geen quarantaine; het quarantainepad is alleen met vaste testantwoorden aangetoond. Tijdelijke datamappen, screenshots en wachtwoorden zijn verwijderd; data/ en de demodatabase zijn niet aangeraakt. Alle geplande featurebranches zijn hiermee gebouwd. Open blijven de demonstratie en de externe review (D03). De assistent heeft geen Git-commando's, commits, pushes of merges uitgevoerd.
+
+## 11 december 2026 — B06 gebiedsimport met echte data
+
+Werkstroom: backend en frontend, branch features/b06-gebiedsimport. Aanleiding: de ontwikkelaar wil met echte data werken in plaats van alleen de samples, lokaal en zonder Azure, met limieten. Afgesproken: een vrij gebied dat de Admin op de kaart kiest, maximaal 25 km² en 5000 lijnen per import. De vaste samples blijven ongewijzigd.
+
+Gebouwd:
+
+- **Profielen en invoer:** liander-lv-gebied, enexis-mv-gebied en stedin-mv-gebied, met dezelfde dataset en mappingversie als de samples. POST /jobs accepteert bij die profielen een WGS84-bbox. De server maakt er een omsluitend RD-kader van (RdArea), weigert meer dan 25 km² (AREA_TOO_LARGE) en slaat het kader op als selectie. De idempotentiehash gebruikt die concrete selectie; het algoritme is ongewijzigd. AREA_REQUIRED en AREA_NOT_ALLOWED bewaken het verschil tussen gebieds- en vaste profielen.
+- **Liander en Enexis:** ArcGisAreaQuery telt eerst (returnCountOnly) en weigert boven 5000 met SELECTION_TOO_LARGE, nog vóór er features worden opgehaald. Daarna haalt het pagina's van 1000 op OBJECTID-volgorde op, met een eigen time-out per aanvraag. Komen er toch meer dan 5000 binnen, dan volgt ook SELECTION_TOO_LARGE. CRS-, fout- en transfervlagcontroles gelden per pagina.
+- **Stedin:** ReadArea leest het lokale bestand sequentieel (ongeveer 4 s voor 865.225 records) en houdt de echte recordnummers als bron-ID aan. De ruimtelijke index van NTS.IO.Esri 1.2.0 viel af: die liep in een stack overflow.
+- **Publicatie en inzichten:** per profiel één huidige publicatie, dus een gebied vervangt het vorige gebied en niet de sample. Bij meer dan één snapshot per netbeheerder melden de inzichten SELECTIONS_MAY_OVERLAP. De assets-limit gaat van 200 naar 1000.
+- **Frontend:**
+  - Op de kaart staat voor de Admin het paneel "Importeer dit gebied", met een knop per bron. Het paneel toont de geschatte oppervlakte van de huidige uitsnede. Te groot (met 3% marge voor het grotere RD-kader) of buiten Nederland blokkeert de knoppen, met uitleg.
+  - De jobspagina toont de gebiedsprofielen niet als keuze, maar verwijst naar de kaart.
+  - Bronkaarten, kwaliteitskaarten en dichtheidsrijen tonen "(gebied)"; de selectie heet daar "Gekozen" in plaats van "Vaste".
+  - De kaart laadt tot 16 pagina's van 1000.
+  - De E2E-testhost beantwoordt tel- en paginavragen met vaste testantwoorden, los van het bestaande draaiboek.
+- **Gevonden bij de browsercontrole:**
+  - Uitgezoomd meldde het paneel "buiten Nederland" in plaats van "zoom verder in"; de grootte wordt nu eerst gecontroleerd.
+  - Bij het laden van de kaart kwam soms een onafgevangen AbortError uit ArcGIS. Oorzaak: lege lagen werden direct weer vervangen terwijl ArcGIS ze nog laadde. Zonder features worden nu geen lagen meer aangemaakt; daarna trad de fout in twee volledige browserruns en drie extra kaartladingen met filters niet meer op.
+
+Controles door de assistent op 11 december 2026:
+
+- **Backend:** **549 geslaagd, 0 mislukt, 1 overgeslagen**, waarvan 41 nieuwe tests. Ze dekken:
+  - weigeringen, idempotentie en conflict, Analyst 403 en retry met hetzelfde gebied;
+  - telling en paginering (2300 records in drie pagina's), te grote telling na één aanvraag, te veel records over pagina's, ongeldige telling en transfervlag, verkeerd CRS en time-out per aanvraag;
+  - een ongeldige opgeslagen selectie (geen bronaanroep) en het Stedin-gebied (leeg, raak en te groot);
+  - de dichtheid binnen het gekozen kader en de overlapmelding.
+- **Frontend:** typecheck, 78 Vitest-tests en npm run e2e 14 van 14, met een nieuwe browsertest voor een gebiedsimport met vaste testantwoorden. Twee bestaande browsertests zijn aangepast aan de extra profielen en job.
+- **Live, vanuit een gebouwd artifact met een tijdelijke datamap** (de demodatabase is niet aangeraakt):
+
+  | Gebied | Resultaat | Duur |
+  | --- | --- | --- |
+  | Liander Arnhem, ±4 km² | 2660 lijnen | 1,9 s |
+  | Enexis Groningen, ±4 km² | 2315 lijnen | 1,5 s |
+  | Stedin Utrecht, ±4 km² | 3919 lijnen | 6,7 s |
+  | Liander Amsterdam, ±24 km² | mislukt met SELECTION_TOO_LARGE na de telling, niets gepubliceerd | 0,5 s |
+  | 64 km² | vooraf geweigerd met 400 AREA_TOO_LARGE | – |
+
+  De eerste drie gaven geen quarantaine.
+- **Browser (headless Edge) op die datamap:**
+  - De kaart met 8894 echte lijnen laadde in ongeveer 5 s.
+  - De UI-import van Stedin (±12,6 km² rond Utrecht) mislukte terecht met SELECTION_TOO_LARGE en een duidelijke melding.
+  - Op 600 en 390 px was er geen horizontale scroll.
+  - Na de laagcorrectie waren er geen paginafouten.
+
+Beperkingen: in een dichte stad ligt de grens van 5000 lijnen meestal al bij enkele km²; 25 km² haal je alleen in landelijk gebied. Een sample en een gebied van dezelfde netbeheerder kunnen overlappen; de inzichten melden dat, maar ontdubbelen niet. De Stedin-gebiedsimport leest altijd het hele bestand. Er is geen geautomatiseerde live controle in CI; de live cijfers hierboven gelden voor 11 december 2026. Tijdelijke datamappen, het artifact, accounts en screenshots zijn na afloop verwijderd; data/ en de demodatabase zijn niet aangeraakt. De assistent heeft geen Git-commando's, commits, pushes of merges uitgevoerd.
