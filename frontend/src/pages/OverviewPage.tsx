@@ -5,7 +5,7 @@ import { useSession } from '../session/SessionContext';
 import { useAsync } from '../useAsync';
 
 const unavailableReasons: Record<string, string> = {
-  SOURCE_FILES_MISSING: 'De vijf lokale bronbestanden ontbreken in data/stedin.',
+  SOURCE_FILES_MISSING: 'De vijf lokale Stedin-bestanden ontbreken (map stedin in de datamap, zie de handleiding).',
 };
 
 export function OverviewPage() {
