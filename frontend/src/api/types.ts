@@ -24,9 +24,12 @@ export interface JobDto {
 }
 
 export interface SourceSelection {
-  kind: 'bbox' | 'firstActiveRecords' | string;
+  kind: 'bbox' | 'firstActiveRecords' | 'area' | string;
   crs: string;
-  bbox: number[] | null;
+  bbox?: number[] | null;
+  /** Alleen bij kind 'area': het sjabloon van een gebiedsprofiel (B06). */
+  maxAreaKm2?: number;
+  maxRecords?: number;
   limit?: number;
 }
 
@@ -75,6 +78,9 @@ export interface SourceItem {
   mappingVersion: string;
   selection: SourceSelection;
   preservesFullGeometry: boolean;
+  /** Gebiedsprofiel: de Admin kiest het gebied op de kaart (B06). */
+  areaSelection?: boolean;
+  areaLimits?: { maxAreaKm2: number; maxRecords: number } | null;
   available: boolean;
   unavailableReason: string | null;
   attribution: { name: string; url: string };

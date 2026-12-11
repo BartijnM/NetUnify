@@ -195,7 +195,7 @@ public sealed class AssetsInsightsApiTests
 
     [Theory]
     [InlineData("limit=0")]
-    [InlineData("limit=201")]
+    [InlineData("limit=1001")]
     [InlineData("limit=abc")]
     [InlineData("operator=Unknown")]
     [InlineData("voltageClass=HV")]
@@ -392,6 +392,31 @@ public sealed class AssetsInsightsApiTests
         Assert.Equal(0, density.GetProperty("clippedLengthMeters").GetDouble());
         Assert.Equal(0, density.GetProperty("metersPerKm2").GetDouble());
         Assert.Empty((await GetJson(client, "/api/v1/assets?operator=Liander")).GetProperty("features").EnumerateArray());
+    }
+
+    [Fact]
+    public async Task AreaPublicationUsesItsChosenAreaAndOverlapWithTheSampleIsNoted()
+    {
+        await using var db = await PersistenceFixture.CreateAsync();
+        await PublishAsync(db, "liander-lv-sample", new[] { At("1", 210700, 467900) });
+        // 1 km lijn binnen het testgebied (99500..100500 × 449000..451000) van 1 × 2 km.
+        var (area, _) = await PublishAsync(db, "liander-lv-gebied",
+            new[] { new FixtureAsset("2", Line(99500, 450000, 100500, 450000)) });
+        await using var app = new ApiFixture(db);
+        using var client = await app.ClientAsync("Analyst");
+
+        var all = await GetJson(client, "/api/v1/insights?operator=Liander");
+        Assert.Equal(2, all.GetProperty("snapshots").GetArrayLength());
+        Assert.Contains("SELECTIONS_MAY_OVERLAP", all.GetProperty("notes").EnumerateArray().Select(n => n.GetString()));
+        var density = all.GetProperty("density").GetProperty("bySource").EnumerateArray()
+            .Single(d => d.GetProperty("sourceProfile").GetString() == "liander-lv-gebied");
+        Assert.Equal(new[] { 99500d, 449000, 100500, 451000 },
+            density.GetProperty("area").GetProperty("sourceBbox").EnumerateArray().Select(v => v.GetDouble()));
+        Assert.Equal(2, density.GetProperty("areaKm2").GetDouble(), 6);
+        Assert.Equal(500, density.GetProperty("metersPerKm2").GetDouble(), 3);
+
+        var only = await GetJson(client, "/api/v1/insights?jobId=" + area.Job.JobId);
+        Assert.DoesNotContain("SELECTIONS_MAY_OVERLAP", only.GetProperty("notes").EnumerateArray().Select(n => n.GetString()));
     }
 
     [Fact]

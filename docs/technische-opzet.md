@@ -4,6 +4,8 @@
 
 De oplevering is een **lokale demo met frontend en backend**. Azure is uitsluitend een [optioneel migratieplan](azure-deployment.md). Dit document beschrijft de samenhang; niet ieder doelonderdeel is al gebouwd.
 
+Aanvulling 11 december 2026 (B06): naast de vaste samples zijn er drie gebiedsprofielen. De UI stuurt de WGS84-kaartuitsnede mee. De API maakt er een omsluitend RD-kader van, controleert maximaal 25 km² en bewaart dat kader bij de job. De connector telt eerst en haalt dan pagina's van 1000 op (ArcGIS), of leest het Stedin-bestand sequentieel; boven 5000 lijnen mislukt de job zonder publicatie. Per profiel blijft één huidige publicatie. De kaart leest tot 16 pagina's van 1000 assets. Zie het [API-contract](api-contract.md#broncatalogus-en-importinvoer).
+
 ## Samenhang
 
 ~~~mermaid

@@ -15,6 +15,10 @@ public sealed class SourceCatalog(ImportWorkerOptions options)
                 sourceProfile = p.Key, p.Operator, p.Dataset, p.Discipline, p.MappingVersion,
                 selection = JobResponses.Selection(p.SelectionJson),
                 preservesFullGeometry = true,
+                areaSelection = p.AreaSelection,
+                areaLimits = p.AreaSelection
+                    ? new { maxAreaKm2 = RdArea.MaxAreaKm2, maxRecords = RdArea.MaxRecords }
+                    : null,
                 available, unavailableReason = available ? null : "SOURCE_FILES_MISSING",
                 attribution = p.Operator switch
                 {

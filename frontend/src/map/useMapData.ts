@@ -2,8 +2,8 @@ import type { AssetFeature, AssetFilters, Insights, SnapshotInfo, SourceCatalog 
 import type { NetUnifyApi } from '../api/netunify';
 import { useAsync } from '../useAsync';
 
-/** Grens voor de kaart: maximaal tien pagina's van 200. De vaste profielen leveren er samen ruim minder. */
-export const mapLimits = { pageSize: 200, maxPages: 10 };
+/** Grens voor de kaart: maximaal 16 pagina's van 1000 (drie gebiedsimports van 5000 plus de vaste selecties). */
+export const mapLimits = { pageSize: 1000, maxPages: 16 };
 
 export interface MapData {
   catalog: SourceCatalog;

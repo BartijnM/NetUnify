@@ -132,6 +132,28 @@ test('kaart en inzichten tonen de drie gepubliceerde bronnen met filters en tabe
   expect((JSON.parse(geojson.text) as { features: unknown[] }).features).toHaveLength(4);
 });
 
+test('Admin importeert een zelf gekozen kaartgebied (B06) naast de vaste selectie', async ({ page }) => {
+  await login(page, 'Admin', '/kaart');
+  const panel = page.getByRole('region', { name: 'Importeer dit gebied' });
+  await expect(panel).toContainText('Maximaal 25 km² en 5000 lijnen per import');
+  // Uitgezoomd (heel Nederland) is het gebied te groot; ingezoomd op de Liander-lijnen past het.
+  await page.getByRole('button', { name: 'Zoom naar Liander' }).click();
+  await expect(panel).toContainText(/Huidige uitsnede: ongeveer [\d,]+ km²/);
+  await expect(panel.getByRole('alert')).toHaveCount(0);
+  await panel.getByRole('button', { name: 'Importeer Liander' }).click();
+  await expect(page).toHaveURL(/\/jobs\/[0-9a-f-]{36}$/);
+  await expect(badge(page)).toHaveText('Geslaagd');
+  const facts = page.locator('dl.facts');
+  await expect(facts).toContainText('gelezen 6, geaccepteerd 5, quarantaine 1');
+  await expect(facts).toContainText('liander-lv-gebied · mapping liander-lv-v1');
+  await expect(facts).toContainText('Gekozen EPSG:28992-bbox');
+
+  await page.goto('/kaart');
+  await expect(page.getByRole('article', { name: 'Bron Liander (gebied)' })).toContainText('Huidige publicatie');
+  await expect(page.getByRole('article', { name: 'Bron Liander', exact: true })).toContainText('Vaste EPSG:28992-bbox');
+  await expect(page.getByText(/meerdere imports gepubliceerd/)).toBeVisible();
+});
+
 test('verlopen sessie: de volgende aanvraag vraagt opnieuw om aanmelden', async ({ page, context }) => {
   await login(page, 'Admin', '/jobs');
   await expect(page.getByRole('table', { name: 'Importjobs' })).toBeVisible();
@@ -143,6 +165,6 @@ test('verlopen sessie: de volgende aanvraag vraagt opnieuw om aanmelden', async 
 
   await fillLogin(page, 'beheerder', process.env.NETUNIFY_E2E_ADMIN_PASSWORD!);
   await expect(page.getByRole('table', { name: 'Importjobs' })).toBeVisible();
-  // Vijf pogingen: Liander, Enexis (mislukt), Enexis (retry), Stedin, Liander (geannuleerd), plus de kopregel.
-  await expect(page.getByRole('table', { name: 'Importjobs' }).getByRole('row')).toHaveCount(6);
+  // Zes pogingen: Liander, Enexis (mislukt), Enexis (retry), Stedin, Liander (geannuleerd), Liander-gebied, plus de kopregel.
+  await expect(page.getByRole('table', { name: 'Importjobs' }).getByRole('row')).toHaveCount(7);
 });

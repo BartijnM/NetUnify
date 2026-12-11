@@ -22,7 +22,7 @@ public sealed class EfImportJobRepository(
     {
         "SOURCE_HTTP_ERROR", "SOURCE_INVALID_RESPONSE", "SOURCE_FILES_MISSING",
         "SOURCE_UNAVAILABLE", "MAPPING_VERSION_UNSUPPORTED", "JOB_TIMEOUT",
-        "WORKER_INTERRUPTED", "IMPORT_FAILED"
+        "WORKER_INTERRUPTED", "IMPORT_FAILED", "SELECTION_TOO_LARGE"
     };
 
     public Task<JobSubmissionResult> SubmitAsync(JobSubmission submission,
@@ -34,6 +34,14 @@ public sealed class EfImportJobRepository(
         var profile = ImportSourceProfile.Get(submission.SourceProfile);
         if (submission.MappingVersion is not null && submission.MappingVersion != profile.MappingVersion)
             throw Error("MAPPING_VERSION_UNSUPPORTED", "The requested mapping version is unavailable.");
+        if (profile.AreaSelection)
+            profile = profile with
+            {
+                SelectionJson = (submission.Area ?? throw Error("AREA_REQUIRED", "This profile needs an area."))
+                    .ToSelectionJson()
+            };
+        else if (submission.Area is not null)
+            throw Error("AREA_NOT_ALLOWED", "This profile has a fixed selection.");
         var hash = RequestHash("submit", profile.Key, profile.MappingVersion, profile.SelectionJson);
         return WriteAsync(async db => await SubmitCoreAsync(db, profile, submission.ActorId,
             submission.IdempotencyKey, hash, now, null, submission.TraceId, cancellationToken),
@@ -446,7 +454,7 @@ public sealed class EfImportJobRepository(
             || (job.Quarantined is not null && result.Quarantine.Count < job.Quarantined))
             throw new ArgumentException("The result context or counts are inconsistent.", nameof(result));
         RequiredText(metadata.SourceDataset, 512, nameof(metadata.SourceDataset));
-        if (job.SourceProfile == "stedin-mv-sample")
+        if (job.Operator == "Stedin")
         {
             var prefix = job.Dataset + "/";
             if (!metadata.SourceDataset.StartsWith(prefix, StringComparison.Ordinal)

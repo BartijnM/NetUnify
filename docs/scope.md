@@ -10,7 +10,7 @@ Een technisch ontwerp, testfixture of optioneel cloudplan wordt niet als gereali
 
 ## Afbakening
 
-- Drie bestaande, beperkte elektriciteitsbronprofielen naar hetzelfde assetmodel.
+- Drie bestaande, beperkte elektriciteitsbronprofielen naar hetzelfde assetmodel, plus per bron een begrensde gebiedsimport (B06).
 - Duurzame lokale jobs, begrensde uitvoering, annulering, retry, quarantaine, audit en exports.
 - Gepubliceerde datasetversies, een begrensde assets-API en kwaliteitsinzichten.
 - Een lokale webfrontend met aanmelden, Analyst/Admin-rollen, jobs, kaart, filters, inzichten en export.
@@ -23,7 +23,9 @@ Landelijke dekking, onbeperkte imports, betrouwbare objectidentiteit tussen bron
 
 ## Bronnen
 
-De vaste Liander-LS- en Enexis-MS-bbox en de eerste drie actieve Stedin-MS-records blijven de importscope. De kaartbbox filtert reeds opgeslagen assets en verandert niet de bronselectie.
+De vaste Liander-LS- en Enexis-MS-bbox en de eerste drie actieve Stedin-MS-records blijven de sampleprofielen. De kaartbbox filtert reeds opgeslagen assets en verandert niet de bronselectie.
+
+Scopewijziging 11 december 2026 (B06): op verzoek van de ontwikkelaar mag de Admin ook een zelf gekozen gebied importeren met echte data, per bron, lokaal en begrensd. De grens is 25 km² en 5000 lijnen per import; daarboven volgt een weigering zonder publicatie. Dit blijft een begrensde analyse- en demonstratieselectie: geen landelijke dekking, geen onbeperkte import en geen KLIC.
 
 Peildatum, ID-stabiliteit en herpublicatievragen blijven in het [datasheet](../backend/docs/datasheet.md) zichtbaar. Stedin-componenten blijven buiten Git, wwwroot en publieke downloads. De lokale oplevering publiceert geen dataset op internet. Een eventuele latere externe publicatie vereist een afzonderlijke controle van de toepasselijke voorwaarden.
 

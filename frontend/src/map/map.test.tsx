@@ -6,7 +6,7 @@ import { routes } from '../App';
 import type { AssetFeature, Insights, SnapshotInfo } from '../api/types';
 import { SessionProvider } from '../session/SessionContext';
 import { emptyInsights, fakeApi, json, liander, problem, stedin, type Handler } from '../test/fakeApi';
-import { OPERATORS, toApiBbox, type Bbox, type MapViewProps } from './model';
+import { approxAreaKm2, OPERATORS, toApiBbox, toImportArea, type Bbox, type MapViewProps } from './model';
 import { mapLimits } from './useMapData';
 import { fileSaver } from '../jobs/Exports';
 
@@ -59,12 +59,12 @@ function feature(id: string, operator: string, extra: Partial<AssetFeature['prop
 function collection(features: AssetFeature[], snapshots: SnapshotInfo[], nextCursor: string | null = null) {
   return {
     type: 'FeatureCollection',
-    metadata: { crs: 'EPSG:4326', geometry: 'full', bboxMode: null, limit: 200, returned: features.length, nextCursor, filters: {}, snapshots },
+    metadata: { crs: 'EPSG:4326', geometry: 'full', bboxMode: null, limit: 1000, returned: features.length, nextCursor, filters: {}, snapshots },
     features,
   };
 }
 
-const next = (cursor: string) => ({ Link: `</api/v1/assets?limit=200&cursor=${cursor}>; rel="next"` });
+const next = (cursor: string) => ({ Link: `</api/v1/assets?limit=1000&cursor=${cursor}>; rel="next"` });
 
 const twoSources = [snapshot('Liander'), snapshot('Enexis')];
 
@@ -153,7 +153,7 @@ describe('kaart: bronlagen en metadata', () => {
       },
     });
     expect(await screen.findByText('kaartfeatures: 3')).toBeInTheDocument();
-    expect(urls(fetch, '/api/v1/assets')).toEqual(['/api/v1/assets?limit=200', '/api/v1/assets?limit=200&cursor=c2']);
+    expect(urls(fetch, '/api/v1/assets')).toEqual(['/api/v1/assets?limit=1000', '/api/v1/assets?limit=1000&cursor=c2']);
     expect(screen.queryByText(/er zijn er meer/)).not.toBeInTheDocument();
   });
 
@@ -163,7 +163,7 @@ describe('kaart: bronlagen en metadata', () => {
     const { fetch } = renderMap('/kaart', {
       'GET /api/v1/assets': () => { page++; return json(collection([feature(`p${page}`, 'Liander')], twoSources, 'c'), 200, next(`c${page}`)); },
     });
-    expect(await screen.findByText(/De kaart toont de eerste 400 assets; er zijn er meer/)).toBeInTheDocument();
+    expect(await screen.findByText(/De kaart toont de eerste 2.000 assets; er zijn er meer/)).toBeInTheDocument();
     expect(urls(fetch, '/api/v1/assets')).toHaveLength(2);
     expect(screen.getByText('kaartfeatures: 2')).toBeInTheDocument();
   });
@@ -215,15 +215,15 @@ describe('kaart: filters en gebied', () => {
     await waitFor(() => expect(router.state.location.search).toBe('?voltageClass=LV'));
     await user.selectOptions(screen.getByLabelText('Materiaal'), 'XLPE');
     await waitFor(() => expect(urls(fetch, '/api/v1/insights').at(-1)).toBe('/api/v1/insights?voltageClass=LV&material=XLPE'));
-    expect(urls(fetch, '/api/v1/assets').at(-1)).toBe('/api/v1/assets?voltageClass=LV&material=XLPE&limit=200');
+    expect(urls(fetch, '/api/v1/assets').at(-1)).toBe('/api/v1/assets?voltageClass=LV&material=XLPE&limit=1000');
     await user.selectOptions(screen.getByLabelText('Bron'), 'Enexis');
-    await waitFor(() => expect(urls(fetch, '/api/v1/assets').at(-1)).toBe('/api/v1/assets?operator=Enexis&voltageClass=LV&material=XLPE&limit=200'));
+    await waitFor(() => expect(urls(fetch, '/api/v1/assets').at(-1)).toBe('/api/v1/assets?operator=Enexis&voltageClass=LV&material=XLPE&limit=1000'));
   });
 
   it('negeert onbekende filterwaarden uit de URL', async () => {
     const { fetch } = renderMap('/kaart?operator=Tennet&voltageClass=HV&bbox=1,2,3,4&jobId=x');
     await screen.findByText('kaartfeatures: 3');
-    expect(urls(fetch, '/api/v1/assets')).toEqual(['/api/v1/assets?limit=200']);
+    expect(urls(fetch, '/api/v1/assets')).toEqual(['/api/v1/assets?limit=1000']);
   });
 
   it('gebruikt de kaartuitsnede als gebied, weigert te grote gebieden en wist het gebied', async () => {
@@ -266,7 +266,7 @@ describe('kaart: filters en gebied', () => {
     });
     expect(await screen.findByRole('alert')).toHaveTextContent('geen resultaat beschikbaar');
     expect(screen.getByRole('link', { name: id })).toHaveAttribute('href', `/jobs/${id}`);
-    expect(urls(fetch, '/api/v1/assets')[0]).toBe(`/api/v1/assets?jobId=${id}&limit=200`);
+    expect(urls(fetch, '/api/v1/assets')[0]).toBe(`/api/v1/assets?jobId=${id}&limit=1000`);
   });
 
   it('meldt een ontbrekende sessie', async () => {
@@ -349,3 +349,118 @@ describe('bbox-hulp', () => {
   });
 });
 
+
+describe('kaart: gebied importeren (B06)', () => {
+  const limits = { maxAreaKm2: 25, maxRecords: 5000 };
+  const areaSelection = { kind: 'area', crs: 'EPSG:28992', maxAreaKm2: 25, maxRecords: 5000 };
+  const lianderArea = { ...liander, sourceProfile: 'liander-lv-gebied', selection: areaSelection, areaSelection: true, areaLimits: limits };
+  const enexisArea = { ...enexis, sourceProfile: 'enexis-mv-gebied', selection: areaSelection, areaSelection: true, areaLimits: limits };
+  const stedinArea = { ...stedin, sourceProfile: 'stedin-mv-gebied', selection: areaSelection, areaSelection: true, areaLimits: limits };
+  const JOB = '33333333-3333-3333-3333-333333333333';
+  const admin = (post: Handler, extra: Record<string, Handler> = {}): Record<string, Handler> => ({
+    'GET /api/v1/auth/me': () => json({ userName: 'beheerder', role: 'Admin' }),
+    'GET /api/v1/auth/csrf': () => json({ token: 'csrf' }),
+    'GET /api/v1/sources': () => json({ items: [liander, enexis, stedin, lianderArea, enexisArea, stedinArea] }),
+    'POST /api/v1/jobs': post,
+    [`GET /api/v1/jobs/${JOB}`]: () => json({
+      jobId: JOB, operator: 'Liander', dataset: liander.dataset, status: 'queued', submittedAt: '2026-12-11T10:00:00Z',
+      counts: null, sourceProfile: 'liander-lv-gebied', discipline: 'electricity',
+      selection: { kind: 'bbox', crs: 'EPSG:28992', bbox: [120000, 480000, 123400, 483300] }, mappingVersion: 'liander-lv-v1',
+      startedAt: null, finishedAt: null, retryOf: null, cancelRequested: false, countsAreFinal: false, errorCode: null, resultAvailable: false,
+    }),
+    [`GET /api/v1/jobs/${JOB}/audit`]: () => json({ items: [], nextCursor: null }),
+    ...extra,
+  });
+  const posts = (fetch: ReturnType<typeof renderMap>['fetch']) =>
+    fetch.mock.calls.filter(([url, init]) => init?.method === 'POST' && url === '/api/v1/jobs');
+
+  it('is er niet voor een Analyst', async () => {
+    renderMap('/kaart', { 'GET /api/v1/sources': () => json({ items: [liander, lianderArea] }) });
+    expect(await screen.findByText('kaartfeatures: 3')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Importeer dit gebied' })).not.toBeInTheDocument();
+  });
+
+  it('importeert de kaartuitsnede voor één bron en opent de job', async () => {
+    const user = userEvent.setup();
+    const { fetch, router } = renderMap('/kaart', admin(() => json({ jobId: JOB }, 202)));
+    const panel = (await screen.findByRole('heading', { name: 'Importeer dit gebied' })).closest('section')!;
+    expect(panel).toHaveTextContent('Maximaal 25 km² en 5000 lijnen per import');
+    expect(within(panel).getByRole('button', { name: 'Importeer Stedin' })).toBeDisabled();
+    expect(panel).toHaveTextContent('Niet beschikbaar: Stedin');
+    await user.click(screen.getByRole('button', { name: 'kaart verschoven' }));
+    expect(panel).toHaveTextContent('Huidige uitsnede: ongeveer 11,3 km²');
+    await user.click(within(panel).getByRole('button', { name: 'Importeer Liander' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/jobs/${JOB}`));
+    const sent = posts(fetch);
+    expect(sent).toHaveLength(1);
+    expect(JSON.parse(String(sent[0]![1]!.body))).toEqual({
+      sourceProfile: 'liander-lv-gebied', mappingVersion: 'liander-lv-v1', bbox: [4.9, 52.3, 4.95, 52.33],
+    });
+    expect(new Headers(sent[0]![1]!.headers).get('Idempotency-Key')).toMatch(/^[0-9a-f-]{36}$/);
+    expect(await screen.findByText(/Gekozen EPSG:28992-bbox \[120000, 480000, 123400, 483300\]/)).toBeInTheDocument();
+  });
+
+  it('blokkeert een te groot gebied zonder aanvraag', async () => {
+    const user = userEvent.setup();
+    fake.extent = [4.9, 52.3, 5.0, 52.4];
+    const { fetch } = renderMap('/kaart', admin(() => json({ jobId: JOB }, 202)));
+    const panel = (await screen.findByRole('heading', { name: 'Importeer dit gebied' })).closest('section')!;
+    await user.click(screen.getByRole('button', { name: 'kaart verschoven' }));
+    expect(within(panel).getByRole('alert')).toHaveTextContent('Zoom verder in');
+    expect(within(panel).getByRole('button', { name: 'Importeer Liander' })).toBeDisabled();
+    expect(posts(fetch)).toHaveLength(0);
+  });
+
+  it('hergebruikt de sleutel na een netwerkfout en toont een weigering van de server', async () => {
+    const user = userEvent.setup();
+    let attempt = 0;
+    const { fetch } = renderMap('/kaart', admin(() => {
+      attempt++;
+      if (attempt === 1) throw new TypeError('Failed to fetch');
+      return problem(400, 'AREA_TOO_LARGE');
+    }));
+    const panel = (await screen.findByRole('heading', { name: 'Importeer dit gebied' })).closest('section')!;
+    await user.click(screen.getByRole('button', { name: 'kaart verschoven' }));
+    await user.click(within(panel).getByRole('button', { name: 'Importeer Enexis' }));
+    expect(await within(panel).findByText(/veilig opnieuw verzenden/)).toBeInTheDocument();
+    await user.click(within(panel).getByRole('button', { name: 'Importeer Enexis' }));
+    expect(await within(panel).findByText(/groter dan 25 km²/)).toBeInTheDocument();
+    await user.click(within(panel).getByRole('button', { name: 'Importeer Enexis' }));
+    await waitFor(() => expect(posts(fetch)).toHaveLength(3));
+    const keys = posts(fetch).map(([, init]) => new Headers(init!.headers).get('Idempotency-Key'));
+    expect(keys[0]).toBe(keys[1]);
+    expect(keys[2]).not.toBe(keys[1]);
+  });
+
+  it('toont vaste selectie en gekozen gebied van één bron naast elkaar, met overlapmelding', async () => {
+    const area = snapshot('Liander', {
+      snapshotId: 'snap-area', jobId: JOB, sourceProfile: 'liander-lv-gebied',
+      selection: { kind: 'bbox', crs: 'EPSG:28992', bbox: [120000, 480000, 123400, 483300] },
+    });
+    renderMap('/kaart', {
+      'GET /api/v1/sources': () => json({ items: [liander, enexis, lianderArea] }),
+      'GET /api/v1/assets': () => json(collection([...features, feature('f4', 'Liander')], [...twoSources, area])),
+      'GET /api/v1/insights': () => json({ ...insights, notes: ['SELECTIONS_MAY_OVERLAP'] }),
+    });
+    const card = await screen.findByRole('article', { name: 'Bron Liander (gebied)' });
+    expect(card).toHaveTextContent('Gekozen EPSG:28992-bbox [120000, 480000, 123400, 483300]');
+    expect(screen.getByRole('article', { name: 'Bron Liander' })).toHaveTextContent('Vaste EPSG:28992-bbox');
+    const layers = within(screen.getByRole('group', { name: 'Bronlagen' })).getAllByRole('listitem');
+    expect(layers[0]).toHaveTextContent('3 assets');
+    expect(screen.getByText(/meerdere imports gepubliceerd/)).toBeInTheDocument();
+  });
+});
+
+describe('importgebied-hulp', () => {
+  it('schat de oppervlakte en weigert te groot, buiten NL of ongeldig', () => {
+    expect(approxAreaKm2([4.9, 52.3, 4.95, 52.33])).toBeCloseTo(11.3, 1);
+    expect(toImportArea([4.9, 52.3, 4.95, 52.33], 25)).toMatchObject({ ok: true, bbox: [4.9, 52.3, 4.95, 52.33] });
+    expect(toImportArea([4.9, 52.3, 5.0, 52.4], 25)).toMatchObject({ ok: false, reason: 'TOO_LARGE' });
+    // Net onder 25 km² volgens de schatting valt binnen de marge voor de grotere RD-omhullende.
+    expect(toImportArea([5, 52, 5.0725, 52.0442], 25)).toMatchObject({ ok: false, reason: 'TOO_LARGE' });
+    expect(toImportArea([2.9, 52, 2.95, 52.03], 25)).toMatchObject({ ok: false, reason: 'OUTSIDE' });
+    // Uitgezoomd tot over de landsgrens: eerst 'zoom verder in'.
+    expect(toImportArea([2, 50, 9, 54], 25)).toMatchObject({ ok: false, reason: 'TOO_LARGE' });
+    expect(toImportArea([5, 52, 4.9, 52.03], 25)).toMatchObject({ ok: false, reason: 'INVALID', km2: null });
+  });
+});

@@ -285,6 +285,198 @@ public sealed class SourceImportExecutorTests
             provider.GetRequiredService<ImportExecutionRegistration.WorkerConfigurationChecked>());
     }
 
+    // ---- Gebiedsprofielen (vrij gekozen RD-gebied, telling en paginering) ----
+
+    private static string AreaFeature(int objectId) =>
+        "{\"attributes\":{\"OBJECTID\":" + objectId
+        + ",\"nominalvoltage\":10000,\"nominalvoltageuom\":\"V\"},\"geometry\":{\"paths\":[[[100000,450000],[100010,450010]]]}}";
+
+    /// <summary>ArcGIS-gedrag: telling, daarna pagina's per resultOffset met exceededTransferLimit zolang er meer is.</summary>
+    private static Func<string, string> PagedSource(int total, int? pageOverride = null) => uri =>
+    {
+        if (uri.Contains("returnCountOnly=true")) return "{\"count\":" + total + "}";
+        var offset = int.Parse(System.Text.RegularExpressions.Regex.Match(uri, "resultOffset=(\\d+)").Groups[1].Value);
+        var size = pageOverride ?? Math.Max(0, Math.Min(1000, total - offset));
+        var features = Enumerable.Range(offset + 1, size).Select(AreaFeature);
+        var more = offset + size < total;
+        return "{\"spatialReference\":{\"wkid\":28992},\"geometryType\":\"esriGeometryPolyline\",\"exceededTransferLimit\":"
+            + (more ? "true" : "false") + ",\"features\":[" + string.Join(",", features) + "]}";
+    };
+
+    [Theory]
+    [InlineData("liander-lv-gebied", "LV")]
+    [InlineData("enexis-mv-gebied", "MV")]
+    public async Task AreaProfilesCountThenPageAndPublishAllRecords(string profile, string voltage)
+    {
+        await using var fixture = await PersistenceFixture.CreateAsync();
+        using var harness = new SourceHarness(fixture.Clock, null, "{}") { Responder = PagedSource(2300) };
+        var claim = await fixture.ClaimAsync(profile);
+        await WorkerFixture.Runner(fixture, harness.Executor).RunAsync(claim, CancellationToken.None);
+        var stored = (await fixture.Repository.GetJobAsync(claim.Job.JobId))!;
+        Assert.Equal(ImportJobStatus.Succeeded, stored.Status);
+        Assert.Equal(PersistenceFixture.TestArea.ToSelectionJson(), stored.SelectionJson);
+        var result = (await fixture.Repository.GetResultAsync(claim.Job.JobId))!;
+        Assert.Equal(2300, result.Read);
+        Assert.Equal(2300, result.Assets.Count);
+        Assert.All(result.Assets, a => Assert.Equal(voltage, a.VoltageClass));
+        Assert.Equal(4, harness.Requests.Count);
+        Assert.Contains("returnCountOnly=true", harness.Requests[0]);
+        Assert.All(harness.Requests, uri => Assert.Contains("geometry=99500%2C449000%2C100500%2C451000", uri));
+        Assert.Equal(new[] { "0", "1000", "2000" }, harness.Requests.Skip(1)
+            .Select(uri => System.Text.RegularExpressions.Regex.Match(uri, "resultOffset=(\\d+)").Groups[1].Value));
+        Assert.All(harness.Requests.Skip(1), uri => Assert.Contains("resultRecordCount=1000", uri));
+        var snapshot = Assert.Single(await fixture.Repository.GetPublishedSnapshotsAsync());
+        Assert.Equal(profile, snapshot.SourceProfile);
+    }
+
+    [Theory]
+    [InlineData("liander-lv-gebied")]
+    [InlineData("enexis-mv-gebied")]
+    public async Task AreaOverTheRecordLimitFailsAfterTheCountWithoutFetchingFeatures(string profile)
+    {
+        await using var fixture = await PersistenceFixture.CreateAsync();
+        using var harness = new SourceHarness(fixture.Clock, null, "{}") { Responder = PagedSource(5001) };
+        var claim = await fixture.ClaimAsync(profile);
+        var error = await Assert.ThrowsAsync<ImportExecutionException>(() => harness.Executor.ExecuteAsync(claim.Job));
+        Assert.Equal("SELECTION_TOO_LARGE", error.Code);
+        Assert.Contains("returnCountOnly=true", Assert.Single(harness.Requests));
+    }
+
+    [Fact]
+    public async Task AreaPagesBeyondTheCountedLimitStillFailInsteadOfTruncating()
+    {
+        await using var fixture = await PersistenceFixture.CreateAsync();
+        // De telling zegt 10, maar de bron blijft volle pagina's met "meer" leveren.
+        using var harness = new SourceHarness(fixture.Clock, null, "{}")
+        {
+            Responder = uri => uri.Contains("returnCountOnly=true") ? "{\"count\":10}" : PagedSource(100000)(uri)
+        };
+        var claim = await fixture.ClaimAsync("liander-lv-gebied");
+        var error = await Assert.ThrowsAsync<ImportExecutionException>(() => harness.Executor.ExecuteAsync(claim.Job));
+        Assert.Equal("SELECTION_TOO_LARGE", error.Code);
+        Assert.Equal(7, harness.Requests.Count); // telling + 6 pagina's: bij 6000 > 5000 stopt het
+    }
+
+    [Theory]
+    [InlineData("{\"error\":{\"code\":400}}")]
+    [InlineData("{\"count\":\"veel\"}")]
+    [InlineData("{\"count\":-1}")]
+    [InlineData("[]")]
+    public async Task InvalidAreaCountIsAnInvalidResponse(string count)
+    {
+        await using var fixture = await PersistenceFixture.CreateAsync();
+        using var harness = new SourceHarness(fixture.Clock, null, "{}")
+        {
+            Responder = uri => uri.Contains("returnCountOnly=true") ? count : PagedSource(1)(uri)
+        };
+        var claim = await fixture.ClaimAsync("enexis-mv-gebied");
+        var error = await Assert.ThrowsAsync<ImportExecutionException>(() => harness.Executor.ExecuteAsync(claim.Job));
+        Assert.Equal("SOURCE_INVALID_RESPONSE", error.Code);
+        Assert.Single(harness.Requests);
+    }
+
+    [Theory]
+    [InlineData("liander-lv-gebied", "\"yes\"")]
+    [InlineData("enexis-mv-gebied", "\"yes\"")]
+    [InlineData("liander-lv-gebied", "1")]
+    public async Task InvalidTransferFlagOnAPageIsAnInvalidResponse(string profile, string flag)
+    {
+        await using var fixture = await PersistenceFixture.CreateAsync();
+        using var harness = new SourceHarness(fixture.Clock, null, "{}")
+        {
+            Responder = uri => uri.Contains("returnCountOnly=true") ? "{\"count\":1}"
+                : PagedSource(1)(uri).Replace("\"exceededTransferLimit\":false", "\"exceededTransferLimit\":" + flag)
+        };
+        var claim = await fixture.ClaimAsync(profile);
+        var error = await Assert.ThrowsAsync<ImportExecutionException>(() => harness.Executor.ExecuteAsync(claim.Job));
+        Assert.Equal("SOURCE_INVALID_RESPONSE", error.Code);
+    }
+
+    [Fact]
+    public async Task AreaPageWithWrongCrsIsAnInvalidResponse()
+    {
+        await using var fixture = await PersistenceFixture.CreateAsync();
+        using var harness = new SourceHarness(fixture.Clock, null, "{}")
+        {
+            Responder = uri => uri.Contains("returnCountOnly=true") ? "{\"count\":1}"
+                : PagedSource(1)(uri).Replace("\"wkid\":28992", "\"wkid\":4326")
+        };
+        var claim = await fixture.ClaimAsync("liander-lv-gebied");
+        Assert.Equal("SOURCE_INVALID_RESPONSE",
+            (await Assert.ThrowsAsync<ImportExecutionException>(() => harness.Executor.ExecuteAsync(claim.Job))).Code);
+    }
+
+    [Fact]
+    public async Task AreaTimeoutAppliesPerRequestAndIsASourceError()
+    {
+        await using var fixture = await PersistenceFixture.CreateAsync();
+        using var harness = new SourceHarness(fixture.Clock, null, "{}") { Responder = PagedSource(1500) };
+        harness.Options.SourceHttpTimeoutSeconds = .08;
+        harness.OnRequest = async token =>
+        {
+            // De telling en de eerste pagina antwoorden; de tweede pagina blijft hangen.
+            if (harness.Requests.Count == 3) await Task.Delay(Timeout.Infinite, token);
+        };
+        var claim = await fixture.ClaimAsync("enexis-mv-gebied");
+        var error = await Assert.ThrowsAsync<ImportExecutionException>(() => harness.Executor.ExecuteAsync(claim.Job));
+        Assert.Equal("SOURCE_HTTP_ERROR", error.Code);
+        Assert.Equal(3, harness.Requests.Count);
+    }
+
+    [Theory]
+    [InlineData("{}")]
+    [InlineData("{\"kind\":\"bbox\",\"crs\":\"EPSG:28992\",\"bbox\":[99500,449000,110500,461000]}")]
+    [InlineData("{\"kind\":\"bbox\",\"crs\":\"EPSG:28992\",\"bbox\":[99500, 449000, 100500, 451000]}")]
+    [InlineData("{\"kind\":\"area\",\"crs\":\"EPSG:28992\",\"maxAreaKm2\":25,\"maxRecords\":5000}")]
+    public async Task AreaJobWithInvalidStoredSelectionDoesNotCallSource(string selection)
+    {
+        using var shape = new ShapeFixture();
+        foreach (var profile in new[] { "liander-lv-gebied", "stedin-mv-gebied" })
+        {
+            await using var fixture = await PersistenceFixture.CreateAsync();
+            using var harness = new SourceHarness(fixture.Clock, shape.Path, "{}");
+            var claim = await fixture.ClaimAsync(profile);
+            var error = await Assert.ThrowsAsync<ImportExecutionException>(
+                () => harness.Executor.ExecuteAsync(claim.Job with { SelectionJson = selection }));
+            Assert.Equal("SOURCE_UNAVAILABLE", error.Code);
+            Assert.Empty(harness.Requests);
+        }
+    }
+
+    [Fact]
+    public async Task StedinAreaReadsMatchingActiveRecordsWithTheirRealRecordNumbers()
+    {
+        await using var fixture = await PersistenceFixture.CreateAsync();
+        using var shape = new ShapeFixture();
+        using var harness = new SourceHarness(fixture.Clock, shape.Path, "{}");
+        // Raakt alleen de lijnen van records 3 en 4 (x 100002/100003 .. 100052/100053) bij hun oostelijke eind.
+        var area = RdArea.Create(100052, 450080, 100100, 450200);
+        var claim = await fixture.ClaimAsync("stedin-mv-gebied", area: area);
+        await WorkerFixture.Runner(fixture, harness.Executor).RunAsync(claim, CancellationToken.None);
+        var stored = (await fixture.Repository.GetJobAsync(claim.Job.JobId))!;
+        Assert.Equal(ImportJobStatus.Succeeded, stored.Status);
+        var result = (await fixture.Repository.GetResultAsync(claim.Job.JobId))!;
+        Assert.Equal(new[] { "3:demo", "4:demo" }, result.Assets.Select(a => a.SourceRecordId));
+        var snapshot = Assert.Single(await fixture.Repository.GetPublishedSnapshotsAsync());
+        Assert.Equal(stored.Dataset + "/" + await new StedinConnector().GetSnapshotIdAsync(shape.Path), snapshot.SourceDataset);
+        Assert.Empty(harness.Requests);
+        using var writable = File.Open(shape.Path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+    }
+
+    [Fact]
+    public async Task StedinAreaWithoutMatchesIsAnEmptySuccessAndOverTheLimitIsRefused()
+    {
+        await using var fixture = await PersistenceFixture.CreateAsync();
+        using var shape = new ShapeFixture();
+        using var harness = new SourceHarness(fixture.Clock, shape.Path, "{}");
+        var empty = await fixture.ClaimAsync("stedin-mv-gebied", area: RdArea.Create(120000, 450000, 121000, 451000));
+        var output = await harness.Executor.ExecuteAsync(empty.Job);
+        Assert.Equal(0, output.Result.Read);
+        Assert.Throws<SourceSelectionTooLargeException>(() =>
+            new StedinConnector().ReadArea(shape.Path, PersistenceFixture.TestArea, 3));
+        Assert.Equal(4, new StedinConnector().ReadArea(shape.Path, PersistenceFixture.TestArea, 4).Count);
+    }
+
     private sealed class SourceHarness : IDisposable
     {
         private readonly HttpClient _liander;
@@ -293,6 +485,8 @@ public sealed class SourceImportExecutorTests
         public string Body { get; set; }
         public HttpStatusCode Status { get; set; } = HttpStatusCode.OK;
         public Func<CancellationToken, Task>? OnRequest { get; set; }
+        /// <summary>Optioneel antwoord per URL (voor telling en pagina's); anders geldt Body.</summary>
+        public Func<string, string>? Responder { get; set; }
         public ImportWorkerOptions Options { get; } = WorkerFixture.Options();
         public SourceImportExecutor Executor { get; }
 
@@ -310,9 +504,11 @@ public sealed class SourceImportExecutorTests
         {
             protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
             {
-                owner.Requests.Add(request.RequestUri!.ToString());
+                var uri = request.RequestUri!.ToString();
+                owner.Requests.Add(uri);
                 if (owner.OnRequest is not null) await owner.OnRequest(token);
-                return new(owner.Status) { Content = new StringContent(owner.Body, Encoding.UTF8, "application/json") };
+                var body = owner.Responder?.Invoke(uri) ?? owner.Body;
+                return new(owner.Status) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
             }
         }
     }

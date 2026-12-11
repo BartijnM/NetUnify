@@ -314,3 +314,32 @@ Enexis gebruikt RD-bbox `[252500,608250,252700,608450]`, laag 2 van `BasisdataEx
 Stedin leest de eerste drie actieve records uit de vijf lokale bestanden onder `data/stedin/`, zonder bbox. De gecontroleerde PRJ beschrijft RD New en de CPG UTF-8. Mappingversie is `stedin-mv-v1`; de technische bron-ID's zijn `1:239753`, `2:239753` en `3:239753`. Een hash over alle vijf componenten wordt opgenomen in SourceDataset. De herhaald bevestigde snapshot-ID is `d09d36428a8777773f4b056ccc03723a256ca5c204a07baf7d24d6c875ae2320`. Exacte spanning en materiaal blijven null.
 
 De [B03-afronding](b03-drie-bronnen.md) bevat het hashalgoritme, testverdeling, routes en implementatiegrenzen. Deze selecties bewijzen geen landelijke dekking of onderlinge vergelijkbaarheid van LS- en MS-netten. Peildata, ID-stabiliteit tussen publicaties, Stedin-herpublicatievoorwaarden en verdere transformatienauwkeurigheid blijven open. D03 en de frontendafstemming blijven nodig.
+
+## 11 december 2026 — B06: gebiedsimport
+
+Naast de samples kan de Admin per bron een zelf gekozen RD-kader importeren: maximaal 25 km² en 5000 lijnen. Velden, mapping en mappingversies zijn gelijk aan de samples.
+
+Brongedrag, gecontroleerd op 11 december 2026:
+
+- **Liander (laag 112) en Enexis (provincie Groningen, MapServer/2):** beide melden maxRecordCount 2000 en supportsPagination true. De gebiedsquery telt eerst met returnCountOnly en haalt daarna pagina's van 1000 op met resultOffset, op OBJECTID-volgorde.
+- **Stedin:** het bestand telt 865.225 records met een extent van RD 48.630–171.403 × 382.517–486.405. De ruimtelijke filter van NetTopologySuite.IO.Esri 1.2.0 liep in een stack overflow; een sequentiële lezing duurt ongeveer 4 s. De bron-ID is, net als bij de sample, afgeleid van het echte recordnummer in het bestand.
+
+Gemeten aantallen per vierkant rond een vast punt (bronproef):
+
+| Zijde | Liander | Enexis |
+| --- | --- | --- |
+| 200 m | 23 | 18 |
+| 1 km | 274 | 61 |
+| 2 km | 649 | 184 |
+| 5 km | 1307 | 1329 |
+
+Live imports op 11 december 2026:
+
+| Gebied | Lijnen | Quarantaine |
+| --- | --- | --- |
+| Liander Arnhem, ±4 km² | 2660 | 0 |
+| Enexis Groningen, ±4 km² | 2315 | 0 |
+| Stedin Utrecht, ±4 km² | 3919 | 0 |
+| Liander Amsterdam, ±24 km² | meer dan 5000, geweigerd | – |
+
+In stedelijk gebied ligt de grens van 5000 lijnen dus al bij enkele km².

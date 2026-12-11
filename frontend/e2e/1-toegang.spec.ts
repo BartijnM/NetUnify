@@ -47,7 +47,8 @@ test('onjuist wachtwoord: één algemene melding, wachtwoordveld gewist', async 
 test('Analyst leest gegevens, ziet geen beheeracties en de server weigert een import met 403', async ({ page, context }) => {
   await login(page, 'Analyst');
   for (const operator of ['Liander', 'Enexis', 'Stedin'])
-    await expect(page.getByRole('article', { name: operator })).toContainText('Beschikbaar');
+    await expect(page.getByRole('article', { name: operator, exact: true })).toContainText('Beschikbaar');
+  await expect(page.getByRole('article', { name: 'Liander (gebied)' })).toContainText('Vrij gebied op de kaart, tot 25 km² en 5000 lijnen');
 
   const cookies = await context.cookies();
   const session = cookies.find((c) => c.name === 'NetUnify.Session');

@@ -2,9 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import type { AssetFeature, AssetFilters, SnapshotInfo, SourceItem } from '../api/types';
 import { Empty, ErrorMessage, Loading } from '../components/Status';
-import { formatCount, formatDateTime, formatSelection } from '../format';
+import { formatCount, formatDateTime, formatSelection, isAreaProfile } from '../format';
 import { ExportButton } from '../jobs/Exports';
-import { useSession } from '../session/SessionContext';
+import { hasRole, useSession } from '../session/SessionContext';
+import { AreaImport } from './AreaImport';
 import { InsightsPanel } from './InsightsPanel';
 import { MapPanel } from './MapPanel';
 import {
@@ -22,7 +23,7 @@ const bboxProblems = {
 };
 
 export function MapPage() {
-  const { api } = useSession();
+  const { api, session } = useSession();
   const [params, setParams] = useSearchParams();
   const filters = useMemo(() => readFilters(params), [params]);
   const { state, reload } = useMapData(api, filters);
@@ -71,8 +72,8 @@ export function MapPage() {
     <section aria-labelledby="map-title" className="map-page">
       <h1 id="map-title">Kaart en inzichten</h1>
       <p className="lead">
-        Gepubliceerde lijnen van de drie vaste bronselecties, met filters en kwaliteitsinzichten. De selecties verschillen in
-        gebied en spanningsniveau en vormen geen volledig net.
+        Gepubliceerde lijnen van de vaste bronselecties en van zelf geïmporteerde gebieden, met filters en
+        kwaliteitsinzichten. De selecties verschillen in gebied en spanningsniveau en vormen geen volledig net.
       </p>
 
       {filters.jobId && (
@@ -173,6 +174,7 @@ export function MapPage() {
               <button type="button" className="link-button" onClick={reload}>Opnieuw laden</button>
             </p>
           )}
+          {hasRole(session, 'Admin') && <AreaImport sources={data.catalog.items} extent={extent} />}
           {data.features.length === 0
             ? <Empty>Geen assets voor deze filters{filters.bbox ? ' in dit gebied' : ''}.</Empty>
             : <AssetTable features={shown} total={data.features.length} onShow={(id) => zoom({ kind: 'feature', id })} />}
@@ -206,7 +208,7 @@ function Layers({ data, visible, onToggle, onZoom }: {
       <ul>
         {OPERATORS.map((operator) => {
           const count = counts.get(operator) ?? 0;
-          const snapshot = data.snapshots.find((s) => s.operator === operator);
+          const published = data.snapshots.some((s) => s.operator === operator);
           return (
             <li key={operator}>
               <label>
@@ -214,7 +216,7 @@ function Layers({ data, visible, onToggle, onZoom }: {
                 <Swatch operator={operator} /> {operator}
               </label>
               <span className="muted small">
-                {snapshot ? `${formatCount(count)} assets` : 'geen gepubliceerde import binnen deze filters'}
+                {published ? `${formatCount(count)} assets` : 'geen gepubliceerde import binnen deze filters'}
               </span>
               {count > 0 && (
                 <button type="button" className="secondary small" onClick={() => onZoom({ kind: 'source', operator })}
@@ -278,17 +280,18 @@ function Sources({ snapshots, catalog }: { snapshots: SnapshotInfo[]; catalog: S
           <ul className="card-grid">
             {snapshots.map((s) => {
               const source = catalog.find((c) => c.sourceProfile === s.sourceProfile);
+              const name = isAreaProfile(s.sourceProfile) ? `${s.operator} (gebied)` : s.operator;
               return (
                 <li key={s.snapshotId}>
-                  <article className="card" aria-label={`Bron ${s.operator}`}>
-                    <h3>{s.operator}</h3>
+                  <article className="card" aria-label={`Bron ${name}`}>
+                    <h3>{name}</h3>
                     <p className={s.current ? 'badge badge-ok' : 'badge badge-warn'}>
                       {s.current ? 'Huidige publicatie' : 'Historische poging'}
                     </p>
                     <dl className="facts">
                       <dt>Dataset</dt><dd>{s.sourceDataset}</dd>
                       <dt>Spanningsklasse</dt><dd>{voltageClassLabels[s.voltageClass] ?? s.voltageClass}</dd>
-                      <dt>Selectie</dt><dd>{formatSelection(s.selection)}</dd>
+                      <dt>Selectie</dt><dd>{formatSelection(s.selection, s.sourceProfile)}</dd>
                       <dt>Mappingversie</dt><dd>{s.mappingVersion}</dd>
                       <dt>Opgehaald</dt><dd>{formatDateTime(s.retrievedAt)}</dd>
                       <dt>Brondatum</dt><dd>{s.sourceDate ? formatDateTime(s.sourceDate) : 'onbekend (niet door de bron geleverd)'}</dd>

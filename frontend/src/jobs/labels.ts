@@ -17,6 +17,7 @@ const jobErrors: Record<string, string> = {
   SOURCE_INVALID_RESPONSE: 'De bron gaf een onbruikbaar of te groot antwoord; er is niets gepubliceerd.',
   SOURCE_FILES_MISSING: 'De lokale bronbestanden ontbreken.',
   SOURCE_UNAVAILABLE: 'Het bronprofiel is niet (meer) beschikbaar.',
+  SELECTION_TOO_LARGE: 'Het gekozen gebied bevat meer dan 5000 lijnen; er is niets gepubliceerd. Kies een kleiner gebied.',
   MAPPING_VERSION_UNSUPPORTED: 'De vastgelegde mappingversie wordt niet meer ondersteund.',
   JOB_TIMEOUT: 'De import duurde langer dan 120 seconden en is gestopt.',
   WORKER_INTERRUPTED: 'De verwerking werd onderbroken (bijvoorbeeld door een herstart van de server).',

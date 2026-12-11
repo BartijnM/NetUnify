@@ -110,5 +110,5 @@ public sealed class ImportAttemptRunner(
 
     private static string SafeCode(string code) => code is
         "SOURCE_HTTP_ERROR" or "SOURCE_INVALID_RESPONSE" or "SOURCE_FILES_MISSING"
-        or "SOURCE_UNAVAILABLE" or "MAPPING_VERSION_UNSUPPORTED" ? code : "IMPORT_FAILED";
+        or "SOURCE_UNAVAILABLE" or "MAPPING_VERSION_UNSUPPORTED" or "SELECTION_TOO_LARGE" ? code : "IMPORT_FAILED";
 }

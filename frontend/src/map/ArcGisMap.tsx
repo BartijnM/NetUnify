@@ -209,7 +209,8 @@ export default function ArcGisMap(props: MapViewProps) {
   // Bronlagen opnieuw opbouwen bij nieuwe gegevens.
   useEffect(() => {
     const mapView = view.current;
-    if (!mapView) return;
+    // Zonder features geen (lege) lagen: die zouden direct weer vervangen worden terwijl ArcGIS ze nog laadt.
+    if (!mapView || props.features.length === 0) return;
     const byOperator = new Map<Operator, Graphic[]>(OPERATORS.map((o) => [o, []]));
     graphics.current = new Map();
     props.features.forEach((feature, index) => {

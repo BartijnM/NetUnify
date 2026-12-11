@@ -31,8 +31,16 @@ export function formatLength(meters: number | null | undefined, unknown = 'onbek
   return meters >= 1000 ? `${formatNumber(meters / 1000, 2)} km` : `${formatNumber(meters, 0)} m`;
 }
 
-export function formatSelection(selection: { kind: string; bbox: number[] | null; limit?: number; crs: string }): string {
-  if (selection.kind === 'bbox' && selection.bbox) return `Vaste ${selection.crs}-bbox [${selection.bbox.join(', ')}]`;
+/** Gebiedsprofielen (B06) eindigen op '-gebied'; hun opgeslagen bbox is door de Admin gekozen, niet vast. */
+export const isAreaProfile = (sourceProfile: string | null | undefined) => (sourceProfile ?? '').endsWith('-gebied');
+
+export function formatSelection(selection: {
+  kind: string; bbox?: number[] | null; limit?: number; crs: string; maxAreaKm2?: number; maxRecords?: number;
+}, sourceProfile?: string): string {
+  if (selection.kind === 'bbox' && selection.bbox)
+    return `${isAreaProfile(sourceProfile) ? 'Gekozen' : 'Vaste'} ${selection.crs}-bbox [${selection.bbox.join(', ')}]`;
+  if (selection.kind === 'area')
+    return `Vrij gebied op de kaart, tot ${selection.maxAreaKm2 ?? '?'} km² en ${selection.maxRecords ?? '?'} lijnen`;
   if (selection.kind === 'firstActiveRecords') return `Eerste ${selection.limit ?? '?'} actieve records, zonder bbox`;
   return 'Onbekende selectie';
 }
