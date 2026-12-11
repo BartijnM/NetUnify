@@ -13,6 +13,28 @@ export function AboutPage() {
         <li>Geen landelijke dekking. Selecties verschillen in gebied en spanningsniveau en worden niet als gelijkwaardige netten vergeleken.</li>
         <li>Onbekend materiaal en onbekende exacte spanning worden als onbekend getoond, nooit als nul.</li>
         <li>De kaart gebruikt een WGS84-kopie; de RD-omrekening is een benadering, geen RDNAPTRANS.</li>
+        <li>Liander en Enexis worden bij iedere import live bevraagd en kunnen traag of onbereikbaar zijn; de vorige publicatie blijft dan staan.</li>
+      </ul>
+      <h2>Bronvermelding</h2>
+      <ul className="plain-list">
+        <li>
+          Liander: <a href="https://www.liander.nl/over-ons/open-data" target="_blank" rel="noopener noreferrer">Liander open data</a>,
+          laag Laagspanningskabel, onder CC BY 4.0.
+        </li>
+        <li>
+          Enexis: middenspanningskabels via de{' '}
+          <a href="https://geoservices.provinciegroningen.nl/server/rest/services/BasisdataExtern/EnergieEnexis/MapServer/2"
+            target="_blank" rel="noopener noreferrer">provincie Groningen</a>.
+        </li>
+        <li>
+          Stedin: <a href="https://www.stedin.net/zakelijk/open-data/liggingsdata-kabels-en-leidingen" target="_blank"
+            rel="noopener noreferrer">open liggingsdata</a>, Middenspanningsverbindingen. Volgens Stedin vervangen deze
+          gegevens geen KLIC-melding.
+        </li>
+        <li>
+          Kaartachtergrond: © <a href="https://www.openstreetmap.org/copyright" target="_blank"
+            rel="noopener noreferrer">OpenStreetMap-bijdragers</a>. Kaartcomponent: ArcGIS Maps SDK for JavaScript (Esri).
+        </li>
       </ul>
     </section>
   );

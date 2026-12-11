@@ -4,6 +4,8 @@ De backend van NetUnify verwerkt open elektriciteitskabeldata tot uniforme asset
 
 B04 is op 8 december 2026 gestart met een intern jobmodel, lokale singletonopslag, jobservice, claimen, een Liander-uitvoerder en lokale resultaatopslag via TryComplete/GetResult. De ontwikkelaar bevestigde de build en **231 geslaagde tests**. Op dat meetmoment was de uitvoerder nog niet gekoppeld aan een worker en maakten de Development-jobroutes alleen geheugenjobs. Dat is inmiddels vervangen door de duurzame keten hieronder. De actuele stand en het hervatpunt staan in [TODO](TODO.md) en [voortganglog](voortganglog.md).
 
+**De lokale demo starten en beheren:** zie de [handleiding](../docs/handleiding.md). Dit document beschrijft de backend voor ontwikkelaars.
+
 ## B05-inzichten op 10 december 2026
 
 GET /api/v1/assets levert begrensde, versievast gepagineerde GeoJSON van gepubliceerde snapshots met filters op operator, spanningsklasse, materiaal, WGS84-bbox en historische jobId. GET /api/v1/insights levert de kwaliteit van de volledige import, de mix van de gefilterde selectie en dichtheid binnen een expliciet RD-analysegebied. Beide vereisen Analyst/Admin. De assistent voerde de volledige suite uit: **458 geslaagd, 0 mislukt, 1 overgeslagen**; geen live bronaanroepen. Zie [B05](docs/b05-inzichten.md).
@@ -180,7 +182,7 @@ De ontwikkelaar bevestigde voor alle drie de bronnen HTTP 200 en GeoJSON-uitvoer
 
 Intern: RD New (`EPSG:28992`), NetTopologySuite 2.6.0 en MultiLineString. Voor GeoJSON maakt ProjNET 2.1.0 een afzonderlijke geometriekopie met SRID 4326, lengtegraad vóór breedtegraad. De zevenparameterbenadering is geen volledige RDNAPTRANS. Eén NSGI-referentiepunt is gecontroleerd binnen een voorlopige tolerantie van 0.00001 graad per as; nauwkeurigheid over het hele gebied is niet aangetoond.
 
-B04 levert duurzame jobuitvoering, retry, export en audit. Databaseopslag, worker en de echte jobs-API met paginering, HTTP-cancel/retry, exports en auditweergave zijn gebouwd. B05 voegt de assets-/inzichten-API toe, I01 de lokale accounts met login, B01 de frontend op dezelfde origin en I02 de CI-workflow en het releaseartifact. De bevestiging van een groene GitHub-run, de handleiding, de demo en de externe D03-review blijven open. Azure App Service en Azure SQL zijn alleen optionele migratievoorstellen. De Stedin-bestandshash identificeert de exacte bestandsversie; alleen een geslaagde jobpublicatie levert een opgeslagen dataset-snapshot op.
+B04 levert duurzame jobuitvoering, retry, export en audit. Databaseopslag, worker en de echte jobs-API met paginering, HTTP-cancel/retry, exports en auditweergave zijn gebouwd. B05 voegt de assets-/inzichten-API toe, I01 de lokale accounts met login, B01 de frontend op dezelfde origin en I02 de CI-workflow en het releaseartifact. De eerste CI-run op GitHub is groen bevestigd en de [handleiding](../docs/handleiding.md) is geschreven (I03). De demo en de externe D03-review blijven open. Azure App Service en Azure SQL zijn alleen optionele migratievoorstellen. De Stedin-bestandshash identificeert de exacte bestandsversie; alleen een geslaagde jobpublicatie levert een opgeslagen dataset-snapshot op.
 
 ## Documentatie
 
