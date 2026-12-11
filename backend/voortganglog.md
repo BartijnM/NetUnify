@@ -362,4 +362,6 @@ Controles door de assistent op 11 december 2026, met het artifact van bronrevisi
 
 Live broncontrole op 11 december 2026: Liander en Enexis antwoordden, ook in een eerdere run (Enexis 1,4 s). Op 10 december antwoordde Enexis niet; zie de handleiding.
 
+Daarna testte de ontwikkelaar de demo zelf: alles werkte, maar op het overzicht werden de waarden in de bronkaarten in een te smalle kolom afgebroken. De assistent paste de CSS van de feitenlijsten in kaarten aan (labelkolom hooguit 40%, geen woordbreuk tenzij nodig). Een eerste versie gaf op kleine schermen horizontale overflow op de kaartpagina, door de lange Stedin-datasetnaam. Dat vond npm run e2e; het is opgelost met minmax(0, 1fr). Daarna: screenshots van het overzicht op 1280, 1000 en 390 px zonder horizontale scroll, 71 Vitest-tests en e2e 13 van 13.
+
 Niet uitgevoerd: annuleren met menselijke reactietijd (in de browsercontrole na 0,1 s) en een demonstratie voor publiek. De live selecties gaven geen quarantaine; het quarantainepad is alleen met vaste testantwoorden aangetoond. Tijdelijke datamappen, screenshots en wachtwoorden zijn verwijderd; data/ en de demodatabase zijn niet aangeraakt. Alle geplande featurebranches zijn hiermee gebouwd. Open blijven de demonstratie en de externe review (D03). De assistent heeft geen Git-commando's, commits, pushes of merges uitgevoerd.
